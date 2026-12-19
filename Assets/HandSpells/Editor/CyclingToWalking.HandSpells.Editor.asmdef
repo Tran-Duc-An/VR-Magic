@@ -1,0 +1,26 @@
+{
+    "name": "CyclingToWalking.HandSpells.Editor",
+    "rootNamespace": "CyclingToWalking.HandSpells.EditorTools",
+    "references": [
+        "CyclingToWalking.HandSpells",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.ai.inference",
+            "expression": "2.0.0",
+            "define": "HANDSPELLS_INFERENCE"
+        }
+    ],
+    "noEngineReferences": false
+}

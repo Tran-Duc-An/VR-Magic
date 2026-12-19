@@ -1,0 +1,29 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2047c5d02784b0dbcac1919e957b2719, type: 3}
+  m_Name: Fist_Impact
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.AbilityDef
+  displayName: Impact
+  hint: slam down
+  twoHanded: 0
+  seal: {fileID: 11400000, guid: c5dab6103da4ac761869af675d3f2489, type: 2}
+  secondSeal: {fileID: 0}
+  relation: {fileID: 0}
+  trigger: 0
+  stroke: {fileID: 11400000, guid: 6db41b0f23a1a6d99a30614620b9a147, type: 2}
+  anchorOtherHand: 0
+  transitionTo: {fileID: 0}
+  circleDegrees: 300
+  holdTime: 1
+  technique: {fileID: 11400000, guid: a257fd79c19b363cea0578381b150bc0, type: 2}
+  aim: 0
+  priority: 0

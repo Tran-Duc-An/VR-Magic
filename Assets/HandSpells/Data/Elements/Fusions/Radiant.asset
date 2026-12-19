@@ -1,0 +1,46 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: c2dd0ab5d40ba3e90a0f5fedc2e38f81, type: 3}
+  m_Name: Radiant
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.ElementDef
+  displayName: Radiant
+  core: {r: 3.725, g: 3.725, b: 4.275, a: 2.35}
+  glow: {r: 3.5, g: 3.5, b: 4.5, a: 1}
+  accent: {r: 3, g: 2.5, b: 1, a: 1}
+  debrisColor: {r: 0.3, g: 0.25, b: 0.2, a: 1}
+  upwardDrift: 0.3
+  turbulence: 0.4
+  jitter: 1
+  solidDebris: 0
+  sound: 2
+  soundPitch: 1
+  damageMul: 1.1
+  speedMul: 2.5
+  radiusMul: 1
+  knockbackMul: 1
+  explodeRadius: 0
+  chain: 1
+  chainRange: 4
+  pierce: 1
+  homing: 0.4
+  gravity: 0
+  solid: 0
+  linger: 0
+  statuses:
+  - kind: 2
+    duration: 2
+    magnitude: 3
+  - kind: 5
+    duration: 2
+    magnitude: 0
+  parentA: {fileID: 11400000, guid: 9fa1f6e0d5ceb40bda2fccfb152acd51, type: 2}
+  parentB: {fileID: 11400000, guid: f32925c1c55a5d1509bf1461be367a37, type: 2}

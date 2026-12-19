@@ -1,0 +1,27 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ae21a458830eaa67a9e2a38cba335ed2, type: 3}
+  m_Name: Claw
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandPoseDef
+  displayName: Claw
+  armable: 0
+  abilities: []
+  curlRanges:
+  - {x: 0.35, y: 0.75}
+  - {x: 0.35, y: 0.75}
+  - {x: 0.35, y: 0.75}
+  - {x: 0.35, y: 0.75}
+  - {x: 0.35, y: 0.75}
+  curlFalloff: 0.12
+  palmFacing: 1
+  palmToleranceDeg: 50
+  holdTime: 0.25

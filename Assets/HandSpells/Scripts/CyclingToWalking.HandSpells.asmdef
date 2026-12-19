@@ -1,0 +1,34 @@
+{
+    "name": "CyclingToWalking.HandSpells",
+    "rootNamespace": "CyclingToWalking.HandSpells",
+    "references": [
+        "Unity.InputSystem",
+        "Unity.XR.Hands",
+        "Unity.InferenceEngine"
+    ],
+    "includePlatforms": [],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "defineConstraints": [],
+    "versionDefines": [
+        {
+            "name": "com.unity.xr.hands",
+            "expression": "1.0.0",
+            "define": "HANDSPELLS_XR_HANDS"
+        },
+        {
+            "name": "com.unity.inputsystem",
+            "expression": "1.0.0",
+            "define": "HANDSPELLS_INPUT_SYSTEM"
+        },
+        {
+            "name": "com.unity.ai.inference",
+            "expression": "2.0.0",
+            "define": "HANDSPELLS_INFERENCE"
+        }
+    ],
+    "noEngineReferences": false
+}

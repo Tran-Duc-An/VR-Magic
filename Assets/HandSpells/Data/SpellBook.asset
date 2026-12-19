@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3167b715b6b1111bfbe92d5ee0807d55, type: 3}
+  m_Name: SpellBook
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.SpellBook
+  twoHandAbilities:
+  - {fileID: 11400000, guid: 4c0ebd3f3b0c0f3058a469358eec6489, type: 2}
+  - {fileID: 11400000, guid: 37a2721aa0e36208f9282a61f2906dbd, type: 2}
+  - {fileID: 11400000, guid: 1be26c41b2bb92069ac99a4a1e23aaa9, type: 2}
+  - {fileID: 11400000, guid: 36026d67100aeaa34a2702e9bf8ec37d, type: 2}
+  - {fileID: 11400000, guid: 86df17d845e48309ebdb68ffd429aaac, type: 2}
+  - {fileID: 11400000, guid: 25df9e85b66fec3619314fbcbbea6726, type: 2}
+  - {fileID: 11400000, guid: e2620f250017969c3b0be9c03bc0d0e2, type: 2}
+  - {fileID: 11400000, guid: dda5266cdc0ecb4878fa2e143f15b22f, type: 2}
+  fusions: {fileID: 11400000, guid: bca1de15627279cf5ba5fed6149aeabb, type: 2}
+  reactions:
+  - {fileID: 11400000, guid: 61c49aa58aef42b8db131494a87e78b1, type: 2}
+  - {fileID: 11400000, guid: a901ebc3cb2818244ac80e37de5172bd, type: 2}
+  - {fileID: 11400000, guid: afdb73d4bf7bc3f8cb6c48d1d462ca86, type: 2}
+  - {fileID: 11400000, guid: 06b93c2c9e2188e79bb8d61560227985, type: 2}
+  - {fileID: 11400000, guid: aa2be59d68a9f79d6a5032a5fb11e9bb, type: 2}
+  twoHandPower: 1.6
+  twoHandScale: 1.4
