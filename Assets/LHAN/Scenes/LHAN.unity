@@ -1,0 +1,1291 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!29 &1
+OcclusionCullingSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_OcclusionBakeSettings:
+    smallestOccluder: 5
+    smallestHole: 0.25
+    backfaceThreshold: 100
+  m_SceneGUID: 00000000000000000000000000000000
+  m_OcclusionCullingData: {fileID: 0}
+--- !u!104 &2
+RenderSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 10
+  m_Fog: 0
+  m_FogColor: {r: 0.5, g: 0.5, b: 0.5, a: 1}
+  m_FogMode: 3
+  m_FogDensity: 0.01
+  m_LinearFogStart: 0
+  m_LinearFogEnd: 300
+  m_AmbientSkyColor: {r: 0.212, g: 0.227, b: 0.259, a: 1}
+  m_AmbientEquatorColor: {r: 0.114, g: 0.125, b: 0.133, a: 1}
+  m_AmbientGroundColor: {r: 0.047, g: 0.043, b: 0.035, a: 1}
+  m_AmbientIntensity: 1
+  m_AmbientMode: 0
+  m_SubtractiveShadowColor: {r: 0.42, g: 0.478, b: 0.627, a: 1}
+  m_SkyboxMaterial: {fileID: 10304, guid: 0000000000000000f000000000000000, type: 0}
+  m_HaloStrength: 0.5
+  m_FlareStrength: 1
+  m_FlareFadeSpeed: 3
+  m_HaloTexture: {fileID: 0}
+  m_SpotCookie: {fileID: 10001, guid: 0000000000000000e000000000000000, type: 0}
+  m_DefaultReflectionMode: 0
+  m_DefaultReflectionResolution: 128
+  m_ReflectionBounces: 1
+  m_ReflectionIntensity: 1
+  m_CustomReflection: {fileID: 0}
+  m_Sun: {fileID: 0}
+  m_UseRadianceAmbientProbe: 0
+--- !u!157 &3
+LightmapSettings:
+  m_ObjectHideFlags: 0
+  serializedVersion: 13
+  m_BakeOnSceneLoad: 0
+  m_GISettings:
+    serializedVersion: 2
+    m_BounceScale: 1
+    m_IndirectOutputScale: 1
+    m_AlbedoBoost: 1
+    m_EnvironmentLightingMode: 0
+    m_EnableBakedLightmaps: 1
+    m_EnableRealtimeLightmaps: 0
+  m_LightmapEditorSettings:
+    serializedVersion: 12
+    m_Resolution: 2
+    m_BakeResolution: 40
+    m_AtlasSize: 1024
+    m_AO: 0
+    m_AOMaxDistance: 1
+    m_CompAOExponent: 1
+    m_CompAOExponentDirect: 0
+    m_ExtractAmbientOcclusion: 0
+    m_Padding: 2
+    m_LightmapParameters: {fileID: 0}
+    m_LightmapsBakeMode: 1
+    m_TextureCompression: 1
+    m_ReflectionCompression: 2
+    m_MixedBakeMode: 2
+    m_BakeBackend: 2
+    m_PVRSampling: 1
+    m_PVRDirectSampleCount: 32
+    m_PVRSampleCount: 512
+    m_PVRBounces: 2
+    m_PVREnvironmentSampleCount: 256
+    m_PVREnvironmentReferencePointCount: 2048
+    m_PVRFilteringMode: 1
+    m_PVRDenoiserTypeDirect: 1
+    m_PVRDenoiserTypeIndirect: 1
+    m_PVRDenoiserTypeAO: 1
+    m_PVRFilterTypeDirect: 0
+    m_PVRFilterTypeIndirect: 0
+    m_PVRFilterTypeAO: 0
+    m_PVREnvironmentMIS: 1
+    m_PVRCulling: 1
+    m_PVRFilteringGaussRadiusDirect: 1
+    m_PVRFilteringGaussRadiusIndirect: 1
+    m_PVRFilteringGaussRadiusAO: 1
+    m_PVRFilteringAtrousPositionSigmaDirect: 0.5
+    m_PVRFilteringAtrousPositionSigmaIndirect: 2
+    m_PVRFilteringAtrousPositionSigmaAO: 1
+    m_ExportTrainingData: 0
+    m_TrainingDataDestination: TrainingData
+    m_LightProbeSampleCountMultiplier: 4
+  m_LightingDataAsset: {fileID: 20201, guid: 0000000000000000f000000000000000, type: 0}
+  m_LightingSettings: {fileID: 0}
+--- !u!196 &4
+NavMeshSettings:
+  serializedVersion: 2
+  m_ObjectHideFlags: 0
+  m_BuildSettings:
+    serializedVersion: 3
+    agentTypeID: 0
+    agentRadius: 0.5
+    agentHeight: 2
+    agentSlope: 45
+    agentClimb: 0.4
+    ledgeDropHeight: 0
+    maxJumpAcrossDistance: 0
+    minRegionArea: 2
+    manualCellSize: 0
+    cellSize: 0.16666667
+    manualTileSize: 0
+    tileSize: 256
+    buildHeightMesh: 0
+    maxJobWorkers: 0
+    preserveTilesOutsideBounds: 0
+    debug:
+      m_Flags: 0
+  m_NavMeshData: {fileID: 0}
+--- !u!1 &37317853
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 37317856}
+  - component: {fileID: 37317855}
+  - component: {fileID: 37317854}
+  m_Layer: 0
+  m_Name: Directional Light
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &37317854
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37317853}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 474bcb49853aa07438625e644c072ee6, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalLightData
+  m_UsePipelineSettings: 1
+  m_AdditionalLightsShadowResolutionTier: 2
+  m_CustomShadowLayers: 0
+  m_LightCookieSize: {x: 1, y: 1}
+  m_LightCookieOffset: {x: 0, y: 0}
+  m_SoftShadowQuality: 0
+  m_RenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_ShadowRenderingLayersMask:
+    serializedVersion: 0
+    m_Bits: 1
+  m_Version: 4
+  m_LightLayerMask: 1
+  m_ShadowLayerMask: 1
+  m_RenderingLayers: 1
+  m_ShadowRenderingLayers: 1
+--- !u!108 &37317855
+Light:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37317853}
+  m_Enabled: 1
+  serializedVersion: 12
+  m_Type: 1
+  m_Color: {r: 0.65, g: 0.74, b: 1, a: 1}
+  m_Intensity: 0.9
+  m_Range: 10
+  m_SpotAngle: 30
+  m_InnerSpotAngle: 21.80208
+  m_CookieSize2D: {x: 0.5, y: 0.5}
+  m_Shadows:
+    m_Type: 2
+    m_Resolution: -1
+    m_CustomResolution: -1
+    m_Strength: 1
+    m_Bias: 0.05
+    m_NormalBias: 0.4
+    m_NearPlane: 0.2
+    m_CullingMatrixOverride:
+      e00: 1
+      e01: 0
+      e02: 0
+      e03: 0
+      e10: 0
+      e11: 1
+      e12: 0
+      e13: 0
+      e20: 0
+      e21: 0
+      e22: 1
+      e23: 0
+      e30: 0
+      e31: 0
+      e32: 0
+      e33: 1
+    m_UseCullingMatrixOverride: 0
+  m_Cookie: {fileID: 0}
+  m_DrawHalo: 0
+  m_Flare: {fileID: 0}
+  m_RenderMode: 0
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingLayerMask: 1
+  m_Lightmapping: 4
+  m_LightShadowCasterMode: 0
+  m_AreaSize: {x: 1, y: 1}
+  m_BounceIntensity: 1
+  m_ColorTemperature: 6570
+  m_UseColorTemperature: 0
+  m_BoundingSphereOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_UseBoundingSphereOverride: 0
+  m_UseViewFrustumForShadowCasterCull: 1
+  m_ForceVisible: 0
+  m_ShadowRadius: 0
+  m_ShadowAngle: 0
+  m_LightUnit: 1
+  m_LuxAtDistance: 1
+  m_EnableSpotReflector: 1
+--- !u!4 &37317856
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 37317853}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.4213894, y: -0.24774122, z: 0.12083147, w: 0.8639763}
+  m_LocalPosition: {x: 0, y: 3, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 50, y: -30, z: 0}
+--- !u!1 &131023161
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 131023162}
+  - component: {fileID: 131023163}
+  m_Layer: 0
+  m_Name: Charge FX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &131023162
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131023161}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &131023163
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 131023161}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 98438c285f3cd53c9b75c5ac831c2b7d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.ChargeVisualizer
+  engine: {fileID: 2027392451}
+  rightHandAnchor: {fileID: 0}
+  anchorPalmOffset: {x: 0, y: 0, z: 0.05}
+--- !u!1 &224334744
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 224334746}
+  - component: {fileID: 224334745}
+  m_Layer: 0
+  m_Name: '[HandSpells]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &224334745
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224334744}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a53f05582b1338c2fac5f0f7d0670a99, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandTrackingHub
+  sources:
+  - {fileID: 1718521620}
+  - {fileID: 1718521615}
+  head: {fileID: 1335309743}
+  continuity:
+    enabled: 1
+    coastTime: 0.45
+    velocityDecay: 0.18
+    maxCoastDistance: 0.35
+    coastConfidence: 0.6
+    minConfidence: 0.15
+    maxHandSpeed: 7
+    teleportDistance: 0.25
+    teleportConfirmFrames: 3
+  display:
+    enabled: 1
+    maxPredict: 0.05
+    correctionTime: 0.05
+    shapeTime: 0.035
+    snapDistance: 0.3
+  rightHandOnly: 1
+  simulateLossLeft: 0
+  simulateLossRight: 0
+--- !u!4 &224334746
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224334744}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children:
+  - {fileID: 1718521619}
+  - {fileID: 2027392452}
+  - {fileID: 224496679}
+  - {fileID: 1783855915}
+  - {fileID: 131023162}
+  - {fileID: 1601265192}
+  - {fileID: 283257042}
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &224496677
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 224496679}
+  - component: {fileID: 224496678}
+  m_Layer: 0
+  m_Name: Hand Loadout
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &224496678
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224496677}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 6b2c06cc197a79afc903f23e430d4bd0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandLoadout
+  options:
+  - {fileID: 11400000, guid: e26457e5d044da64890be8b7222a20ad, type: 2}
+  - {fileID: 11400000, guid: 6c87317f61905c4a09cf314cc5d95ccf, type: 2}
+  - {fileID: 11400000, guid: 26ec5ae74cce3db9ba0894eef8e9b5db, type: 2}
+  - {fileID: 11400000, guid: b4d5e2e5a59a0d3f38b02e374f450d46, type: 2}
+  - {fileID: 11400000, guid: 9fa1f6e0d5ceb40bda2fccfb152acd51, type: 2}
+  - {fileID: 11400000, guid: f32925c1c55a5d1509bf1461be367a37, type: 2}
+  left: {fileID: 11400000, guid: 6c87317f61905c4a09cf314cc5d95ccf, type: 2}
+  right: {fileID: 11400000, guid: e26457e5d044da64890be8b7222a20ad, type: 2}
+  showPicker: 0
+--- !u!4 &224496679
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 224496677}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &283257041
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 283257042}
+  - component: {fileID: 283257043}
+  m_Layer: 0
+  m_Name: HUD
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &283257042
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 283257041}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &283257043
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 283257041}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 772465404}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.CrankKnightHUD
+  show: 1
+  game: {fileID: 1404295713}
+  crank: {fileID: 1404295712}
+  hub: {fileID: 224334745}
+  caster: {fileID: 1783855914}
+  face: {fileID: 1718521616}
+  faceController: {fileID: 1404295711}
+--- !u!115 &718786454
+MonoScript:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 7
+  m_DefaultReferences: {}
+  m_Icon: {fileID: 0}
+  m_Type: 0
+  m_ExecutionOrder: 0
+  m_ClassName: CrankKnightDebugViews
+  m_Namespace: CyclingToWalking.HandSpells
+  m_AssemblyName: Assembly-CSharp
+--- !u!115 &772465404
+MonoScript:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 7
+  m_DefaultReferences: {}
+  m_Icon: {fileID: 0}
+  m_Type: 0
+  m_ExecutionOrder: 0
+  m_ClassName: CrankKnightHUD
+  m_Namespace: CyclingToWalking.HandSpells
+  m_AssemblyName: Assembly-CSharp
+--- !u!1 &1335309742
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1335309743}
+  - component: {fileID: 1335309746}
+  - component: {fileID: 1335309745}
+  - component: {fileID: 1335309744}
+  m_Layer: 0
+  m_Name: Main Camera
+  m_TagString: MainCamera
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!4 &1335309743
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335309742}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0.1736482, y: 0, z: 0, w: 0.9848078}
+  m_LocalPosition: {x: 0, y: 4, z: -6}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1335309744
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335309742}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a79441f348de89743a2939f4d699eac1, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Universal.Runtime::UnityEngine.Rendering.Universal.UniversalAdditionalCameraData
+  m_RenderShadows: 1
+  m_RequiresDepthTextureOption: 2
+  m_RequiresOpaqueTextureOption: 2
+  m_CameraType: 0
+  m_Cameras: []
+  m_RendererIndex: -1
+  m_VolumeLayerMask:
+    serializedVersion: 2
+    m_Bits: 1
+  m_VolumeTrigger: {fileID: 0}
+  m_VolumeFrameworkUpdateModeOption: 2
+  m_RenderPostProcessing: 1
+  m_Antialiasing: 0
+  m_AntialiasingQuality: 2
+  m_StopNaN: 0
+  m_Dithering: 0
+  m_ClearDepth: 1
+  m_AllowXRRendering: 1
+  m_AllowHDROutput: 1
+  m_UseScreenCoordOverride: 0
+  m_ScreenSizeOverride: {x: 0, y: 0, z: 0, w: 0}
+  m_ScreenCoordScaleBias: {x: 0, y: 0, z: 0, w: 0}
+  m_RequiresDepthTexture: 0
+  m_RequiresColorTexture: 0
+  m_TaaSettings:
+    m_Quality: 3
+    m_FrameInfluence: 0.1
+    m_JitterScale: 1
+    m_MipBias: 0
+    m_VarianceClampScale: 0.9
+    m_ContrastAdaptiveSharpening: 0
+  m_Version: 2
+--- !u!81 &1335309745
+AudioListener:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335309742}
+  m_Enabled: 1
+--- !u!20 &1335309746
+Camera:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1335309742}
+  m_Enabled: 1
+  serializedVersion: 2
+  m_ClearFlags: 2
+  m_BackGroundColor: {r: 0.015, g: 0.017, b: 0.028, a: 1}
+  m_projectionMatrixMode: 1
+  m_GateFitMode: 2
+  m_FOVAxisMode: 0
+  m_Iso: 200
+  m_ShutterSpeed: 0.005
+  m_Aperture: 16
+  m_FocusDistance: 10
+  m_FocalLength: 50
+  m_BladeCount: 5
+  m_Curvature: {x: 2, y: 11}
+  m_BarrelClipping: 0.25
+  m_Anamorphism: 0
+  m_SensorSize: {x: 36, y: 24}
+  m_LensShift: {x: 0, y: 0}
+  m_NormalizedViewPortRect:
+    serializedVersion: 2
+    x: 0
+    y: 0
+    width: 1
+    height: 1
+  near clip plane: 0.05
+  far clip plane: 120
+  field of view: 60
+  orthographic: 0
+  orthographic size: 5
+  m_Depth: -1
+  m_CullingMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  m_RenderingPath: -1
+  m_TargetTexture: {fileID: 0}
+  m_TargetDisplay: 0
+  m_TargetEye: 3
+  m_HDR: 1
+  m_AllowMSAA: 1
+  m_AllowDynamicResolution: 0
+  m_ForceIntoRT: 0
+  m_OcclusionCulling: 1
+  m_StereoConvergence: 10
+  m_StereoSeparation: 0.022
+--- !u!1 &1404295710
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1404295715}
+  - component: {fileID: 1404295712}
+  - component: {fileID: 1404295713}
+  - component: {fileID: 1404295711}
+  - component: {fileID: 1404295714}
+  m_Layer: 0
+  m_Name: '[LHAN]'
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1404295711
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404295710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: f88aa4fea516345039d772a1357b20e0, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.CrankFaceController
+  face: {fileID: 1718521616}
+  game: {fileID: 1404295713}
+  enableLookSteer: 1
+  flipLookX: 0
+  headYawFull: 26
+  headYawWeight: 0.7
+  gazeWeight: 0.7
+  lookDeadzone: 0.12
+  lookSmooth: 0.1
+  maxTurnAssist: 1
+  enableCameraLead: 1
+  cameraLeadDegrees: 14
+  enableCameraPitch: 1
+  flipLookY: 0
+  headPitchFull: 16
+  gazeYWeight: 0.5
+  cameraPitchDegrees: 14
+  enableBlinkDash: 1
+  blinkClosedBelow: 0.22
+  blinkMinClosedSeconds: 0.05
+  blinkMaxClosedSeconds: 0.8
+  enableShout: 1
+  shoutOpenAbove: 0.55
+  shoutHoldSeconds: 0.25
+  shoutCooldown: 3.5
+  shoutRadius: 6.5
+  shoutPush: 11
+--- !u!114 &1404295712
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404295710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1802924562}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.CrankFeedClient
+  latestUrl: http://localhost:8765/latest
+  pollSeconds: 0.08
+  requestTimeoutSeconds: 0.4
+  staleAfter: 1.5
+  cadenceSmoothSeconds: 0.22
+  logStats: 0
+--- !u!114 &1404295713
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404295710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 1794624509}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.CrankKnightGame
+  crank: {fileID: 1404295712}
+  caster: {fileID: 1783855914}
+  loadout: {fileID: 224496678}
+  hub: {fileID: 224334745}
+  engine: {fileID: 2027392451}
+  cameraTransform: {fileID: 1335309743}
+  floorMat: {fileID: 2100000, guid: 634637f0b492843ca8d38f3a873c95d4, type: 2}
+  floorAltMat: {fileID: 2100000, guid: b22999c16cece4e919de94ec07d9eb50, type: 2}
+  wallMat: {fileID: 2100000, guid: 23495e9a8668d4a1f81e6ddd6a41a875, type: 2}
+  pillarMat: {fileID: 2100000, guid: 440952b07916f4ed5843a0b5ac34a17b, type: 2}
+  doorMat: {fileID: 2100000, guid: c33981a49a54b4533b45706035b3306b, type: 2}
+  torchMat: {fileID: 2100000, guid: ff488b194e4d14b5a8024d2676a5ef0d, type: 2}
+  playerMat: {fileID: 2100000, guid: 4dccdc88c6d424a019a3555d8967da7d, type: 2}
+  playerAccentMat: {fileID: 2100000, guid: 02a5c5ab8c8e64cacbe7b891104e2d06, type: 2}
+  darkMat: {fileID: 2100000, guid: 625587de5b6544e5c97dace76d364e1f, type: 2}
+  enemyMat: {fileID: 2100000, guid: d2693f9c44af64f1eb2b45f3c2253807, type: 2}
+  casterMat: {fileID: 2100000, guid: 7c2017c7d3a0041858cb455233d8b25e, type: 2}
+  bossMat: {fileID: 2100000, guid: ebe7b8f1061a14ef3813cbc804b9417e, type: 2}
+  eyeMat: {fileID: 2100000, guid: f7a54cec6790248f7943ec4e314280af, type: 2}
+  projectileMat: {fileID: 2100000, guid: a592f5936632e45e7942bedfd5c79064, type: 2}
+  coinMat: {fileID: 2100000, guid: 53ababadae75c4a3ba99450a945a19b4, type: 2}
+  healthMat: {fileID: 2100000, guid: 59f94019cf3b940d8b64767d165dbe8c, type: 2}
+  healthBackMat: {fileID: 2100000, guid: 800318076a9454b0a8a4573de052441c, type: 2}
+  roomSize: 20
+  wallHeight: 4.6
+  doorWidth: 3.4
+  doorHeight: 3.7
+  totalFloors: 3
+--- !u!114 &1404295714
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404295710}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 718786454}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.CrankKnightDebugViews
+  commandPort: 5068
+  showHands: 0
+  showHead: 0
+  showEyes: 0
+  showSim: 0
+--- !u!4 &1404295715
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1404295710}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &1601265191
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1601265192}
+  - component: {fileID: 1601265193}
+  m_Layer: 0
+  m_Name: Hand Visuals
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 0
+--- !u!4 &1601265192
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601265191}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1601265193
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1601265191}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0887bfaa92ec6240ea17999e85128809, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandVisualizer
+  hub: {fileID: 224334745}
+  engine: {fileID: 2027392451}
+  skin: {r: 0.55, g: 0.6, b: 0.68, a: 1}
+--- !u!1 &1718521614
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1718521619}
+  - component: {fileID: 1718521618}
+  - component: {fileID: 1718521617}
+  - component: {fileID: 1718521620}
+  - component: {fileID: 1718521615}
+  - component: {fileID: 1718521616}
+  m_Layer: 0
+  m_Name: Hand Sources
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1718521615
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  m_Enabled: 0
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1f073eee3df7609df909da5991c1d931, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.SimulatedHandSource
+  head: {fileID: 1335309743}
+  hub: {fileID: 224334745}
+  restOffsetRight: {x: 0.22, y: -0.3, z: 0.38}
+  joinedHalfWidth: 0.06
+  poseLerpSpeed: 14
+  motionOutTime: 0.22
+  motionHoldTime: 0.2
+  motionReturnTime: 0.55
+  enableKeyboard: 1
+  showControlPanel: 1
+  poses:
+  - name: Relaxed
+    curls:
+    - 0.3
+    - 0.45
+    - 0.5
+    - 0.55
+    - 0.6
+    palm: 0
+  - name: Fist
+    curls:
+    - 0.8
+    - 0.95
+    - 0.95
+    - 0.95
+    - 0.95
+    palm: 0
+  - name: Open Palm
+    curls:
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    palm: 1
+  - name: Sword
+    curls:
+    - 0.85
+    - 0.05
+    - 0.05
+    - 0.95
+    - 0.95
+    palm: 0
+  - name: Palm Up
+    curls:
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    palm: 2
+  - name: Palm Down
+    curls:
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    - 0.05
+    palm: 3
+  - name: Pinch
+    curls:
+    - 0.6
+    - 0.6
+    - 0.1
+    - 0.1
+    - 0.1
+    palm: 0
+  - name: Claw
+    curls:
+    - 0.5
+    - 0.55
+    - 0.55
+    - 0.55
+    - 0.55
+    palm: 1
+  - name: Gun
+    curls:
+    - 0.05
+    - 0.05
+    - 0.95
+    - 0.95
+    - 0.95
+    palm: 0
+  - name: Open Hand
+    curls:
+    - 0
+    - 0
+    - 0
+    - 0
+    - 0
+    palm: 0
+--- !u!114 &1718521616
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2fee85df969a845ae9cf6e4854c10628, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::CyclingToWalking.HandSpells.UdpFaceTracker
+  port: 5066
+  staleAfter: 0.5
+  logStats: 1
+--- !u!114 &1718521617
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a5e2b3748aa3eacadb987f771639632d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandBridgeLauncher
+  autoLaunch: 1
+  script: scripts/vision_hand/run.sh
+  arguments: 
+  waitForExisting: 1
+  logOutput: 1
+--- !u!114 &1718521618
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: ba1326e6287ca2dc996d0bf3d8b8e011, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.UdpHandLandmarkProvider
+  port: 5065
+  horizontalFov: 65
+  overrideFov: 0
+  staleAfter: 0.5
+  logStats: 1
+--- !u!4 &1718521619
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!114 &1718521620
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1718521614}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 350ce16dbbe7322f8ab7769dd96e28ff, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.WebcamHandSource
+  landmarkProvider: {fileID: 1718521618}
+  hub: {fileID: 224334745}
+  cameraAnchor: {fileID: 0}
+  cameraOffset: {x: 0, y: -0.15, z: 0.65}
+  cameraPitch: 0
+  depthScale: 1
+  autoCameraDistance: 1
+  restingHandForward: 0.35
+  calibrationTime: 4
+  minPresence: 0.5
+  trackPresence: 0.3
+  holdTime: 0.15
+  continuityRadius: 0.2
+  flipModelHandedness: 0
+  labelMargin: 0.25
+  positionMinCutoff: 1.5
+  positionBeta: 0.6
+  depthMinCutoff: 0.6
+  depthBeta: 0.5
+  curlMinCutoff: 2.5
+  curlBeta: 0.3
+  rotationMinCutoff: 1.2
+  rotationBeta: 0.4
+  fingerFullCurlDegrees: 220
+  thumbFullCurlDegrees: 100
+  logStats: 1
+--- !u!1 &1783855913
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 1783855915}
+  - component: {fileID: 1783855914}
+  m_Layer: 0
+  m_Name: Spell Caster
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &1783855914
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1783855913}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 29f1a078fed262d9ba02a6bed744fb11, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.SpellCaster
+  engine: {fileID: 2027392451}
+  spellBook: {fileID: 11400000, guid: 30472528a10be7660870554e181943d9, type: 2}
+  loadout: {fileID: 224496678}
+  hitMask:
+    serializedVersion: 2
+    m_Bits: 4294967295
+  castOrigin: {fileID: 0}
+  vfxLibrary: {fileID: 11400000, guid: f326b6293605559c187ae2cf7b9328bb, type: 2}
+  enableHitstop: 1
+  hitstopTimeScale: 0.05
+  aimAssistAngle: 26
+  aimRange: 34
+--- !u!4 &1783855915
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1783855913}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!115 &1794624509
+MonoScript:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 7
+  m_DefaultReferences: {}
+  m_Icon: {fileID: 0}
+  m_Type: 0
+  m_ExecutionOrder: 0
+  m_ClassName: CrankKnightGame
+  m_Namespace: CyclingToWalking.HandSpells
+  m_AssemblyName: Assembly-CSharp
+--- !u!115 &1802924562
+MonoScript:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_Name: 
+  serializedVersion: 7
+  m_DefaultReferences: {}
+  m_Icon: {fileID: 0}
+  m_Type: 0
+  m_ExecutionOrder: 0
+  m_ClassName: CrankFeedClient
+  m_Namespace: CyclingToWalking.HandSpells
+  m_AssemblyName: Assembly-CSharp
+--- !u!1 &2027392450
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2027392452}
+  - component: {fileID: 2027392451}
+  m_Layer: 0
+  m_Name: Gesture Engine
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2027392451
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027392450}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a7a8d2fb40378c9358c108a545ae3d18, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.GestureEngine
+  hub: {fileID: 224334745}
+  spellBook: {fileID: 11400000, guid: 30472528a10be7660870554e181943d9, type: 2}
+  poses:
+  - {fileID: 11400000, guid: c5dab6103da4ac761869af675d3f2489, type: 2}
+  - {fileID: 11400000, guid: b278e72c9eac509b092382b8089ff4e4, type: 2}
+  - {fileID: 11400000, guid: b26fb27d04926e3f399f135539afa9bf, type: 2}
+  - {fileID: 11400000, guid: 02539b56975cf88399f5db53906a8c76, type: 2}
+  - {fileID: 11400000, guid: 1848982821865e5fe82cfed16b1b696c, type: 2}
+  - {fileID: 11400000, guid: 813f72eb322301a2f8955758616eaa9a, type: 2}
+  - {fileID: 11400000, guid: ce30d9af1edfeb9fc97db8f45aae8a17, type: 2}
+  - {fileID: 11400000, guid: 5eec10d20a7a1dbe4ba61e622fe3655a, type: 2}
+  relations:
+  - {fileID: 11400000, guid: 29756b3f3a2a1a96a952c403df6f9e55, type: 2}
+  - {fileID: 11400000, guid: fc84121057bcb0c9e926cb5714bab8cb, type: 2}
+  dominantHand: 1
+  poseEnterScore: 0.75
+  poseExitScore: 0.55
+  fireScore: 0.8
+  chargeTimeout: 6
+  poseLossGrace: 0.35
+  transitionGrace: 0.7
+  holdRadius: 0.12
+  holdShapeScore: 0.45
+  holdBreakGrace: 0.3
+  transitionMargin: 0.15
+  logTransitionMisses: 1
+  trackingLossGrace: 1.2
+  chargingLossGrace: 0.35
+  reacquirePoseGrace: 0.3
+  maxHandSpeed: 8
+  velocitySmoothing: 0.02
+  staleVelocityTime: 0.1
+  cooldown: 0.6
+  armMargin: 0.2
+  otherHandStillSpeed: 0.6
+  relationSnapshotMaxSpeed: 0.5
+  movingSpeed: 0.7
+  stillSpeed: 0.25
+  contactDistance: 0.11
+  logStrokeMisses: 1
+--- !u!4 &2027392452
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2027392450}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 224334746}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1 &2130848909
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2130848911}
+  - component: {fileID: 2130848910}
+  m_Layer: 0
+  m_Name: PostFX
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2130848910
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130848909}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 172515602e62fb746b5d573b38a5fe58, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Unity.RenderPipelines.Core.Runtime::UnityEngine.Rendering.Volume
+  m_IsGlobal: 1
+  priority: 0
+  blendDistance: 0
+  weight: 1
+  sharedProfile: {fileID: 11400000, guid: 099fa3f4cf4bae21f9f7a2809462cf72, type: 2}
+--- !u!4 &2130848911
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2130848909}
+  serializedVersion: 2
+  m_LocalRotation: {x: 0, y: 0, z: 0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 0}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1660057539 &9223372036854775807
+SceneRoots:
+  m_ObjectHideFlags: 0
+  m_Roots:
+  - {fileID: 1335309743}
+  - {fileID: 37317856}
+  - {fileID: 2130848911}
+  - {fileID: 1404295715}
+  - {fileID: 224334746}

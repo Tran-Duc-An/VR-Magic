@@ -206,14 +206,14 @@ namespace CyclingToWalking.HandSpells
         {
             IDamageable best = null;
             float bestScore = float.MaxValue;
-            foreach (var t in TargetDummy.All)
+            foreach (var t in AimTargets.All)
             {
-                if (!t.Alive) continue;
+                if (!t.Alive || !(t is IDamageable d)) continue;
                 Vector3 to = t.Center - from;
                 float ang = Vector3.Angle(dir, to);
                 if (ang > 40f || to.magnitude > T.range) continue;
                 float score = ang + to.magnitude * 0.5f;
-                if (score < bestScore) { bestScore = score; best = t; }
+                if (score < bestScore) { bestScore = score; best = d; }
             }
             return best;
         }

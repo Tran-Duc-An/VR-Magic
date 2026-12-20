@@ -14,7 +14,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandPoseDef
   displayName: Claw
   armable: 0
-  abilities: []
+  abilities:
+  - {fileID: 11400000, guid: 8e55e615abc40d836aaf2c5052107b97, type: 2}
   curlRanges:
   - {x: 0.35, y: 0.75}
   - {x: 0.35, y: 0.75}

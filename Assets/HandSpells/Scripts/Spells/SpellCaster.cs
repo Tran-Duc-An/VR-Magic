@@ -19,6 +19,8 @@ namespace CyclingToWalking.HandSpells
         [SerializeField] private SpellBook spellBook;
         [SerializeField] private HandLoadout loadout;
         [SerializeField] private LayerMask hitMask = ~0;
+        [Tooltip("When set (e.g. a third-person player), spells start from this transform instead of the tracked hand.")]
+        [SerializeField] private Transform castOrigin;
 
         [Header("Game feel")]
         [Tooltip("Optional scanned rocks and materials for spell bodies. Empty = procedural art.")]
@@ -35,6 +37,7 @@ namespace CyclingToWalking.HandSpells
         public float LastSpellTime { get; private set; } = -10f;
         public string LastMessage { get; private set; } = "";
         public LayerMask HitMask => hitMask;
+        public Transform CastOrigin { get => castOrigin; set => castOrigin = value; }
         public GestureEngine Engine => engine;
         public HandLoadout Loadout => loadout;
         public SpellBook Book => spellBook;
@@ -89,6 +92,12 @@ namespace CyclingToWalking.HandSpells
 
         public void Cast(SpellSpec spec)
         {
+            if (castOrigin != null)
+            {
+                Vector3 fwd = Vector3.ProjectOnPlane(castOrigin.forward, Vector3.up);
+                if (fwd.sqrMagnitude < 1e-4f) fwd = Vector3.forward;
+                spec.Origin = castOrigin.position + Vector3.up * 1.35f + fwd.normalized * 0.5f;
+            }
             spec.AimPoint = ResolveAim(out bool locked);
             // Gaze-aimed moves travel from the hand to what the player looks at, not parallel to
             // the gaze (which would hit the floor a few meters ahead of a low hand).
@@ -135,9 +144,9 @@ namespace CyclingToWalking.HandSpells
             Vector3 eye = Head.position;
             Vector3 gaze = Head.forward;
             locked = false;
-            TargetDummy best = null;
+            IAimTarget best = null;
             float bestAngle = aimAssistAngle;
-            foreach (var t in TargetDummy.All)
+            foreach (var t in AimTargets.All)
             {
                 if (t == null || !t.Alive) continue;
                 Vector3 to = t.Center - eye;

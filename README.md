@@ -57,6 +57,17 @@ Dùng `SimulatedHandSource`. Bảng điều khiển hiện trên màn hình Game
 | `T` | Giả lập mất tracking |
 | `Space` | Chạy / dừng demo tự động |
 
+### Game dungeon "Crank Knight" (đạp crank + cử chỉ tay)
+
+Scene `Assets/LHAN/Scenes/LHAN.unity` (menu **Tools → LHAN → Build LHAN Scene**; Sprout Lands pixel UI, 3 debug windows HAND POSE / HEAD / EYES and an in-game video simulator (English only)):
+game 3D góc nhìn thứ ba kiểu Soul Knight. Mở app **CrankLink** (repo `bike-crank-imu`) và kết nối bảng
+(hoặc **Demo Signal**), giữ **Settings ▸ Sharing** bật — game đọc `http://localhost:8765/latest` để đạp xe
+tiến/lùi. Cử chỉ tay dùng camera Mac qua Apple Vision (`scripts/vision_hand/run.sh`, tự chạy khi Play).
+Cùng camera đó cũng theo dõi mặt / đầu / mắt (Apple Vision `VNDetectFaceLandmarksRequest`, UDP 5066):
+nhìn trái/phải (mắt + đầu) = rẽ và ngắm theo hướng nhìn như game eye-tracking, nhìn lên/xuống = nghiêng camera,
+nháy mắt = lướt (Blink Dash), há miệng = Shout đẩy lùi quái.
+Chi tiết + tài nguyên Apple: [docs/CRANK_KNIGHT.md](docs/CRANK_KNIGHT.md).
+
 ### Cách 2: Meta Quest (Quest Link)
 
 1. Cài Meta Quest Link trên PC, cắm kính, bật Link.
