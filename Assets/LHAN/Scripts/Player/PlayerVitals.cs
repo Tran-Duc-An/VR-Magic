@@ -1,0 +1,159 @@
+using System;
+using LHAN.Combat;
+using LHAN.Core;
+using UnityEngine;
+
+namespace LHAN.Player
+{
+    public sealed class PlayerVitals : MonoBehaviour
+    {
+        [SerializeField] private Health health;
+        [SerializeField, Min(1)] private int maxHp = 6;
+        [SerializeField, Min(0)] private int maxArmor = 4;
+        [SerializeField, Min(0)] private int maxEnergy = 180;
+        [SerializeField, Min(0)] private int dodgeCharges = 2;
+        [SerializeField, Min(0f)] private float dodgeRechargeSeconds = 2f;
+        [SerializeField, Min(0f)] private float energyRegenOutOfCombat = 3f;
+        [SerializeField, Min(0f)] private float hitInvulnerabilitySeconds = 0.8f;
+
+        public Health HealthComponent => health != null ? health : (health = GetComponent<Health>());
+        public int MaxHp => maxHp;
+        public int Hp => health != null ? health.Current : 0;
+        public int Armor => health != null ? health.Armor : 0;
+        public int MaxArmor => maxArmor;
+        public int Energy => health != null ? health.Energy : 0;
+        public int MaxEnergy => maxEnergy;
+        public int DodgeChargesAvailable
+        {
+            get
+            {
+                int ready = 0;
+                for (int i = 0; i < chargeTimes.Length; i++)
+                    if (chargeTimes[i] <= Time.time) ready++;
+                return Mathf.Min(ready, dodgeCharges);
+            }
+        }
+        public bool IsInCombat { get; private set; }
+        public float EnergyRegenPerSecond => IsInCombat ? 0f : energyRegenOutOfCombat;
+
+        private readonly float[] chargeTimes = new float[2];
+        private float lastDamageTime;
+        private bool invulnerable;
+
+        public event Action<int, int> DodgeChargesChanged;
+        public event Action<int, int> EnergyChanged;
+        public event Action InvulnerabilityStarted;
+        public event Action InvulnerabilityEnded;
+
+        private void Awake()
+        {
+            if (health == null) health = GetComponent<Health>();
+            if (health != null)
+            {
+                health.Damaged += OnHealthDamaged;
+                health.Died += OnHealthDied;
+            }
+            Array.Fill(chargeTimes, 0f);
+            lastDamageTime = float.NegativeInfinity;
+            invulnerable = false;
+        }
+
+        private void OnEnable()
+        {
+            GameEvents.RunStateChanged += OnRunStateChanged;
+        }
+
+        private void OnDisable()
+        {
+            GameEvents.RunStateChanged -= OnRunStateChanged;
+        }
+
+        private void OnRunStateChanged(RunState from, RunState to)
+        {
+            IsInCombat = to == RunState.RoomCombat || to == RunState.BossFight || to == RunState.BossIntro;
+        }
+
+        private void Update()
+        {
+            if (health == null) return;
+
+            if (invulnerable && Time.time >= lastDamageTime + hitInvulnerabilitySeconds)
+            {
+                invulnerable = false;
+                InvulnerabilityEnded?.Invoke();
+            }
+
+            if (!IsInCombat && Time.time >= lastDamageTime + 0.5f)
+            {
+                health.RestoreEnergy(EnergyRegenPerSecond * Time.deltaTime);
+            }
+
+            for (int i = 0; i < chargeTimes.Length; i++)
+            {
+                if (chargeTimes[i] > Time.time) continue;
+                if (chargeTimes[i] != 0f)
+                {
+                    chargeTimes[i] = 0f;
+                    DodgeChargesChanged?.Invoke(DodgeChargesAvailable, dodgeCharges);
+                }
+            }
+        }
+
+        public bool TrySpendDodgeCharge()
+        {
+            for (int i = 0; i < chargeTimes.Length; i++)
+            {
+                if (chargeTimes[i] <= Time.time)
+                {
+                    chargeTimes[i] = Time.time + dodgeRechargeSeconds;
+                    DodgeChargesChanged?.Invoke(DodgeChargesAvailable, dodgeCharges);
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        public float DodgeChargeTimeRemaining(int index)
+        {
+            if (index < 0 || index >= chargeTimes.Length) return 0f;
+            return Mathf.Max(0f, chargeTimes[index] - Time.time);
+        }
+
+        public bool TryHeal(int amount)
+        {
+            if (health == null || !health.IsAlive || amount <= 0) return false;
+            health.Heal(amount);
+            return true;
+        }
+
+        public bool TryDamageArmor(int amount)
+        {
+            if (health == null || amount <= 0) return false;
+            health.Armor = Mathf.Max(0, health.Armor - amount);
+            return true;
+        }
+
+        public void GrantTemporaryArmor(int amount, float duration)
+        {
+            health?.GrantTemporaryArmor(amount, duration);
+        }
+
+        public void GrantAngel()
+        {
+            health?.GrantAngel();
+        }
+
+        private void OnHealthDamaged(DamageInfo info)
+        {
+            lastDamageTime = Time.time;
+            invulnerable = true;
+            InvulnerabilityStarted?.Invoke();
+        }
+
+        private void OnHealthDied()
+        {
+            invulnerable = false;
+            IsInCombat = false;
+        }
+    }
+}
