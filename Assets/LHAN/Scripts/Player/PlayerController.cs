@@ -8,7 +8,7 @@ namespace LHAN.Player
     public enum PlayerState { Idle, Moving, Sprinting, Attacking, Charging, Casting, Dodging, Interacting, Hurt, Dead }
 
     [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerController : MonoBehaviour
+    public sealed class PlayerController : MonoBehaviour, IDamageable
     {
         [SerializeField] private float yaw;
         [SerializeField] private float speed;
@@ -26,6 +26,7 @@ namespace LHAN.Player
         public int Energy => energy;
         public int Gold => gold;
         public float Yaw => yaw;
+        public Vector3 Forward => transform.forward;
 
         public static float SteeringTurnRate(float yawRelativeDegrees)
         {
@@ -130,6 +131,22 @@ namespace LHAN.Player
 
         public static float LocomotionSpeed(float rpmValue)
             => CrankLocomotion.SpeedAtRpm(rpmValue);
+
+        public Team Team => LHAN.Combat.Team.Player;
+
+        public void ApplyDamage(in DamageInfo info)
+        {
+            TakeDamage(info.Amount);
+        }
+
+        public void Teleport(Vector3 position, float yawDeg)
+        {
+            characterController.enabled = false;
+            transform.position = position;
+            transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
+            yaw = yawDeg;
+            characterController.enabled = true;
+        }
 
         public void TakeDamage(int amount)
         {

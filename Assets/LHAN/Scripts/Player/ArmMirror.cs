@@ -31,6 +31,7 @@ namespace LHAN.Player
         private float rightIkWeight, leftIkWeight;
         private double rightWeightSince, leftWeightSince;
         private HandPose lastRightPose, lastLeftPose;
+        private bool rightWasPinching, leftWasPinching;
         private double glowStartRight, glowStartLeft;
 
         public float RightIkWeight => rightIkWeight;
@@ -44,18 +45,18 @@ namespace LHAN.Player
 
             UpdateArm(Handedness.Right, snapshot.Right, rightFilter, ref rightIkWeight, ref rightWeightSince,
                 rightShoulder, rightUpperarm, rightLowerarm, rightWrist, rightHand, rightHandSlot, handGlowRight,
-                ref lastRightPose, ref glowStartRight);
+                ref lastRightPose, ref rightWasPinching, ref glowStartRight);
             UpdateArm(Handedness.Left, snapshot.Left, leftFilter, ref leftIkWeight, ref leftWeightSince,
                 leftShoulder, leftUpperarm, leftLowerarm, leftWrist, leftHand, leftHandSlot, handGlowLeft,
-                ref lastLeftPose, ref glowStartLeft);
+                ref lastLeftPose, ref leftWasPinching, ref glowStartLeft);
         }
 
         private void UpdateArm(Handedness handedness, HandPoseFrame frame, OneEuroFilter filter,
             ref float ikWeight, ref double weightSince, Transform shoulder, Transform upperarm, Transform lowerarm,
             Transform wrist, Transform hand, Transform handSlot, Transform glow, ref HandPose lastPose,
-            ref double glowStart)
+            ref bool wasPinching, ref double glowStart)
         {
-            var targetWeight = GetIkWeight(handedness, frame, ref lastPose, ref glowStart, glow);
+            var targetWeight = GetIkWeight(handedness, frame, ref lastPose, ref wasPinching, ref glowStart, glow);
             ikWeight = Mathf.MoveTowards(ikWeight, targetWeight, (float)((TrackingInputHub.Now - weightSince) *
                 (targetWeight > ikWeight ? 1f / 0.15f : 1f / 0.30f)));
             weightSince = TrackingInputHub.Now;
@@ -118,7 +119,7 @@ namespace LHAN.Player
         }
 
         private float GetIkWeight(Handedness handedness, HandPoseFrame frame, ref HandPose lastPose,
-            ref double glowStart, Transform glow)
+            ref bool wasPinching, ref double glowStart, Transform glow)
         {
             var now = TrackingInputHub.Now;
             bool tracked = frame.Valid && frame.Confidence >= 0.5f;
@@ -131,7 +132,7 @@ namespace LHAN.Player
             }
             else
             {
-                var p = ClassifyPose(frame);
+                var p = ClassifyPose(frame, ref wasPinching);
                 if (p == HandPose.Point)
                     target = 1f;
                 else if (p == HandPose.Fist)
@@ -174,9 +175,11 @@ namespace LHAN.Player
             return target;
         }
 
-        private static HandPose ClassifyPose(HandPoseFrame frame)
+        private static HandPose ClassifyPose(HandPoseFrame frame, ref bool wasPinching)
         {
-            return HandPose.None;
+            var result = HandPoseClassifier.Classify(frame, new Vector2Int(Screen.width, Screen.height), wasPinching);
+            wasPinching = result.Pose == HandPose.Pinch;
+            return result.Pose;
         }
 
         private static Vector2 GetFaceCentre(Handedness handedness)

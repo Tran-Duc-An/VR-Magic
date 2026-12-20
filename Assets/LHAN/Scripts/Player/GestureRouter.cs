@@ -94,14 +94,15 @@ namespace LHAN.Player
         private void InteractNearest()
         {
             var playerPos = transform.position;
-            IAimTarget nearest = null;
+            Chest nearest = null;
             var nearestDist = float.MaxValue;
-            foreach (var target in LHAN.Combat.AimTargets.All)
+            foreach (var chest in UnityEngine.Object.FindObjectsOfType<Chest>())
             {
-                if (!(target is Component comp)) continue;
-                var d = Vector3.Distance(playerPos, comp.transform.position);
-                if (d < nearestDist && d <= 2f) { nearestDist = d; nearest = target; }
+                if (chest.IsOpen) continue;
+                var d = Vector3.Distance(playerPos, chest.transform.position);
+                if (d < nearestDist && d <= 2f) { nearestDist = d; nearest = chest; }
             }
+            nearest?.Interact(inventory);
         }
     }
 }
