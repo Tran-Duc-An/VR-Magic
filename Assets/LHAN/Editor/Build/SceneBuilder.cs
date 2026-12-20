@@ -105,6 +105,8 @@ namespace LHAN.EditorTools
         public static void RebuildAll()
         {
             DataAssetFactory.Rebuild();
+            PrefabFactory.RebuildAll();
+            AnimatorFactory.RebuildAll();
             BuildGameScene();
         }
 
