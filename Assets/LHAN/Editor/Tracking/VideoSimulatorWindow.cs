@@ -84,10 +84,10 @@ namespace LHAN.EditorTools.Tracking
                 isPlaying = !isPlaying;
                 SendControl(isPlaying ? 1 : 2);
             }
-            if (GUILayout.Button("⏮ -1f", EditorStyles.toolbarButton, GUILayout.Width(50))) SendControl(10, -1);
-            if (GUILayout.Button("+1f ⏭", EditorStyles.toolbarButton, GUILayout.Width(50))) SendControl(10, 1);
+            if (GUILayout.Button("⏮ -1f", EditorStyles.toolbarButton, GUILayout.Width(50))) SendControl(10, (sbyte)-1);
+            if (GUILayout.Button("+1f ⏭", EditorStyles.toolbarButton, GUILayout.Width(50))) SendControl(10, (sbyte)1);
             loop = GUILayout.Toggle(loop, "Loop", EditorStyles.toolbarButton);
-            if (loop) SendControl(4, loop ? 1 : 0);
+            if (loop) SendControl(4, (sbyte)(loop ? 1 : 0));
             rate = GUILayout.HorizontalSlider(rate, 0.25f, 2f, GUILayout.Width(120));
             GUILayout.Label($"Rate {rate:0.00}x", EditorStyles.toolbarButton, GUILayout.Width(60));
             GUILayout.EndHorizontal();

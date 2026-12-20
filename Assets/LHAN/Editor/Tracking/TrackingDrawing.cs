@@ -41,7 +41,7 @@ namespace LHAN.EditorTools.Tracking
         public static void DrawFaceRect(Rect rect, Color colour)
         {
             Handles.color = colour;
-            Handles.DrawRect(rect);
+            Handles.DrawSolidRectangleWithOutline(rect, new Color(colour.r, colour.g, colour.b, 0.15f), colour);
         }
 
         public static void DrawArrow(Vector2 from, Vector2 to, Color colour, float headSize = 12f)

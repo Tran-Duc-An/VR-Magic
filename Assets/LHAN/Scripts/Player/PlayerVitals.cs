@@ -85,7 +85,7 @@ namespace LHAN.Player
 
             if (!IsInCombat && Time.time >= lastDamageTime + 0.5f)
             {
-                health.RestoreEnergy(EnergyRegenPerSecond * Time.deltaTime);
+                health.RestoreEnergy(Mathf.CeilToInt(EnergyRegenPerSecond * Time.deltaTime));
             }
 
             for (int i = 0; i < chargeTimes.Length; i++)
@@ -123,13 +123,6 @@ namespace LHAN.Player
         {
             if (health == null || !health.IsAlive || amount <= 0) return false;
             health.Heal(amount);
-            return true;
-        }
-
-        public bool TryDamageArmor(int amount)
-        {
-            if (health == null || amount <= 0) return false;
-            health.Armor = Mathf.Max(0, health.Armor - amount);
             return true;
         }
 

@@ -21,8 +21,8 @@ namespace LHAN.EditorTools.Tracking
             GUILayout.Label("Eye Tracking", EditorStyles.boldLabel);
             var snapshot = EditorTrackingSession.Instance.Snapshot;
             var eyes = snapshot.Eyes;
-            GUILayout.Label($"Gaze: {eyes.GazeXDeg:F1}° / {eyes.GazeYDeg:F1}°");
-            GUILayout.Label($"Openness: {eyes.LeftOpenness:F2} / {eyes.RightOpenness:F2}");
+            GUILayout.Label($"Gaze: {eyes.Gaze.x:F2} / {eyes.Gaze.y:F2}");
+            GUILayout.Label($"Openness: {eyes.LeftOpen:F2} / {eyes.RightOpen:F2}");
             GUILayout.Label($"Mouth open: {eyes.MouthOpen:F2}");
             GUILayout.Label($"Valid: {eyes.Valid}");
             GUILayout.Space(10);

@@ -1,6 +1,7 @@
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using LHAN.Dungeon;
 using UnityEditor;
 using UnityEngine;
 
@@ -61,14 +62,25 @@ namespace LHAN.EditorTools.Tracking
             var warnings = new List<string>();
             if (template == null) { validationReport = "Failed to load template."; return; }
 
-            if (string.IsNullOrEmpty(template.RoomName)) errors.Add("Room name is empty.");
-            if (template.Width <= 0 || template.Height <= 0) errors.Add("Invalid room dimensions.");
-            if (template.Entrances == null || template.Entrances.Length == 0)
-                warnings.Add("No entrances defined.");
-            if (template.Prefabs == null || template.Prefabs.Length == 0)
-                warnings.Add("No prefabs assigned.");
+            if (string.IsNullOrEmpty(template.id)) errors.Add("Template id is empty.");
+            if (template.rows == null || template.rows.Length == 0)
+                errors.Add("No rows defined.");
+            else
+            {
+                var rowLen = template.rows[0].Length;
+                for (int i = 0; i < template.rows.Length; i++)
+                {
+                    if (template.rows[i].Length != rowLen)
+                        errors.Add($"Row {i} length {template.rows[i].Length} != {rowLen}");
+                }
+                var expectedSize = template.size == RoomSize.Small ? 5 :
+                                   template.size == RoomSize.Boss ? 9 : 7;
+                if (template.rows.Length != expectedSize || rowLen != expectedSize)
+                    errors.Add($"Grid {template.rows.Length}x{rowLen} != expected {expectedSize}x{expectedSize} for {template.size}");
+            }
 
-            validationReport = $"Template: {template.RoomName}\n" +
+            validationReport = $"Template: {template.id}\n" +
+                               $"Size: {template.size}\n" +
                                $"Errors: {errors.Count}\n" +
                                $"Warnings: {warnings.Count}\n" +
                                (errors.Count > 0 ? "Errors:\n" + string.Join("\n", errors) : "") +

@@ -1,5 +1,6 @@
 using System;
 using LHAN.Combat;
+using LHAN.Core;
 using LHAN.Tracking;
 using UnityEngine;
 

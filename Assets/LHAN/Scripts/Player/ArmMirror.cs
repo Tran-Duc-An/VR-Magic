@@ -74,8 +74,7 @@ namespace LHAN.Player
             var face = GetFaceCentre(handedness);
             var fw = GetFaceWidth(handedness);
             var wristPt = frame.Points[0];
-            var size = frame.HandSize > 0 ? frame.HandSize : 0.085f;
-            var r0 = TrackingInputHub.Instance.Calibration.HandScale0;
+            var size = ComputeHandSize(frame) > 0 ? ComputeHandSize(frame) : 0.085f;            var r0 = TrackingInputHub.Instance.Calibration.HandScale0;
             var r = size / fw;
             var z = Mathf.Clamp(0.55f + 0.6f * (r / r0 - 1f), 0.20f, 0.95f);
 
@@ -108,13 +107,22 @@ namespace LHAN.Player
 
         private const float L = 0.55f;
 
+        private static float ComputeHandSize(HandPoseFrame frame)
+        {
+            if (frame == null || frame.Points == null || frame.Points.Length < 10) return 0f;
+            var p0 = frame.Points[0];
+            var p9 = frame.Points[9];
+            var dx = (p9.x - p0.x) * (Screen.width / (float)Screen.height);
+            var dy = p9.y - p0.y;
+            return Mathf.Sqrt(dx * dx + dy * dy);
+        }
+
         private float GetIkWeight(Handedness handedness, HandPoseFrame frame, ref HandPose lastPose,
             ref double glowStart, Transform glow)
         {
             var now = TrackingInputHub.Now;
             bool tracked = frame.Valid && frame.Confidence >= 0.5f;
             var pose = tracked ? frame.Confidence >= 0.55f ? lastPose : HandPose.None : HandPose.None;
-            var stateWeight = 0f;
             var target = 0f;
 
             if (!tracked || TrackingInputHub.Now - frame.Timestamp > 0.25)

@@ -8,6 +8,8 @@ namespace LHAN.EditorTools.Tracking
 {
     public sealed class EditorTrackingSession : ScriptableSingleton<EditorTrackingSession>
     {
+        public static EditorTrackingSession Instance => ScriptableSingleton<EditorTrackingSession>.instance;
+
         [SerializeField] private TrackingProfile profile;
         private readonly List<ITrackingSource> sources = new List<ITrackingSource>();
         private readonly TrackingSnapshot snapshot = new TrackingSnapshot();

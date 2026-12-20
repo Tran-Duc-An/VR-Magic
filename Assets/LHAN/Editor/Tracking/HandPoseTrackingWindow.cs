@@ -125,11 +125,9 @@ namespace LHAN.EditorTools.Tracking
             {
                 GUILayout.Label($"Active hand: {hand.Hand}");
                 GUILayout.Label($"Confidence: {hand.Confidence:F2}");
-                GUILayout.Label($"Hand size: {hand.HandSize:F3}");
                 GUILayout.Space(6);
                 GUILayout.Label("Extensions:", EditorStyles.boldLabel);
-                var classifier = new HandPoseClassifier();
-                var result = classifier.Classify(hand, snapshot.FrameSize, false);
+                var result = HandPoseClassifier.Classify(hand, snapshot.FrameSize, false);
                 GUILayout.Label($"Thumb: {result.ExtThumb:F2}");
                 GUILayout.Label($"Index: {result.ExtIndex:F2}");
                 GUILayout.Label($"Middle: {result.ExtMiddle:F2}");
@@ -138,6 +136,7 @@ namespace LHAN.EditorTools.Tracking
                 GUILayout.Label($"Pinch dist: {result.PinchDistance:F2}");
                 GUILayout.Space(6);
                 GUILayout.Label($"Raw pose: {result.Pose}");
+                GUILayout.Label($"Hand size: {result.HandSize:F3}");
                 GUILayout.Label($"Stable: {EditorTrackingSession.Instance.Recognizer.Left.StablePose}");
             }
             else GUILayout.Label("No hand tracked");
