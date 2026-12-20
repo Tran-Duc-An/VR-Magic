@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000006, type: 3}
+  m_Name: b_armor_regen
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.BoonDef
+  id: b_armor_regen
+  displayName: Fast Patch
+  flavor: Duct tape speedrun.
+  iconKey: Main/Upgrade/Green Upgrade 1st 64px
+  effectDescription: "Armor regen delay 2.5\u21921.5 s; interval 0.8\u21920.5 s."
+  rarity: 2
+  weight: 8
+  maxStacks: 1
+  effect: 14
+  value: 1.5
+  value2: 0.5
+  iconTint: {r: 1, g: 1, b: 1, a: 1}

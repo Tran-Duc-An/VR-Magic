@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000003, type: 3}
+  m_Name: c_green_potion
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.ConsumableDef
+  id: c_green_potion
+  displayName: Green Potion
+  flavor: Smells like a forest's armour.
+  iconKey: Item/Potion/Green Potion 1st 64px
+  price: 15
+  heal: 0
+  energy: 0
+  armorFill: 0
+  tempArmor: 1
+  tempDuration: 10
+  fillArmorToMax: 1
+  pickupPrefab: {fileID: 0}

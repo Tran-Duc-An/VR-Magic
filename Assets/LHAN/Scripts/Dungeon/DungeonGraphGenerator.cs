@@ -1,293 +1,312 @@
 using System;
 using System.Collections.Generic;
+using LHAN.Core;
 using UnityEngine;
 
-namespace CyclingToWalking.HandSpells
+namespace LHAN.Dungeon
 {
-    public enum RoomType { Spawn, Combat, Champion, Chest, Shop, Special, Boss, Portal }
-
-    /// <summary>One room in the floor graph: grid cell, type, and which of its 4 sockets connect.</summary>
-    [Serializable]
-    public class RoomNode
+    public static class DungeonGraphGenerator
     {
-        public Vector2Int cell;
-        public RoomType type;
-        public string displayName;
-        public bool boss;
-        public bool locked;
-        public bool cleared;
-        public bool visited;
-        public bool connected;      // reachable from spawn
-        // connection[i]: 0=+X(East), 1=-X(West), 2=+Z(North), 3=-Z(South)
-        public readonly bool[] connections = new bool[4];
-        public readonly List<RoomNode> neighbors = new List<RoomNode>();
-        public Vector3 center => new Vector3(cell.x * DungeonGraphGenerator.RoomSize, 0f, cell.y * DungeonGraphGenerator.RoomSize);
-        public int enemyCount;
-        public float difficulty;
-    }
-
-    /// <summary>
-    /// Seeded procedural floor graph. Always: 1 Spawn, 2 required Combat (3 on boss floor),
-    /// 0-2 optional Combat/Champion, 1 Chest/Shop, 1 Special (!), 1 Portal/Boss room. Grows
-    /// 1-3 branches off the first Combat room, guaranteeing >= 5 rooms. System.Random(seed) so
-    /// layouts replay deterministically.
-    /// </summary>
-    public class DungeonGraphGenerator
-    {
-        public const float RoomSize = 20f;
-
-        private static readonly Vector2Int[] Dir =
+        public const int MaxAttempts = 50;
+        private static readonly Vector2Int[] Deltas =
         {
-            new Vector2Int(1, 0),   // East
-            new Vector2Int(-1, 0),  // West
-            new Vector2Int(0, 1),   // North
-            new Vector2Int(0, -1),  // South
+            new Vector2Int(0, 1),
+            new Vector2Int(1, 0),
+            new Vector2Int(0, -1),
+            new Vector2Int(-1, 0)
         };
-        private static readonly string[] OppositeDirName = { "West", "East", "South", "North" };
-        private static readonly string[] DirName = { "East", "West", "North", "South" };
 
-        private static readonly string[] SpawnNames = { "Entry Courtyard", "The Crank Rig", "Gatehouse", "Bell Courtyard" };
-        private static readonly string[] CombatNames =
-            { "Hall of Bones", "The Chapel", "Rusted Vault", "Bone Gallery", "The Sunken Stair", "Cracked Altar", "Ash Gallery" };
-        private static readonly string[] ChampionNames =
-            { "The Bone Warden's Guard", "Champion of the Crypt", "Iron Sentinel", "Hollow Knight" };
-        private static readonly string[] ChestNames = { "Treasure Vault", "The Miser's Chest", "Glint Hoard" };
-        private static readonly string[] SpecialNames = { "The Shrine", "The Forge", "The Healing Well", "The Whispering Well" };
-        private static readonly string[] BossNames = { "The Warden", "The Bone Choir", "The Iron Saint", "The Last Bell", "The Crank King" };
-
-        public int Seed;
-        public int Floor;
-        public bool BossFloor;
-        public int TotalFloors;
-        public readonly List<RoomNode> Rooms = new List<RoomNode>();
-        public RoomNode SpawnRoom;
-        public RoomNode BossRoom;
-        public RoomNode ChestRoom;
-        public RoomNode SpecialRoom;
-
-        private readonly System.Random rng;
-
-        public DungeonGraphGenerator(int seed, int floor, bool bossFloor, int totalFloors)
+        public static FloorPlan Generate(int runSeed, int floorIndex, FloorRecipe recipe)
         {
-            Seed = seed;
-            Floor = floor;
-            BossFloor = bossFloor;
-            TotalFloors = totalFloors;
-            rng = new System.Random(seed);
+            if (recipe == null) throw new ArgumentNullException(nameof(recipe));
+
+            for (int attempt = 0; attempt < MaxAttempts; attempt++)
+            {
+                var rng = Rng.For(runSeed, floorIndex, RngStream.Layout, attempt);
+                if (TryGenerate(runSeed, floorIndex, recipe, rng, out FloorPlan plan))
+                    return plan;
+            }
+            return GenerateFallback(runSeed, floorIndex, recipe);
         }
 
-        public void Generate()
+        private static bool TryGenerate(int seed, int floorIndex, FloorRecipe recipe, System.Random rng, out FloorPlan plan)
         {
-            Rooms.Clear();
-            SpawnRoom = BossRoom = ChestRoom = SpecialRoom = null;
+            plan = new FloorPlan { Seed = seed, FloorIndex = floorIndex };
+            var occupied = new HashSet<Vector2Int>();
+            var rooms = new List<RoomNode>();
+            var edges = new List<(int a, int b)>();
 
-            // 1) Spawn at origin.
-            var spawn = Add(Vector2Int.zero, RoomType.Spawn, Pick(SpawnNames), false);
-            SpawnRoom = spawn;
+            var spawn = CreateRoom(rooms.Count, RoomType.Spawn, new Vector2Int(4, 4), 0, true);
+            rooms.Add(spawn);
+            occupied.Add(spawn.Cell);
+            plan.Spawn = spawn;
 
-            // 2) First Combat room in a random cardinal direction from Spawn.
-            int firstDir = rng.Next(4);
-            var combat1 = Add(spawn.cell + Dir[firstDir], RoomType.Combat, Pick(CombatNames), false);
-            Connect(spawn, combat1, firstDir);
-
-            // 3) Grow 1-3 branches off Combat1 using a frontier random walk.
-            int branches = 1 + rng.Next(3);
-            var frontier = new List<Vector2Int> { combat1.cell };
-            int placedCombat = 1;
-            int targetCombat = BossFloor ? 3 : 2;
-            int maxOptional = 2;
-            int optionalPlaced = 0;
-
-            while (frontier.Count > 0)
+            int dir = rng.Next(4);
+            var previous = spawn;
+            int mainCount = recipe.requiredCombat + 1;
+            for (int i = 1; i <= mainCount; i++)
             {
-                int idx = rng.Next(frontier.Count);
-                var curCell = frontier[idx];
-                frontier.RemoveAt(idx);
-                var cur = FindRoom(curCell);
-                if (cur == null) continue;
+                var candidateDirections = new List<Dir>();
+                AddWeightedDirection(candidateDirections, (Dir)((dir + 4) % 4), 60, rng);
+                AddWeightedDirection(candidateDirections, (Dir)((dir + 1) % 4), 20, rng);
+                AddWeightedDirection(candidateDirections, (Dir)((dir + 3) % 4), 20, rng);
 
-                // Each frontier cell spawns 0-2 new branches.
-                int newBranches = rng.Next(3);
-                for (int b = 0; b < newBranches; b++)
+                RoomNode next = null;
+                foreach (var candidate in candidateDirections)
                 {
-                    int d = rng.Next(4);
-                    var nextCell = curCell + Dir[d];
-                    if (FindRoom(nextCell) != null) continue;
-                    if (Rooms.Count >= 14) break; // cap floor size
-
-                    bool isCombat = placedCombat < targetCombat && rng.Next(3) == 0;
-                    bool isOptional = !isCombat && optionalPlaced < maxOptional && rng.Next(2) == 0;
-                    RoomType type;
-                    if (isCombat) { type = RoomType.Combat; placedCombat++; }
-                    else if (isOptional) { type = RoomType.Champion; optionalPlaced++; }
-                    else type = RoomType.Combat;
-
-                    var next = Add(nextCell, type, type == RoomType.Champion ? Pick(ChampionNames) : Pick(CombatNames), false);
-                    Connect(cur, next, d);
-                    frontier.Add(nextCell);
-                }
-            }
-
-            // Guarantee required combat count: extend from combat1 if short.
-            while (placedCombat < targetCombat && Rooms.Count < 14)
-            {
-                var baseRoom = combat1;
-                var dirs = Shuffle(Dir);
-                bool extended = false;
-                foreach (var d in dirs)
-                {
-                    var nextCell = baseRoom.cell + d;
-                    if (FindRoom(nextCell) != null) continue;
-                    var next = Add(nextCell, RoomType.Combat, Pick(CombatNames), false);
-                    Connect(baseRoom, next, Array.IndexOf(Dir, d));
-                    placedCombat++;
-                    extended = true;
+                    var delta = Deltas[(int)candidate];
+                    var cell = previous.Cell + delta;
+                    if (!IsFreeForMainPath(cell, occupied, previous.Cell)) continue;
+                    next = CreateRoom(
+                        rooms.Count,
+                        i == mainCount ? (floorIndex == 3 ? RoomType.Boss : RoomType.Portal) : RoomType.Combat,
+                        cell,
+                        i,
+                        true);
+                    dir = (int)candidate;
                     break;
                 }
-                if (!extended) break;
+                if (next == null) return false;
+
+                rooms.Add(next);
+                occupied.Add(next.Cell);
+                edges.Add((previous.Id, next.Id));
+                next.Door[(dir + 2) % 4] = true;
+                previous.Door[dir] = true;
+                previous = next;
             }
 
-            // Ensure at least 5 rooms total.
-            while (Rooms.Count < 5 && Rooms.Count < 14)
+            plan.Exit = previous;
+            if (CountOccupiedNeighbours(previous.Cell, occupied) != 1) return false;
+
+            var sideTypes = new List<RoomType> { LootRoom(recipe), RoomType.Special };
+            int optionalCombat = rng.Next(recipe.optionalCombat.x, recipe.optionalCombat.y + 1);
+            for (int i = 0; i < optionalCombat; i++)
+                sideTypes.Add(rng.NextDouble() < recipe.championChance ? RoomType.Champion : RoomType.Combat);
+
+            Shuffle(sideTypes, rng);
+            int branchCount = Mathf.Clamp(Mathf.CeilToInt(sideTypes.Count / 2f), 1, 3);
+            int cursor = 0;
+            for (int branch = 0; branch < branchCount && cursor < sideTypes.Count; branch++)
             {
-                var cur = Rooms[rng.Next(Rooms.Count)];
-                var dirs = Shuffle(Dir);
-                bool added = false;
-                foreach (var d in dirs)
+                int remainingBranches = branchCount - branch;
+                int remainingTypes = sideTypes.Count - cursor;
+                int chunk = Mathf.CeilToInt((float)remainingTypes / remainingBranches);
+                var chunkTypes = sideTypes.GetRange(cursor, chunk);
+                cursor += chunk;
+
+                int exitId = previous.Id;
+                var roots = rooms.FindAll(r => r.Type == RoomType.Combat && r.OnMainPath && r.Id != exitId);
+                if (roots.Count == 0) return false;
+                var root = roots[rng.Next(roots.Count)];
+                var parent = root;
+                foreach (var type in chunkTypes)
                 {
-                    var nextCell = cur.cell + d;
-                    if (FindRoom(nextCell) != null) continue;
-                    var type = Rooms.Count < 8 ? RoomType.Combat : RoomType.Combat;
-                    var next = Add(nextCell, type, Pick(CombatNames), false);
-                    Connect(cur, next, Array.IndexOf(Dir, d));
-                    added = true;
-                    break;
+                    if (!TryPlaceAdjacent(parent, occupied, out Vector2Int cell, rng))
+                        return false;
+                    var room = CreateRoom(rooms.Count, type, cell, parent.Depth + 1, false);
+                    rooms.Add(room);
+                    occupied.Add(cell);
+                    int linkDir = GetDirection(parent.Cell, cell);
+                    parent.Door[linkDir] = true;
+                    room.Door[(linkDir + 2) % 4] = true;
+                    edges.Add((parent.Id, room.Id));
+                    parent = room;
                 }
-                if (!added) break;
             }
 
-            // 4) Assign special rooms: Boss at the farthest reachable cell, Chest + Special nearby.
-            AssignSpecialRooms();
-            MarkConnected();
+            if (rooms.Count < 5) return false;
+            foreach (var room in rooms)
+            {
+                if (room.Cell.x < 0 || room.Cell.x > 8 || room.Cell.y < 0 || room.Cell.y > 8)
+                    return false;
+                if (room.Type == RoomType.Special || room.Type == LootRoom(recipe))
+                {
+                    if (room.OnMainPath) return false;
+                }
+            }
+            for (int i = 0; i < rooms.Count; i++)
+                for (int j = i + 1; j < rooms.Count; j++)
+                    if (rooms[i].Type == RoomType.Champion && rooms[j].Type == RoomType.Champion &&
+                        rooms[i].Cell.ManhattanDistance(rooms[j].Cell) == 1)
+                        return false;
+
+            AssignTemplates(rooms, recipe, rng);
+            plan.Rooms = rooms;
+            plan.Edges = edges;
+            return true;
         }
 
-        private RoomNode Add(Vector2Int cell, RoomType type, string name, bool boss)
+        private static RoomType LootRoom(FloorRecipe recipe) => recipe.lootRoom;
+
+        private static FloorPlan GenerateFallback(int seed, int floorIndex, FloorRecipe recipe)
         {
-            var node = new RoomNode
+            var plan = new FloorPlan { Seed = seed, FloorIndex = floorIndex, UsedFallback = true };
+            var rooms = new List<RoomNode>();
+            var edges = new List<(int a, int b)>();
+            var spawn = CreateRoom(0, RoomType.Spawn, new Vector2Int(4, 4), 0, true);
+            rooms.Add(spawn);
+            plan.Spawn = spawn;
+            var previous = spawn;
+
+            for (int i = 1; i <= recipe.requiredCombat; i++)
             {
-                cell = cell,
-                type = type,
-                displayName = name,
-                boss = boss,
-                difficulty = 1f + 0.35f * (Floor - 1) + (boss ? 1f : 0f),
+                var combat = CreateRoom(rooms.Count, RoomType.Combat, new Vector2Int(4 + i, 4), i, true);
+                AddEdge(previous, combat, 1, rooms, edges);
+                rooms.Add(combat);
+                previous = combat;
+            }
+
+            var exit = CreateRoom(
+                rooms.Count,
+                floorIndex == 3 ? RoomType.Boss : RoomType.Portal,
+                new Vector2Int(4 + recipe.requiredCombat + 1, 4),
+                recipe.requiredCombat + 1,
+                true);
+            AddEdge(previous, exit, 1, rooms, edges);
+            rooms.Add(exit);
+            plan.Exit = exit;
+
+            var loot = CreateRoom(rooms.Count, LootRoom(recipe), new Vector2Int(5, 5), 2, false);
+            var firstCombat = rooms[1];
+            AddEdge(firstCombat, loot, 0, rooms, edges);
+            rooms.Add(loot);
+
+            var special = CreateRoom(rooms.Count, RoomType.Special, new Vector2Int(5, 3), 2, false);
+            AddEdge(firstCombat, special, 2, rooms, edges);
+            rooms.Add(special);
+
+            var rng = Rng.For(seed, floorIndex, RngStream.Layout, 99);
+            AssignTemplates(rooms, recipe, rng);
+            plan.Rooms = rooms;
+            plan.Edges = edges;
+            return plan;
+        }
+
+        private static RoomNode CreateRoom(int id, RoomType type, Vector2Int cell, int depth, bool main)
+            => new RoomNode
+            {
+                Id = id,
+                Type = type,
+                Cell = cell,
+                Depth = depth,
+                OnMainPath = main
             };
-            Rooms.Add(node);
-            return node;
+
+        private static void AddEdge(RoomNode a, RoomNode b, int dir, List<RoomNode> rooms, List<(int a, int b)> edges)
+        {
+            a.Door[dir] = true;
+            b.Door[(dir + 2) % 4] = true;
+            edges.Add((a.Id, b.Id));
         }
 
-        private RoomNode FindRoom(Vector2Int cell)
+        private static bool TryPlaceAdjacent(RoomNode parent, HashSet<Vector2Int> occupied, out Vector2Int cell, System.Random rng)
         {
-            foreach (var r in Rooms) if (r.cell == cell) return r;
-            return null;
-        }
-
-        private void Connect(RoomNode a, RoomNode b, int dirIndex)
-        {
-            a.connections[dirIndex] = true;
-            int opp = Opposite(dirIndex);
-            b.connections[opp] = true;
-            if (!a.neighbors.Contains(b)) a.neighbors.Add(b);
-            if (!b.neighbors.Contains(a)) b.neighbors.Add(a);
-        }
-
-        private static int Opposite(int dirIndex) => dirIndex ^ 1;
-
-        private T Pick<T>(T[] array) => array[rng.Next(array.Length)];
-
-        private Vector2Int[] Shuffle(Vector2Int[] array)
-        {
-            var copy = (Vector2Int[])array.Clone();
-            for (int i = copy.Length - 1; i > 0; i--)
+            var dirs = new[] { 0, 1, 2, 3 };
+            Shuffle(dirs, rng);
+            foreach (var dir in dirs)
             {
-                int j = rng.Next(i + 1);
-                var tmp = copy[i]; copy[i] = copy[j]; copy[j] = tmp;
-            }
-            return copy;
-        }
-
-        private void AssignSpecialRooms()
-        {
-            // Boss: farthest reachable room from spawn (by cell distance).
-            RoomNode farthest = null; int bestDist = -1;
-            foreach (var r in Rooms)
-            {
-                if (r.type == RoomType.Spawn) continue;
-                int d = Mathf.Abs(r.cell.x) + Mathf.Abs(r.cell.y);
-                if (d > bestDist) { bestDist = d; farthest = r; }
-            }
-            if (farthest != null)
-            {
-                farthest.type = RoomType.Boss;
-                farthest.boss = true;
-                farthest.displayName = Pick(BossNames);
-                BossRoom = farthest;
-            }
-
-            // Chest: a non-boss, non-spawn room.
-            foreach (var r in Rooms)
-            {
-                if (r != SpawnRoom && r != BossRoom && r.type != RoomType.Champion)
+                var candidate = parent.Cell + Deltas[dir];
+                if (candidate.x < 0 || candidate.x > 8 || candidate.y < 0 || candidate.y > 8) continue;
+                if (occupied.Contains(candidate)) continue;
+                bool touchesOther = false;
+                foreach (var other in occupied)
                 {
-                    r.type = RoomType.Chest;
-                    r.displayName = Pick(ChestNames);
-                    ChestRoom = r;
-                    break;
-                }
-            }
-
-            // Special: another non-boss, non-spawn, non-chest room.
-            foreach (var r in Rooms)
-            {
-                if (r != SpawnRoom && r != BossRoom && r != ChestRoom && r.type != RoomType.Champion)
-                {
-                    r.type = RoomType.Special;
-                    r.displayName = Pick(SpecialNames);
-                    SpecialRoom = r;
-                    break;
-                }
-            }
-        }
-
-        private void MarkConnected()
-        {
-            // BFS from spawn over open connections.
-            var seen = new HashSet<RoomNode> { SpawnRoom };
-            var queue = new Queue<RoomNode>();
-            queue.Enqueue(SpawnRoom);
-            while (queue.Count > 0)
-            {
-                var cur = queue.Dequeue();
-                cur.connected = true;
-                for (int i = 0; i < 4; i++)
-                {
-                    if (!cur.connections[i]) continue;
-                    var next = NeighborInDir(cur, i);
-                    if (next != null && !seen.Contains(next))
+                    if (other == parent.Cell) continue;
+                    if (other.ManhattanDistance(candidate) == 1)
                     {
-                        seen.Add(next);
-                        queue.Enqueue(next);
+                        touchesOther = true;
+                        break;
                     }
                 }
+                if (!touchesOther)
+                {
+                    cell = candidate;
+                    return true;
+                }
+            }
+            cell = default;
+            return false;
+        }
+
+        private static void AssignTemplates(List<RoomNode> rooms, FloorRecipe recipe, System.Random rng)
+        {
+            string lastCombatTemplate = null;
+            foreach (var room in rooms)
+            {
+                RoomTemplate[] pool = room.Type == RoomType.Combat || room.Type == RoomType.Champion
+                    ? recipe.combatTemplates
+                    : room.Type == RoomType.Special
+                        ? (recipe.specialTemplate != null ? new[] { recipe.specialTemplate } : null)
+                        : recipe.smallTemplates;
+                if (pool == null || pool.Length == 0)
+                {
+                    room.TemplateId = room.Type.ToString();
+                    room.Rotation = rng.Next(4) * 90;
+                    room.Mirror = rng.Next(2) == 1;
+                    continue;
+                }
+
+                RoomTemplate picked = pool[rng.Next(pool.Length)];
+                if (room.Type == RoomType.Combat && pool.Length > 1)
+                {
+                    for (int guard = 0; picked != null && picked.id == lastCombatTemplate && guard < 20; guard++)
+                        picked = pool[rng.Next(pool.Length)];
+                }
+                room.TemplateId = picked != null ? picked.id : room.Type.ToString();
+                if (room.Type == RoomType.Combat) lastCombatTemplate = room.TemplateId;
+                room.Rotation = rng.Next(4) * 90;
+                room.Mirror = rng.Next(2) == 1;
             }
         }
 
-        private RoomNode NeighborInDir(RoomNode r, int dirIndex)
+        private static void AddWeightedDirection(List<Dir> list, Dir dir, int weight, System.Random rng)
         {
-            var target = r.cell + Dir[dirIndex];
-            foreach (var n in Rooms) if (n.cell == target) return n;
-            return null;
+            int count = Mathf.Max(1, weight / 20);
+            for (int i = 0; i < count; i++) list.Add(dir);
         }
 
-        public int RequiredCombatCount => BossFloor ? 3 : 2;
+        private static bool IsFreeForMainPath(Vector2Int cell, HashSet<Vector2Int> occupied, Vector2Int previous)
+        {
+            if (cell.x < 0 || cell.x > 8 || cell.y < 0 || cell.y > 8) return false;
+            if (occupied.Contains(cell)) return false;
+            foreach (var other in occupied)
+            {
+                if (other == previous) continue;
+                if (other.ManhattanDistance(cell) == 1) return false;
+            }
+            return true;
+        }
+
+        private static int CountOccupiedNeighbours(Vector2Int cell, HashSet<Vector2Int> occupied)
+        {
+            int count = 0;
+            foreach (var delta in Deltas)
+                if (occupied.Contains(cell + delta)) count++;
+            return count;
+        }
+
+        private static int GetDirection(Vector2Int a, Vector2Int b)
+        {
+            if (b.y > a.y) return 0;
+            if (b.x > a.x) return 1;
+            if (b.y < a.y) return 2;
+            return 3;
+        }
+
+        private static void Shuffle<T>(IList<T> list, System.Random rng)
+        {
+            for (int i = list.Count - 1; i > 0; i--)
+            {
+                int j = rng.Next(i + 1);
+                (list[i], list[j]) = (list[j], list[i]);
+            }
+        }
+    }
+
+    internal static class Vector2IntDungeonExtensions
+    {
+        public static int ManhattanDistance(this Vector2Int a, Vector2Int b)
+            => Mathf.Abs(a.x - b.x) + Mathf.Abs(a.y - b.y);
     }
 }

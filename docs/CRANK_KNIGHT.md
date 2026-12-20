@@ -15,7 +15,6 @@ Everything Crank Knight now lives under `Assets/LHAN` (scene `Assets/LHAN/Scenes
 | Right hand (Mac camera) | Hold a seal ~0.25 s, then swing / hold / circle to cast a spell at enemies. Aim assist locks the enemy in front of the camera. |
 | Look left / right (eyes + head, Mac camera) | **Look = turn**: look left or right and the knight turns that way (up to full turn speed), so pedalling carries you in the new direction. The camera swings toward your look, and spells aim where you look. A/D still work. |
 | Look up / down (eyes + head, Mac camera) | Tilts the camera up or down. |
-| Blink (Mac camera) | Close both eyes quickly: **Blink Dash** — a short forward burst, cannot be hurt for 0.55 s. Cooldown 2.5 s. |
 | Mouth open (Mac camera) | Hold your mouth open ~0.25 s: **Shout** — pushes and stuns enemies within 6.5 m. Cooldown 3.5 s. |
 | `1`–`6` or the element chips in the left HUD card | Element for the right hand (Fire, Water, Earth, Wind, Lightning, Light). |
 | `Enter` / `Space` / **PLAY** | Start the run from the title screen. |
@@ -110,7 +109,6 @@ full look tilts the camera 14°.
 | Number from Vision | How it is measured | In the game |
 |---|---|---|
 | Head yaw / pitch / roll | `VNFaceObservation.yaw`, `.pitch`, `.roll` (radians → degrees, changed to your point of view) | Yaw and pitch feed the look values (see above). Roll is sent but not used yet. |
-| Eye open | Eye contour height ÷ width (`leftEye`, `rightEye` landmarks) | Both eyes under 0.22 for 0.05–0.8 s, then open = **Blink Dash**. |
 | Gaze | Pupil position (`leftPupil`, `rightPupil`) inside the eye contour, -1..1 per axis | Gaze X and gaze Y feed the look values (see above). This is approximate: a webcam has no real gaze sensor and Vision has no gaze API. |
 | Mouth open | Inner lips height ÷ width | Mouth above 0.55 held 0.25 s = **Shout**. |
 
@@ -201,6 +199,6 @@ already sending packets.
 | `Assets/LHAN/Resources/SproutUI/` | Copied Sprout Lands pack assets (dialog boxes, buttons, play button, icons, pixel font, `read_me.txt`). |
 | `.../UdpFaceTracker.cs` | Reads the `HSF1` face packet on UDP 5066: head yaw/pitch/roll, eye open, gaze, mouth open, face box and eye/pupil boxes. |
 | `.../CrankKnightDebugViews.cs` | Sprout debug bar (`HAND`, `HEAD`, `EYES`, `SIM`): sends `VCW1` on UDP 5068 to open/close the three separate macOS debug windows, draws the simulator clip panel, closes windows and the simulator bridge when the game stops. |
-| `.../CrankFaceController.cs` | Face numbers → steering assist, camera pitch, Blink Dash, Shout. |
+| `.../CrankFaceController.cs` | Face numbers → steering assist, camera pitch, and Shout. |
 | `Assets/LHAN/Editor/LHANSetup.cs` | Menu items that create the LHAN materials and the `LHAN` scene, and the Mac build. |
 | `scripts/vision_hand/VisionHands.swift` | Native Apple Vision bridge: hand pose → UDP 5065, face / head / eyes → UDP 5066, three separate macOS debug windows (`HAND POSE`, `HEAD`, `EYES`) toggled by `VCW1` (0/1/2) on UDP 5068; video simulator (`--video --loop`). |

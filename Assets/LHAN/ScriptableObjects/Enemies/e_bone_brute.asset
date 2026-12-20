@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000004, type: 3}
+  m_Name: e_bone_brute
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
+  id: e_bone_brute
+  displayName: Bone Brute
+  modelKey: Skeleton_Warrior
+  rightHandProp: Skeleton_Axe
+  leftHandProp: 
+  attackDescription: "Ground slam; shockwave ring expands 0\u21924 m over 0.5 s,
+    width 0.8 m."
+  prefab: {fileID: 0}
+  hp: 60
+  speed: 1.6
+  aggroRange: 30
+  scale: 1.5
+  championHpMultiplier: 2.5
+  championDamageBonus: 1
+  championTelegraphMultiplier: 0.85
+  championScale: 1.15
+  championTint: {r: 1, g: 0.84, b: 0.04, a: 0.6}
+  budget: 6
+  attack: 6
+  damage: 2
+  telegraph: 1
+  recovery: 1.6
+  staggerThreshold: 20
+  attackRange: 4
+  preferredMin: 0
+  preferredMax: 0
+  projectileSpeed: 0
+  projectileCount: 0
+  spreadDegrees: 0
+  hitbox: {x: 4, y: 0.8, z: 0}
+  dropGold: 100
+  dropOrb: 0
+  dropNone: 0
+  maxPerWave: 1
+  dropGoldMultiplier: 3

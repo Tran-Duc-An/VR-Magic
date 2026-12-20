@@ -1,0 +1,47 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1800000000000000000000000000000a, type: 3}
+  m_Name: floor_3
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Dungeon.FloorRecipe
+  floorIndex: 3
+  displayName: Relic Penthouse
+  requiredCombat: 3
+  optionalCombat: {x: 0, y: 1}
+  championChance: 0.5
+  lootRoom: 4
+  exitRoom: 7
+  waveBudgets: 090000000b0000000c000000
+  enemyPool:
+  - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+  - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+  - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+  - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+  - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+  - {fileID: 11400000, guid: 78b4483f841f74397b758b18275ebb5b, type: 2}
+  - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+  enemyHpScale: 1.5
+  floorMix:
+  - 0.75
+  - 0.15
+  - 0.1
+  bannerKey: Dungeon/banner_triple_yellow
+  bannerPrefab: {fileID: 0}
+  fogColor: {r: 0.07058824, g: 0.043137256, b: 0.043137256, a: 1}
+  fogDensity: 0.04
+  exploreMusicKey: Music_F3_Explore
+  combatMusicKey: Music_F3_Combat
+  specialRooms: 1
+  wavesPerRoom: 3
+  combatTemplates: []
+  smallTemplates: []
+  specialTemplate: {fileID: 0}
+  bossTemplate: {fileID: 0}

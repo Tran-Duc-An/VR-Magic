@@ -1,0 +1,153 @@
+using LHAN.Audio;
+using UnityEngine;
+
+namespace LHAN.Combat
+{
+    public sealed class WeaponRunner : MonoBehaviour
+    {
+        [SerializeField] private Inventory inventory;
+        [SerializeField] private AimResolver aimResolver;
+        [SerializeField] private MeleeHitbox hitbox;
+        [SerializeField] private Transform firePoint;
+        [SerializeField] private ProjectilePool projectilePool;
+        private float nextFireAt;
+        private bool held, rangedHold;
+        private float rallyRateMultiplier = 1f;
+
+        public float RateMultiplier
+        {
+            get => rallyRateMultiplier;
+            set => rallyRateMultiplier = Mathf.Max(0.01f, value);
+        }
+
+        private void Awake()
+        {
+            if (inventory == null) inventory = GetComponent<Inventory>();
+            if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
+            if (hitbox == null) hitbox = GetComponent<MeleeHitbox>();
+            if (projectilePool == null) projectilePool = ProjectilePool.FindOrCreate();
+        }
+
+        public void BeginHold(bool ranged)
+        {
+            held = true;
+            rangedHold = ranged;
+            FireIfReady(true);
+        }
+
+        public void EndHold() => held = false;
+
+        private void Update()
+        {
+            if (held) FireIfReady(false);
+        }
+
+        private void FireIfReady(bool first)
+        {
+            var weapon = inventory != null ? inventory.ActiveWeapon : null;
+            if (weapon == null || weapon.rate <= 0f) return;
+            bool spark = rangedHold && weapon.kind == WeaponKind.Melee;
+            bool shove = !rangedHold && weapon.kind == WeaponKind.Ranged;
+            if (!spark && !shove && (rangedHold != (weapon.kind == WeaponKind.Ranged))) return;
+            if (Time.time < nextFireAt) return;
+            if (!spark && !shove && weapon.energyCost > 0 && (inventory == null
+                || !inventory.ConsumeEnergy(inventory.EffectiveEnergyCost(weapon.energyCost)))) return;
+            float rate = spark ? 2f : shove ? (1f / 0.6f) : weapon.rate * RateMultiplier;
+            nextFireAt = Time.time + 1f / Mathf.Max(0.01f, rate);
+            if (spark) { FireSpark(); return; }
+            if (shove) { Shove(); return; }
+            AudioManager.Instance?.Play(weapon.fireSfx, transform.position);
+
+            if (weapon.kind == WeaponKind.Melee)
+            {
+                if (hitbox == null) hitbox = gameObject.AddComponent<MeleeHitbox>();
+                hitbox.BeginSwing();
+                float delay = Mathf.Max(0f, weapon.hitTime) / Mathf.Max(0.01f, rate);
+                StartCoroutine(DelayedMelee(weapon, delay));
+            }
+            else FireProjectile(weapon);
+        }
+
+        private System.Collections.IEnumerator DelayedMelee(WeaponDef weapon, float delay)
+        {
+            yield return new WaitForSeconds(delay);
+            if (weapon == null || !isActiveAndEnabled) yield break;
+            bool crit = Random.value < (inventory != null ? inventory.CritChance : 0.05f);
+            int damage = weapon.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Melee) : 0);
+            if (crit) damage *= 2;
+            hitbox?.Strike(weapon, Team.Player, damage, crit, inventory != null && inventory.BurnOnHit
+                ? StatusKind.Burn : null);
+            if (inventory != null && inventory.MeleeSpark)
+                FireSpark();
+        }
+
+        private void FireProjectile(WeaponDef weapon)
+        {
+            Vector3 origin = firePoint != null ? firePoint.position : transform.position + transform.forward * 0.5f + Vector3.up;
+            Vector3 direction = aimResolver != null ? aimResolver.DirectionTo(weapon.range, out var _) : transform.forward;
+            IAimTarget target = aimResolver != null ? aimResolver.Resolve(weapon.range) : null;
+            int count = Mathf.Max(1, weapon.projectilesPerShot);
+            for (int i = 0; i < count; i++)
+            {
+                Projectile projectile = GetProjectile(weapon.projectile.prefab, origin, direction);
+                if (projectile == null) continue;
+                bool crit = Random.value < (inventory != null ? inventory.CritChance : 0.05f);
+                int damage = weapon.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Ranged) : 0);
+                if (crit) damage *= 2;
+                var spec = weapon.projectile;
+                if (inventory != null) spec.speed *= inventory.ProjectileSpeedMultiplier;
+                if (spec.lifetime <= 0f)
+                    spec.lifetime = weapon.range * (weapon.returns ? 2f : 1f) / Mathf.Max(1f, spec.speed);
+                projectile.Launch(spec, origin, direction, target, Team.Player, damage,
+                    DamageKind.Projectile, weapon.status ?? (inventory != null && inventory.BurnOnHit
+                        ? StatusKind.Burn : (StatusKind?)null), weapon.knockback, weapon.hitSfx,
+                    weapon.returns, firePoint != null ? firePoint : transform);
+            }
+        }
+
+        private void FireSpark()
+        {
+            Vector3 origin = firePoint != null ? firePoint.position : transform.position + transform.forward * 0.5f + Vector3.up;
+            Vector3 direction = aimResolver != null ? aimResolver.DirectionTo(16f, out var _) : transform.forward;
+            var target = aimResolver != null ? aimResolver.Resolve(16f) : null;
+            var projectile = GetProjectile(null, origin, direction);
+            if (projectile == null) return;
+            projectile.Launch(new ProjectileSpec { speed = 26f, radius = 0.12f, lifetime = 16f / 26f },
+                origin, direction, target, Team.Player, 2, DamageKind.Projectile,
+                inventory != null && inventory.BurnOnHit ? StatusKind.Burn : null, 0f, SfxId.Zap,
+                false, firePoint != null ? firePoint : transform);
+        }
+
+        private void Shove()
+        {
+            Vector3 origin = transform.position + transform.forward * 0.7f + Vector3.up;
+            foreach (var collider in Physics.OverlapSphere(origin, 1.2f, ~0, QueryTriggerInteraction.Ignore))
+            {
+                var target = DamageUtility.Find(collider);
+                if (target == null || !target.IsAlive || target.Team != Team.Enemy) continue;
+                Vector3 direction = (target is Component component
+                    ? component.transform.position - transform.position : transform.forward).normalized;
+                target.ApplyDamage(new DamageInfo(1, Team.Player, DamageKind.Melee, collider.ClosestPoint(origin),
+                    direction, 3f, null, false));
+            }
+            AudioManager.Instance?.Play(SfxId.Swing, transform.position);
+        }
+
+        private Projectile GetProjectile(GameObject prefab, Vector3 origin, Vector3 direction)
+        {
+            if (prefab != null)
+            {
+                if (projectilePool == null) projectilePool = ProjectilePool.FindOrCreate();
+                return projectilePool.GetOrCreate(prefab, origin,
+                    direction.sqrMagnitude > 0f ? Quaternion.LookRotation(direction) : transform.rotation);
+            }
+
+            var go = GameObject.CreatePrimitive(PrimitiveType.Sphere);
+            go.name = "RuntimeProjectile";
+            go.transform.localScale = Vector3.one * 0.2f;
+            var col = go.GetComponent<Collider>();
+            if (col != null) col.isTrigger = true;
+            return go.AddComponent<Projectile>();
+        }
+    }
+}

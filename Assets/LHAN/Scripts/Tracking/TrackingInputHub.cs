@@ -1,207 +1,295 @@
+using System;
 using System.Collections.Generic;
 using UnityEngine;
 
-namespace CyclingToWalking.HandSpells
+namespace LHAN.Tracking
 {
-    /// <summary>
-    /// Single entry point for all tracking input. Resolves sources in priority order, keeps the
-    /// latest frame of each kind, and exposes normalized values the player, camera and gesture
-    /// systems consume. Live macOS Vision webcam data and video-file simulation are hot-swappable.
-    /// </summary>
-    [DefaultExecutionOrder(-100)]
-    public class TrackingInputHub : MonoBehaviour
+    [DefaultExecutionOrder(-900)]
+    public sealed class TrackingInputHub : MonoBehaviour
     {
-        [Header("Sources (in priority order, first wins ties)")]
-        [SerializeField] private List<MonoBehaviour> sources = new List<MonoBehaviour>();
-
-        [Header("Dead zones & smoothing")]
-        [Tooltip("Crank cadence below this is treated as stopped.")]
-        [SerializeField] private float crankDeadzone = 2f;
-        [Tooltip("Seconds-ish smoothing applied to crank cadence.")]
-        [SerializeField] private float crankSmooth = 0.15f;
-        [Tooltip("Look deadzone applied to head/eye gaze (0..1).")]
-        [SerializeField] private float lookDeadzone = 0.12f;
-        [Tooltip("Seconds-ish smoothing for gaze/head look.")]
-        [SerializeField] private float lookSmooth = 0.10f;
-        [Tooltip("How far the camera swings toward where the player looks (degrees).")]
-        [SerializeField] private float cameraLeadDegrees = 14f;
-        [Tooltip("Camera tilt range from head/eye pitch (degrees).")]
-        [SerializeField] private float cameraPitchDegrees = 14f;
-
-        private readonly List<ITrackingSource> resolved = new List<ITrackingSource>();
-
-        private LegCrankFrame crank;
-        private HeadPoseFrame head;
-        private EyeGazeFrame eyes;
-        private HandPoseFrame hand;
-
-        private float smoothCrank;
-        private float lookX, lookY;
-
-        public LegCrankFrame Crank => crank;
-        public HeadPoseFrame Head => head;
-        public EyeGazeFrame Eyes => eyes;
-        public HandPoseFrame Hand => hand;
-
-        /// <summary>Smoothed signed rpm (0 when the crank is off / below deadzone).</summary>
-        public float CrankRpm => smoothCrank;
-        /// <summary>Smoothed cadence (>= 0).</summary>
-        public float CrankCadence => Mathf.Abs(smoothCrank);
-        /// <summary>-1..1 look left/right (smoothed, after deadzone) from head + eye gaze.</summary>
-        public float LookX => lookX;
-        /// <summary>-1..1 look down/up (smoothed, after deadzone) from head + eye gaze.</summary>
-        public float LookY => lookY;
-        /// <summary>Camera yaw lead in degrees toward the look direction.</summary>
-        public float CameraLead => cameraLeadDegrees * lookX;
-        /// <summary>Camera look pitch offset in degrees (positive = look up).</summary>
-        public float CameraPitch => cameraPitchDegrees * lookY;
-        /// <summary>True when the crank is being pedalled with real hardware.</summary>
-        public bool CrankConnected => crank.Connected;
-        /// <summary>True when head/eye tracking is live.</summary>
-        public bool FaceTracked => head.Tracked || eyes.Tracked;
-        /// <summary>True when a hand is tracked.</summary>
-        public bool HandTracked => hand.Tracked;
-
-        public void AddSource(MonoBehaviour source)
+        private sealed class SourceEntry
         {
-            if (source is ITrackingSource && !sources.Contains(source)) sources.Add(source);
-            ResolveSources();
+            public ITrackingSource source;
+            public TrackingChannels channels;
+            public int priority;
+            public readonly TrackingSnapshot sample = new TrackingSnapshot();
+            public double restartAt;
+            public int failureCount;
         }
 
-        public void RemoveSource(MonoBehaviour source)
+        private readonly List<SourceEntry> entries = new List<SourceEntry>();
+        private readonly Dictionary<TrackingChannels, ITrackingSource> owners = new Dictionary<TrackingChannels, ITrackingSource>();
+        private readonly TrackingSnapshot current = new TrackingSnapshot();
+        private readonly TrackingSnapshot merged = new TrackingSnapshot();
+        private KeyboardMouseSource keyboard;
+        private TrackingCalibration calibration;
+
+        public static TrackingInputHub Instance { get; private set; }
+        public TrackingProfile Profile;
+        public TrackingSnapshot Current => current;
+        public IReadOnlyList<ITrackingSource> Sources
         {
-            sources.Remove(source);
-            ResolveSources();
+            get
+            {
+                var result = new List<ITrackingSource>(entries.Count);
+                foreach (var entry in entries) result.Add(entry.source);
+                return result;
+            }
         }
+        public GestureRecognizer Gestures { get; } = new GestureRecognizer();
+        public HeadGestureDetector HeadGestures { get; } = new HeadGestureDetector();
+        public TrackingCalibration Calibration => calibration ?? (calibration = new TrackingCalibration());
+        public event Action<ITrackingSource> SourceFailed;
+        public event Action CrankDashRequested;
+        public static double Now => Time.realtimeSinceStartupAsDouble;
 
         private void Awake()
         {
-            ResolveSources();
-            crank = new LegCrankFrame();
-            head = new HeadPoseFrame();
-            eyes = new EyeGazeFrame();
-            hand = new HandPoseFrame();
-        }
-
-        private void ResolveSources()
-        {
-            resolved.Clear();
-            foreach (var mb in sources)
-                if (mb is ITrackingSource src && mb.isActiveAndEnabled) resolved.Add(src);
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            Calibration.Load();
+            if (Profile == null) Profile = TrackingProfile.CreateKeyboardOnly();
+            SetProfile(Profile);
         }
 
         private void Update()
+            => Tick(Now);
+
+        public void Tick(double now)
         {
-            ResolveSources();
-            float dt = Mathf.Max(Time.unscaledDeltaTime, 1e-4f);
+            merged.Crank = default;
+            merged.Head = default;
+            merged.Eyes = default;
+            merged.Left.Valid = merged.Right.Valid = false;
+            merged.FrameSize = Vector2Int.zero;
+            merged.VideoTime = -1;
+            owners.Clear();
+            foreach (var entry in entries)
+            {
+                if (entry.restartAt > 0 && now >= entry.restartAt)
+                {
+                    if (entry.failureCount < 1)
+                    {
+                        entry.failureCount++;
+                        entry.source.Start();
+                        entry.restartAt = 0;
+                    }
+                    else
+                    {
+                        SourceFailed?.Invoke(entry.source);
+                        entry.restartAt = double.PositiveInfinity;
+                        continue;
+                    }
+                }
+                Clear(entry.sample);
+                entry.source.Poll(now, entry.sample);
+                if (entry.source.Status == SourceStatus.Failed && entry.restartAt == 0)
+                {
+                    entry.restartAt = now + 2.0;
+                    SourceFailed?.Invoke(entry.source);
+                }
+            }
 
-            // Sources run their own Update via Unity's execution order (earlier than this hub).
-            // Just pick the latest frame each source produced this frame.
-            PickCrank();
-            PickHeadEyes();
-            PickHand();
-
-            float k = 1f - Mathf.Exp(-dt / Mathf.Max(crankSmooth, 0.01f));
-            smoothCrank = Mathf.Lerp(smoothCrank, ApplyCrankDeadzone(crank), k);
-
-            float kx = 1f - Mathf.Exp(-dt / Mathf.Max(lookSmooth, 0.01f));
-            lookX = Mathf.Lerp(lookX, LookXFrom(head, eyes), kx);
-            lookY = Mathf.Lerp(lookY, LookYFrom(head, eyes), kx);
+            MergeCrank(now);
+            MergeHead(now);
+            MergeEyes(now);
+            MergeHands(now);
+            current.CopyFrom(merged);
+            Gestures.Tick(current, now, DominantHand.Right);
+            HeadGestures.Tick(current, Calibration, now);
         }
 
-        private void PickCrank()
+        public void SetProfile(TrackingProfile profile)
         {
-            crank = new LegCrankFrame { Tracked = false, Connected = false };
-            foreach (var src in resolved)
+            StopSources();
+            Profile = profile;
+            if (profile == null) return;
+            foreach (var definition in profile.sources ?? Array.Empty<TrackingProfile.Entry>())
             {
-                // Crank sources expose rpm via reflection-free polling: check the frame type by trying
-                // the dedicated cast. Sources that don't produce crank frames return default.
-                if (src is ILegCrankSource cs && cs.HasFrame)
+                ITrackingSource source = null;
+                switch (definition.kind)
                 {
-                    var f = cs.CrankFrame;
-                    if (f.Connected && (!crank.Connected || f.Time > crank.Time)) crank = f;
+                    case TrackingSourceKind.VisionCamera:
+                    case TrackingSourceKind.VisionVideo:
+                        source = new VisionBridgeSource(definition.kind, profile.dataPort, profile.controlPort, profile.previewPort, profile.videoPath);
+                        break;
+                    case TrackingSourceKind.CrankHttp: source = new CrankHttpSource(profile.crankUrl); break;
+                    case TrackingSourceKind.Recording: source = new RecordingSource(profile.videoPath, true); break;
+                    case TrackingSourceKind.KeyboardMouse:
+                        keyboard = source as KeyboardMouseSource ?? new KeyboardMouseSource();
+                        source = keyboard;
+                        AttachKeyboardEvents(keyboard);
+                        break;
                 }
+                if (source == null) continue;
+                var entry = new SourceEntry { source = source, channels = definition.channels, priority = definition.priority };
+                entries.Add(entry);
+                source.Start();
+            }
+            if (keyboard == null)
+            {
+                keyboard = new KeyboardMouseSource();
+                entries.Add(new SourceEntry { source = keyboard, channels = keyboard.Channels, priority = 0 });
+                AttachKeyboardEvents(keyboard);
+                keyboard.Start();
+            }
+            entries.Sort((a, b) => b.priority.CompareTo(a.priority));
+        }
+
+        public void SetSources(ITrackingSource[] sources, int priority = 0)
+        {
+            if (sources == null) { StopSources(); return; }
+            var priorities = new int[sources.Length];
+            for (var i = 0; i < priorities.Length; i++) priorities[i] = priority;
+            SetSources(sources, priorities);
+        }
+
+        public void SetSources(ITrackingSource[] sources, int[] priorities)
+        {
+            StopSources();
+            if (sources == null) return;
+            if (priorities == null || priorities.Length != sources.Length)
+                throw new ArgumentException("Every tracking source must have a matching priority.", nameof(priorities));
+            for (var i = 0; i < sources.Length; i++)
+            {
+                var source = sources[i];
+                if (source == null) continue;
+                entries.Add(new SourceEntry { source = source, channels = source.Channels, priority = priorities[i] });
+                source.Start();
+                if (source is KeyboardMouseSource keyboardSource)
+                {
+                    keyboard = keyboardSource;
+                    AttachKeyboardEvents(keyboardSource);
+                }
+            }
+            entries.Sort((a, b) => b.priority.CompareTo(a.priority));
+        }
+
+        public ITrackingSource OwnerOf(TrackingChannels channel)
+            => owners.TryGetValue(channel, out var owner) ? owner : null;
+
+        private void MergeCrank(double now)
+        {
+            SourceEntry winner = null;
+            SourceEntry simulated = null;
+            foreach (var entry in entries)
+            {
+                if ((entry.channels & TrackingChannels.Crank) == 0 || !Fresh(entry.sample.Crank.Valid, entry.sample.Crank.Timestamp, now, 0.5)) continue;
+                if (entry.source is KeyboardMouseSource) simulated = entry;
+                else if (winner == null) winner = entry;
+            }
+            if (simulated != null && keyboard.IsSimulatedActive(TrackingChannels.Crank, now))
+            {
+                if (winner != null && Fresh(winner.sample.Crank.Valid, winner.sample.Crank.Timestamp, now, 0.5))
+                    merged.Crank = winner.sample.Crank.Rpm >= simulated.sample.Crank.Rpm ? winner.sample.Crank : simulated.sample.Crank;
+                else merged.Crank = simulated.sample.Crank;
+                owners[TrackingChannels.Crank] = simulated.source;
+            }
+            else if (winner != null)
+            {
+                merged.Crank = winner.sample.Crank;
+                if (simulated != null && Fresh(simulated.sample.Crank.Valid, simulated.sample.Crank.Timestamp, now, 0.5)
+                    && simulated.sample.Crank.Rpm > merged.Crank.Rpm)
+                    merged.Crank = simulated.sample.Crank;
+                owners[TrackingChannels.Crank] = winner.source;
+            }
+            else if (simulated != null)
+            {
+                merged.Crank = simulated.sample.Crank;
+                owners[TrackingChannels.Crank] = simulated.source;
             }
         }
 
-        private void PickHeadEyes()
+        private void MergeHead(double now)
         {
-            head = new HeadPoseFrame { Tracked = false, Connected = false };
-            eyes = new EyeGazeFrame { Tracked = false, Connected = false };
-            foreach (var src in resolved)
+            var winner = FindWinner(TrackingChannels.Head, now, 0.5, e => e.sample.Head.Valid, e => e.sample.Head.Timestamp);
+            if (winner == null) return;
+            merged.Head = winner.sample.Head;
+            owners[TrackingChannels.Head] = winner.source;
+        }
+
+        private void MergeEyes(double now)
+        {
+            var winner = FindWinner(TrackingChannels.Eyes, now, 0.5, e => e.sample.Eyes.Valid, e => e.sample.Eyes.Timestamp);
+            if (winner == null) return;
+            merged.Eyes = winner.sample.Eyes;
+            owners[TrackingChannels.Eyes] = winner.source;
+        }
+
+        private void MergeHands(double now)
+        {
+            var winner = FindWinner(TrackingChannels.Hands, now, 0.25, e => e.sample.Left.Valid || e.sample.Right.Valid,
+                e => Math.Max(e.sample.Left.Valid ? e.sample.Left.Timestamp : 0, e.sample.Right.Valid ? e.sample.Right.Timestamp : 0));
+            if (winner == null) return;
+            if (Fresh(winner.sample.Left.Valid, winner.sample.Left.Timestamp, now, 0.25)) merged.Left.CopyFrom(winner.sample.Left);
+            if (Fresh(winner.sample.Right.Valid, winner.sample.Right.Timestamp, now, 0.25)) merged.Right.CopyFrom(winner.sample.Right);
+            merged.FrameSize = winner.sample.FrameSize;
+            merged.VideoTime = winner.sample.VideoTime;
+            owners[TrackingChannels.Hands] = winner.source;
+        }
+
+        private SourceEntry FindWinner(TrackingChannels channel, double now, double freshness,
+            Func<SourceEntry, bool> valid, Func<SourceEntry, double> timestamp)
+        {
+            SourceEntry fallback = null;
+            foreach (var entry in entries)
             {
-                if (src is IHeadEyeSource hs && hs.HasFrame)
+                if ((entry.channels & channel) == 0 || !Fresh(valid(entry), timestamp(entry), now, freshness)) continue;
+                if (entry.source is KeyboardMouseSource) { fallback = entry; continue; }
+                if (keyboard != null && keyboard.IsSimulatedActive(channel, now))
                 {
-                    var h = hs.HeadFrame;
-                    var e = hs.EyeFrame;
-                    if (h.Connected && (!head.Connected || h.Time > head.Time)) head = h;
-                    if (e.Connected && (!eyes.Connected || e.Time > eyes.Time)) eyes = e;
+                    continue;
                 }
+                return entry;
             }
+            return fallback;
         }
 
-        private void PickHand()
+        private void StopSources()
         {
-            hand = new HandPoseFrame { Tracked = false, Connected = false };
-            foreach (var src in resolved)
+            foreach (var entry in entries)
             {
-                if (src is IHandPoseSource hs2 && hs2.HasFrame)
+                if (entry.source is KeyboardMouseSource keyboardSource)
                 {
-                    var f = hs2.HandFrame;
-                    if (f.Connected && (!hand.Connected || f.Time > hand.Time)) hand = f;
+                    keyboardSource.ActionRequested -= Gestures.RequestAction;
+                    keyboardSource.CalibrationRequested -= OnCalibrationRequested;
+                    keyboardSource.CrankDashRequested -= OnCrankDashRequested;
                 }
+                try { entry.source.Stop(); entry.source.Dispose(); } catch { }
             }
+            entries.Clear();
+            keyboard = null;
         }
 
-        private static float ApplyCrankDeadzone(LegCrankFrame f)
+        private void AttachKeyboardEvents(KeyboardMouseSource source)
         {
-            if (!f.Tracked || Mathf.Abs(f.Rpm) < 1f) return 0f;
-            return f.Rpm;
+            source.ActionRequested += Gestures.RequestAction;
+            source.CalibrationRequested += OnCalibrationRequested;
+            source.CrankDashRequested += OnCrankDashRequested;
         }
 
-        private static float LookXFrom(HeadPoseFrame h, EyeGazeFrame e)
+        private void OnCalibrationRequested() => Calibration.Capture(current);
+        private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
+
+        private void OnDestroy()
         {
-            float gx = e.Tracked ? e.GazeX : 0f;
-            float hy = h.Tracked ? Mathf.Clamp(h.Yaw / 26f, -1f, 1f) : 0f;
-            float raw = Mathf.Clamp(hy * 0.7f + gx * 0.7f, -1f, 1f);
-            return Deadzone(raw, 0.12f);
+            if (Instance == this) Instance = null;
+            StopSources();
         }
 
-        private static float LookYFrom(HeadPoseFrame h, EyeGazeFrame e)
+        private void OnApplicationQuit() => StopSources();
+
+        private static bool Fresh(bool valid, double timestamp, double now, double age)
+            => valid && now - timestamp >= -0.05 && now - timestamp <= age;
+
+        private static void Clear(TrackingSnapshot snapshot)
         {
-            float gy = e.Tracked ? e.GazeY : 0f;
-            float hp = h.Tracked ? Mathf.Clamp(h.Pitch / 16f, -1f, 1f) : 0f;
-            float raw = Mathf.Clamp(hp * 0.8f + gy * 0.5f, -1f, 1f);
-            return Deadzone(raw, 0.12f);
+            snapshot.Crank = default;
+            snapshot.Head = default;
+            snapshot.Eyes = default;
+            snapshot.Left.Valid = snapshot.Right.Valid = false;
+            snapshot.FrameSize = Vector2Int.zero;
+            snapshot.VideoTime = -1;
         }
-
-        private static float Deadzone(float v, float dz)
-        {
-            float a = Mathf.Abs(v);
-            if (a <= dz) return 0f;
-            return Mathf.Sign(v) * Mathf.Min(1f, (a - dz) / (1f - dz));
-        }
-    }
-
-    /// <summary>A source that produces crank frames.</summary>
-    public interface ILegCrankSource : ITrackingSource
-    {
-        bool HasFrame { get; }
-        LegCrankFrame CrankFrame { get; }
-    }
-
-    /// <summary>A source that produces head and eye frames together.</summary>
-    public interface IHeadEyeSource : ITrackingSource
-    {
-        bool HasFrame { get; }
-        HeadPoseFrame HeadFrame { get; }
-        EyeGazeFrame EyeFrame { get; }
-    }
-
-    /// <summary>A source that produces hand frames.</summary>
-    public interface IHandPoseSource : ITrackingSource
-    {
-        bool HasFrame { get; }
-        HandPoseFrame HandFrame { get; }
     }
 }

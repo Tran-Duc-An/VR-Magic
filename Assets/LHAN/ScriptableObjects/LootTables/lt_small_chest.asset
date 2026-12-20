@@ -1,0 +1,45 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000008, type: 3}
+  m_Name: lt_small_chest
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.LootTable
+  displayName: Small Chest
+  description: Combat-room clear chest; appears with 30 percent chance. One weighted
+    roll.
+  entries:
+  - kind: 0
+    itemId: gold
+    weight: 45
+    min: 10
+    max: 15
+    hasRarity: 0
+    rarity: 0
+    guaranteed: 0
+    rollGroup: 0
+  - kind: 1
+    itemId: energy_orb
+    weight: 30
+    min: 4
+    max: 4
+    hasRarity: 0
+    rarity: 0
+    guaranteed: 0
+    rollGroup: 0
+  - kind: 2
+    itemId: random_potion
+    weight: 25
+    min: 1
+    max: 1
+    hasRarity: 0
+    rarity: 0
+    guaranteed: 0
+    rollGroup: 0

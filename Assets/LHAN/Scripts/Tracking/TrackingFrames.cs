@@ -1,90 +1,58 @@
-using System;
 using UnityEngine;
 
-namespace CyclingToWalking.HandSpells
+namespace LHAN.Tracking
 {
-    /// <summary>
-    /// One reading from a single tracking source (crank, head, eyes, hand). Every source
-    /// (live macOS Vision webcam, prerecorded test video, keyboard/mouse fallback) produces
-    /// these frames; nothing downstream knows which source provided them.
-    /// </summary>
-    public interface ITrackingSource
-    {
-        string Name { get; }
-        bool Enabled { get; set; }
-        bool Connected { get; }
-        /// <summary>True when the source reports fresh data this frame (not coasting).</summary>
-        bool Tracked { get; }
-        float StaleSeconds { get; }
-        void Update();
-    }
+    public enum Handedness { Unknown = 0, Left = 1, Right = 2 }
+    public enum TrackingSourceKind { VisionCamera, VisionVideo, Recording, KeyboardMouse, CrankHttp }
+    [System.Flags]
+    public enum TrackingChannels { None = 0, Crank = 1, Head = 2, Eyes = 4, Hands = 8 }
+    public enum SourceStatus { Stopped, Starting, Running, Stale, Failed }
+    public enum DominantHand { Left, Right }
 
-    /// <summary>Leg-crank reading: cadence (rpm, sign = direction), phase and revolution count.</summary>
     public struct LegCrankFrame
     {
-        public bool Tracked;
-        public bool Connected;
-        public float Rpm;          // signed: negative = pedalling backward
-        public float Cadence => Mathf.Abs(Rpm);
-        public float Phase;        // 0..1 within the current revolution
-        public int Revs;
-        public string Device;
-        public double Time;
-        public float StaleSeconds;
+        public double Timestamp;
+        public float Rpm;
+        public float Revolutions;
+        public bool Valid;
     }
 
-    /// <summary>Head pose reading: yaw/pitch/roll in the user's frame (degrees).</summary>
     public struct HeadPoseFrame
     {
-        public bool Tracked;
-        public bool Connected;
-        public float Yaw;     // + = turned to your right
-        public float Pitch;   // + = looking up
-        public float Roll;    // + = tilting to your right
-        public Vector3 FaceCenter; // 0..1 image space, y down
-        public float BoxWidth, BoxHeight;
-        public double Time;
-        public float StaleSeconds;
+        public double Timestamp;
+        public float YawDeg, PitchDeg, RollDeg;
+        public Vector2 FaceCenter, FaceSize;
+        public float Confidence;
+        public bool Valid;
     }
 
-    /// <summary>Eye / gaze reading: openness and approximate pupil gaze.</summary>
     public struct EyeGazeFrame
     {
-        public bool Tracked;
-        public bool Connected;
-        public float LeftEye;     // 0 closed .. 1 open
-        public float RightEye;    // 0 closed .. 1 open
-        public float EyeOpen => (LeftEye + RightEye) * 0.5f;
-        public float MouthOpen;   // 0 closed .. 1 wide open
-        public float GazeX;       // +x = your right, -1..1
-        public float GazeY;       // +y = up, -1..1
-        public double Time;
-        public float StaleSeconds;
+        public double Timestamp;
+        public Vector2 Gaze;
+        public float LeftOpen, RightOpen, MouthOpen, Confidence;
+        public bool Valid;
     }
 
-    /// <summary>Single-hand pose reading, source-independent (see HandSample conventions).</summary>
-    public struct HandPoseFrame
+    public sealed class HandPoseFrame
     {
-        public bool Tracked;
-        public bool Connected;
-        [Range(0f, 1f)] public float Confidence;
-        public Vector3 PalmPosition;   // world space
-        public Quaternion PalmRotation; // +Z toward fingertips, +Y out of back of hand
-        public float ThumbCurl, IndexCurl, MiddleCurl, RingCurl, PinkyCurl;
-        public Vector3 PalmNormal => PalmRotation * Vector3.down;
-        public Vector3 FingerDirection => PalmRotation * Vector3.forward;
-        public float GetCurl(int finger)
+        public const int JointCount = 21;
+        public double Timestamp;
+        public Handedness Hand;
+        public bool Valid;
+        public float Confidence;
+        public readonly Vector2[] Points = new Vector2[JointCount];
+        public readonly float[] JointConfidence = new float[JointCount];
+
+        public void CopyFrom(HandPoseFrame other)
         {
-            switch (finger)
-            {
-                case 0: return ThumbCurl;
-                case 1: return IndexCurl;
-                case 2: return MiddleCurl;
-                case 3: return RingCurl;
-                default: return PinkyCurl;
-            }
+            if (other == null) return;
+            Timestamp = other.Timestamp;
+            Hand = other.Hand;
+            Valid = other.Valid;
+            Confidence = other.Confidence;
+            System.Array.Copy(other.Points, Points, JointCount);
+            System.Array.Copy(other.JointConfidence, JointConfidence, JointCount);
         }
-        public double Time;
-        public float StaleSeconds;
     }
 }

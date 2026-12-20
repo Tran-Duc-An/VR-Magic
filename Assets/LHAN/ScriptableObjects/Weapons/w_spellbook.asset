@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000001, type: 3}
+  m_Name: w_spellbook
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
+  id: w_spellbook
+  displayName: Homework Tome
+  flavor: Due yesterday. Hits today.
+  kind: 1
+  rarity: 3
+  price: 70
+  heldPrefab: {fileID: 0}
+  pickupPrefab: {fileID: 0}
+  iconPath: Assets/LHAN/Art/Icons/Weapons/w_spellbook.png
+  modelKey: Adventurers/spellbook_open
+  grip: L
+  dualWield: 0
+  damage: 2
+  projectilesPerShot: 3
+  rate: 1.2
+  energyCost: 4
+  range: 18
+  shape: 5
+  arcDegrees: 0
+  thrustBox: {x: 0, y: 0}
+  knockback: 0.2
+  critBonus: 0
+  projectile:
+    prefab: {fileID: 0}
+    speed: 14
+    radius: 0.2
+    gravity: 0
+    homingTurnRate: 240
+    explodeRadius: 0
+    lifetime: 1.285714
+    pierce: 0
+  hasStatus: 0
+  statusKind: 0
+  alwaysStagger: 0
+  pierce: 0
+  returns: 0
+  animClip: Ranged_Magic_Spellcasting
+  hitTime: 0.4
+  fireSfx: 3
+  hitSfx: 1
