@@ -28,8 +28,9 @@ namespace LHAN.EditorTools
             baseLayer.stateMachine.name = "Locomotion";
 
             // Upper body layer: attack, charge, cast, interact
-            var upperLayer = controller.AddLayerStateMachine("UpperBody");
-            upperLayer.syncedLayerIndex = -1;
+            controller.AddLayer("UpperBody");
+            var upperLayer = controller.layers[1];
+            AnimatorStateMachine upperSM = upperLayer.stateMachine;
 
             // Create idle state in base layer
             var idleState = baseLayer.stateMachine.AddState("Idle");
@@ -37,27 +38,27 @@ namespace LHAN.EditorTools
             var runState = baseLayer.stateMachine.AddState("Run");
 
             // Transitions in base layer
-            baseLayer.stateMachine.AddTransition(idleState, walkState, false);
-            baseLayer.stateMachine.AddTransition(walkState, runState, false);
-            baseLayer.stateMachine.AddTransition(runState, walkState, false);
-            baseLayer.stateMachine.AddTransition(walkState, idleState, false);
+            idleState.AddTransition(walkState);
+            walkState.AddTransition(runState);
+            runState.AddTransition(walkState);
+            walkState.AddTransition(idleState);
 
             // Upper body states
-            var upperIdle = upperLayer.stateMachine.AddState("UpperIdle");
-            var attackState = upperLayer.stateMachine.AddState("Attack");
-            var chargeState = upperLayer.stateMachine.AddState("Charge");
-            var castState = upperLayer.stateMachine.AddState("Cast");
-            var interactState = upperLayer.stateMachine.AddState("Interact");
+            var upperIdle = upperSM.AddState("UpperIdle");
+            var attackState = upperSM.AddState("Attack");
+            var chargeState = upperSM.AddState("Charge");
+            var castState = upperSM.AddState("Cast");
+            var interactState = upperSM.AddState("Interact");
 
             // Upper body transitions
-            upperLayer.stateMachine.AddTransition(upperIdle, attackState, false);
-            upperLayer.stateMachine.AddTransition(attackState, upperIdle, false);
-            upperLayer.stateMachine.AddTransition(upperIdle, chargeState, false);
-            upperLayer.stateMachine.AddTransition(chargeState, upperIdle, false);
-            upperLayer.stateMachine.AddTransition(upperIdle, castState, false);
-            upperLayer.stateMachine.AddTransition(castState, upperIdle, false);
-            upperLayer.stateMachine.AddTransition(upperIdle, interactState, false);
-            upperLayer.stateMachine.AddTransition(interactState, upperIdle, false);
+            upperIdle.AddTransition(attackState);
+            attackState.AddTransition(upperIdle);
+            upperIdle.AddTransition(chargeState);
+            chargeState.AddTransition(upperIdle);
+            upperIdle.AddTransition(castState);
+            castState.AddTransition(upperIdle);
+            upperIdle.AddTransition(interactState);
+            interactState.AddTransition(upperIdle);
 
             AssetDatabase.SaveAssets();
             Debug.Log("[LHAN] Built animator controller: " + ControllerPath);

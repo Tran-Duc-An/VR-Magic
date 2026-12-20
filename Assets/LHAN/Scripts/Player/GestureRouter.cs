@@ -1,6 +1,7 @@
 using System;
 using LHAN.Combat;
 using LHAN.Core;
+using LHAN.Dungeon.Interactables;
 using LHAN.Tracking;
 using UnityEngine;
 
@@ -96,7 +97,7 @@ namespace LHAN.Player
             var playerPos = transform.position;
             Chest nearest = null;
             var nearestDist = float.MaxValue;
-            foreach (var chest in UnityEngine.Object.FindObjectsOfType<Chest>())
+            foreach (var chest in UnityEngine.Object.FindObjectsByType<Chest>(FindObjectsSortMode.None))
             {
                 if (chest.IsOpen) continue;
                 var d = Vector3.Distance(playerPos, chest.transform.position);

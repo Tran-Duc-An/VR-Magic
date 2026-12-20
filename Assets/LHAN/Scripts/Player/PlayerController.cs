@@ -133,6 +133,7 @@ namespace LHAN.Player
             => CrankLocomotion.SpeedAtRpm(rpmValue);
 
         public Team Team => LHAN.Combat.Team.Player;
+        public bool IsAlive => State != PlayerState.Dead;
 
         public void ApplyDamage(in DamageInfo info)
         {

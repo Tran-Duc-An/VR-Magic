@@ -5,6 +5,7 @@ using UnityEngine.UI;
 
 namespace LHAN.UI
 {
+    // Rebuild trigger: UiTheme sprite key resolution
     public static class UiTheme
     {
         public const int BodySize = 28;
@@ -313,3 +314,6 @@ namespace LHAN.UI
         }
     }
 }
+
+// Recompile trigger 2 - forced
+
