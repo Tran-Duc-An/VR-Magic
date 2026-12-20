@@ -2,6 +2,7 @@ using LHAN.Audio;
 using LHAN.Core;
 using LHAN.Dungeon;
 using LHAN.Player;
+using LHAN.Tracking;
 using LHAN.UI;
 using UnityEditor;
 using UnityEditor.SceneManagement;
@@ -37,6 +38,7 @@ namespace LHAN.EditorTools
             var gameRoot = new GameObject("GameRoot");
             gameRoot.AddComponent<GameRoot>();
             var audioManager = gameRoot.AddComponent<AudioManager>();
+            var trackingHub = gameRoot.AddComponent<TrackingInputHub>();
             var dungeonBuilder = gameRoot.AddComponent<DungeonBuilder>();
             var runManager = gameRoot.AddComponent<RunManager>();
 
