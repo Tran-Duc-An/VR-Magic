@@ -51,27 +51,50 @@ namespace CyclingToWalking.HandSpells
 
         protected void ReleaseBurst(Vector3 pos, Vector3 dir, float countScale = 1f)
         {
-            FlashLight.Spawn(pos, Glow, 2.5f * P, 3f * S, 0.15f);
+            FlashLight.Spawn(pos, Glow, 2.2f * P, 3f * S, 0.12f);
+            CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
+            // Snap: a few hard glints thrown forward, falling quickly.
             VfxKit.Burst(pos, Quaternion.LookRotation(dir), new BurstSpec
             {
-                Count = Mathf.RoundToInt(18 * P * countScale), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(2f, 6f), Size = new Vector2(0.02f, 0.06f), Life = new Vector2(0.15f, 0.35f),
-                ConeAngle = 25f, Radius = 0.05f, Stretched = true, Drag = 2f, Material = VfxKit.Hot
+                Count = Mathf.RoundToInt(12 * P * countScale), ColorA = CoreLdr, ColorB = GlowLdr,
+                Speed = new Vector2(3f, 8f), Size = new Vector2(0.012f, 0.035f), Life = new Vector2(0.2f, 0.5f),
+                ConeAngle = 22f, Radius = 0.04f, Stretched = true, Drag = 1.6f, Gravity = 0.5f, Material = VfxKit.Hot
             });
             Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
+        }
+
+        /// <summary>Glyph circle at the cast origin facing the cast direction: pulses on release, then fades.</summary>
+        protected MagicCircle CastCircle(Vector3 pos, Vector3 facing, float radiusScale = 1f, float life = 0.8f)
+        {
+            if (facing.sqrMagnitude < 0.0001f) facing = Vector3.forward;
+            float r = 0.26f * Mathf.Sqrt(S) * (0.85f + 0.15f * P) * radiusScale;
+            var c = MagicCircle.Spawn(pos + facing.normalized * 0.06f, Quaternion.LookRotation(facing), r, GlowLdr, AccentLdr, life);
+            c.Release();
+            return c;
+        }
+
+        /// <summary>Flat telegraph circle on the ground at a target point (radius in meters).</summary>
+        protected MagicCircle GroundCircle(Vector3 point, float radius, float life = 1.2f)
+        {
+            var c = MagicCircle.Spawn(point + Vector3.up * 0.03f, Quaternion.LookRotation(Vector3.up, Vector3.forward),
+                Mathf.Max(0.3f, radius), GlowLdr, AccentLdr, life);
+            c.Release();
+            return c;
         }
 
         /// <summary>The big moment: hit-stop, flash, ring, sparks, debris, smoke, sound, damage.</summary>
         protected void Impact(Vector3 point, Vector3 normal, float radius, float damage, float push, float weight = 1f)
         {
             Caster.Hitstop((0.035f + 0.02f * P) * weight);
-            FlashLight.Spawn(point + normal * 0.3f, Glow, 6f * P * weight, 7f * S * weight, 0.28f);
-            Shockwave(point + normal * 0.04f, normal, Glow, radius * 1.6f, 0.45f);
-            Sparks(point, normal, Mathf.RoundToInt(40 * P * weight), 7f * weight);
+            // Blinding snap, then a longer warm afterglow that dies away.
+            FlashLight.Spawn(point + normal * 0.5f, Glow, 4.5f * P * weight, 7f * S * weight, 0.2f);
+            FlashLight.Spawn(point + normal * 0.5f, Glow * 0.5f, 1.6f * P * weight, 5f * S * weight, 1.1f);
+            Shockwave(point + normal * 0.04f, normal, Glow, radius * 1.4f, 0.4f);
+            Sparks(point, normal, Mathf.RoundToInt(30 * P * weight), 7f * weight);
             Debris(point, normal, Mathf.RoundToInt(14 * weight * S), 4.5f * weight);
-            Smoke(point, Mathf.RoundToInt(8 * weight), 1.1f * S * weight);
+            Smoke(point, Mathf.RoundToInt(7 * weight), 1.1f * S * weight);
             if (Spec.Accent != null)
-                Sparks(point, normal, Mathf.RoundToInt(25 * P * weight), 5f * weight, AccentLdr);
+                Sparks(point, normal, Mathf.RoundToInt(18 * P * weight), 5f * weight, AccentLdr);
 
             // Explosive elements blow up bigger than the technique's own radius.
             if (Tr.ExplodeRadius > 0f && Tr.ExplodeRadius * S > radius)
@@ -106,10 +129,23 @@ namespace CyclingToWalking.HandSpells
             Quaternion up = Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up);
             if ((env & EnvFlags.Heat) != 0)
             {
+                bool realFire = VfxArt.HasRealFire;
+                if (VfxArt.ExplosionMat != null)
+                {
+                    // One big fireball (sheet carries the detail), centered a little above the ground.
+                    float fb = Mathf.Clamp(radius * 2.2f, 1.2f, 7f);
+                    VfxKit.Burst(point + normal * fb * 0.25f, up, new BurstSpec
+                    {
+                        Count = Mathf.Clamp(Mathf.RoundToInt(1.5f + w), 2, 4), ColorA = Color.white, ColorB = new Color(1f, 0.88f, 0.75f),
+                        Speed = new Vector2(0f, 0.6f), Size = new Vector2(fb * 0.8f, fb), Life = new Vector2(0.9f, 1.2f),
+                        Gravity = 0f, Radius = fb * 0.12f, Drag = 1f, Material = VfxArt.ExplosionMat
+                    });
+                }
                 VfxKit.Burst(point, up, new BurstSpec
                 {
-                    Count = Mathf.RoundToInt(22 * w), ColorA = new Color(1f, 0.85f, 0.5f), ColorB = new Color(1f, 0.35f, 0.08f),
-                    Speed = new Vector2(1f, 3.5f), Size = new Vector2(0.5f, 1.1f) * Mathf.Sqrt(w), Life = new Vector2(0.35f, 0.75f),
+                    Count = Mathf.RoundToInt((realFire ? 8 : 22) * w),
+                    ColorA = realFire ? Color.white : new Color(1f, 0.85f, 0.5f), ColorB = realFire ? new Color(1f, 0.85f, 0.65f) : new Color(1f, 0.35f, 0.08f),
+                    Speed = new Vector2(1f, 3.5f), Size = new Vector2(0.5f, 1.1f) * Mathf.Sqrt(w), Life = realFire ? new Vector2(0.9f, 1.5f) : new Vector2(0.35f, 0.75f),
                     Gravity = -0.4f, ConeAngle = 50f, Radius = radius * 0.35f, Drag = 2f, Noise = 0.6f, Material = VfxArt.FlameMat
                 });
                 VfxKit.Burst(point + normal * 0.4f, up, new BurstSpec
@@ -118,6 +154,9 @@ namespace CyclingToWalking.HandSpells
                     Speed = new Vector2(0.8f, 2.2f), Size = new Vector2(0.9f, 1.8f) * Mathf.Sqrt(w), Life = new Vector2(1.8f, 3.2f),
                     Gravity = -0.06f, ConeAngle = 25f, Radius = radius * 0.3f, Drag = 1.2f, Noise = 0.4f, Material = VfxArt.SmokeMat
                 });
+                // Embers drift up and away, slowly going out; a few land and bounce.
+                Motes(point + normal * 0.2f, up, Mathf.RoundToInt(16 * w), new Color(1f, 0.7f, 0.3f), new Color(1f, 0.35f, 0.1f),
+                    radius * 0.4f, 0.9f, -0.08f, true);
             }
             if ((env & EnvFlags.Wet) != 0)
             {
@@ -150,6 +189,9 @@ namespace CyclingToWalking.HandSpells
                     Speed = new Vector2(0.4f, 1.6f), Size = new Vector2(0.7f, 1.4f) * Mathf.Sqrt(w), Life = new Vector2(1f, 2f),
                     Gravity = 0.02f, ConeAngle = 80f, Radius = radius * 0.5f, Drag = 2f, Noise = 0.2f, Material = VfxArt.SmokeMat
                 });
+                // Glints hanging in the cold air.
+                Motes(point + normal * 0.3f, up, Mathf.RoundToInt(14 * w), Color.white, new Color(0.65f, 0.82f, 1f),
+                    radius * 0.5f, 0.6f, 0.02f, false);
             }
             if ((env & EnvFlags.Shock) != 0)
             {
@@ -194,7 +236,23 @@ namespace CyclingToWalking.HandSpells
                     Size = new Vector2(0.05f, 0.12f), Life = new Vector2(0.3f, 0.7f), Gravity = 0f, ConeAngle = 15f,
                     Radius = radius * 0.5f, Stretched = true, Drag = 1f, Material = VfxArt.StreakMat
                 });
+                // Holy motes rising and flowing, never falling.
+                Motes(point + normal * 0.2f, up, Mathf.RoundToInt(18 * w), Color.white, VfxKit.Ldr(Glow),
+                    radius * 0.45f, 0.7f, -0.12f, false);
             }
+        }
+
+        /// <summary>Small bright specks that drift slowly (embers, glints, holy motes). Cheap, long-lived.</summary>
+        protected static ParticleSystem Motes(Vector3 pos, Quaternion rot, int count, Color a, Color b, float radius, float speed,
+            float gravity, bool bounce)
+        {
+            if (count <= 0) return null;
+            return VfxKit.Burst(pos, rot, new BurstSpec
+            {
+                Count = count, ColorA = a, ColorB = b, Speed = new Vector2(speed * 0.4f, speed * 1.8f),
+                Size = new Vector2(0.015f, 0.04f), Life = new Vector2(1.4f, 3f), Gravity = gravity, ConeAngle = 70f,
+                Radius = Mathf.Max(0.05f, radius), Drag = 0.9f, Noise = 0.7f, Collide = bounce, Material = VfxKit.Hot
+            });
         }
 
         /// <summary>Turns a burst into tumbling 3D meshes that bounce on the world.</summary>
@@ -246,8 +304,30 @@ namespace CyclingToWalking.HandSpells
 
         protected void Shockwave(Vector3 pos, Vector3 normal, Color color, float radius, float duration)
         {
-            Color c = VfxKit.Ldr(color, 1f);
-            FadingQuad.Spawn(pos, normal, VfxKit.RingMat, c, radius * 0.2f, radius * 2f, duration);
+            // A faint, broken ring of displaced air plus a rolling dust skirt: no solid expanding disc.
+            Color c = VfxKit.Ldr(color, 0.35f);
+            FadingQuad.Spawn(pos, normal, VfxKit.RingMat, c, radius * 0.3f, radius * 2f, duration);
+            GroundDust(pos, normal, radius);
+        }
+
+        /// <summary>Dust/ash skirt rolling outward along the surface.</summary>
+        protected void GroundDust(Vector3 pos, Vector3 normal, float radius)
+        {
+            if (radius < 0.2f) return;
+            bool dusty = El.solidDebris || Tr.Solid;
+            Color a = dusty ? new Color(0.5f, 0.44f, 0.36f, 0.5f) : Color.Lerp(new Color(0.5f, 0.5f, 0.52f, 0.3f), VfxKit.Ldr(Glow, 0.3f), 0.18f);
+            Color b = dusty ? new Color(0.36f, 0.32f, 0.27f, 0.4f) : new Color(0.32f, 0.32f, 0.34f, 0.22f);
+            var ps = VfxKit.Burst(pos, Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up), new BurstSpec
+            {
+                Count = Mathf.Clamp(Mathf.RoundToInt(6 + radius * 5f), 6, 22), ColorA = a, ColorB = b,
+                Speed = new Vector2(radius * 0.7f, radius * 1.5f), Size = new Vector2(0.35f, 0.7f) * Mathf.Clamp(radius * 0.6f, 0.5f, 2f),
+                Life = new Vector2(0.8f, 1.6f), Gravity = -0.02f, Radius = radius * 0.12f, Drag = 2.4f, Noise = 0.25f,
+                Material = VfxArt.DustMat
+            });
+            var sh = ps.shape;
+            sh.shapeType = ParticleSystemShapeType.Circle;
+            sh.radius = Mathf.Max(0.05f, radius * 0.12f);
+            sh.arc = 360f;
         }
 
         protected void Sparks(Vector3 pos, Vector3 dir, int count, float speed, Color? tint = null)
@@ -257,9 +337,9 @@ namespace CyclingToWalking.HandSpells
             {
                 Count = count,
                 ColorA = tint ?? CoreLdr, ColorB = tint.HasValue ? Color.white : GlowLdr,
-                Speed = new Vector2(speed * 0.3f, speed), Size = new Vector2(0.02f, 0.07f), Life = new Vector2(0.25f, 0.8f),
-                Gravity = El.solidDebris ? 1f : rise + 0.4f, ConeAngle = 70f, Radius = 0.1f,
-                Stretched = true, Drag = 1.5f, Noise = El.turbulence * 0.6f, Material = VfxKit.Hot
+                Speed = new Vector2(speed * 0.3f, speed), Size = new Vector2(0.012f, 0.045f), Life = new Vector2(0.4f, 1.3f),
+                Gravity = El.solidDebris ? 1.4f : rise + 1.1f, ConeAngle = 70f, Radius = 0.1f,
+                Stretched = true, Drag = 1.2f, Noise = El.turbulence * 0.5f, Collide = true, Material = VfxKit.Hot
             });
         }
 
@@ -273,9 +353,9 @@ namespace CyclingToWalking.HandSpells
             var ps = VfxKit.Burst(pos, Quaternion.LookRotation(dir.sqrMagnitude > 0 ? dir : Vector3.up), new BurstSpec
             {
                 Count = count, ColorA = a, ColorB = b,
-                Speed = new Vector2(speed * 0.4f, speed), Size = solid ? new Vector2(0.06f, 0.2f) : new Vector2(0.04f, 0.1f),
-                Life = solid ? new Vector2(1.6f, 2.6f) : new Vector2(0.6f, 1.3f), Gravity = solid ? 1.6f : 0.5f, ConeAngle = 55f, Radius = 0.2f,
-                Drag = 0.5f, Material = solid ? VfxArt.RockMat : VfxKit.Hot
+                Speed = new Vector2(speed * 0.4f, speed), Size = solid ? new Vector2(0.06f, 0.2f) : new Vector2(0.02f, 0.05f),
+                Life = solid ? new Vector2(2f, 3.5f) : new Vector2(0.8f, 1.6f), Gravity = solid ? 1.8f : 1.2f, ConeAngle = 55f, Radius = 0.2f,
+                Drag = 0.4f, Stretched = !solid, Collide = !solid, Material = solid ? VfxArt.RockMat : VfxKit.Hot
             });
             if (solid) MeshParticles(ps, VfxArt.RockMesh(Random.Range(0, 4)), VfxArt.RockMat);
         }
@@ -284,14 +364,15 @@ namespace CyclingToWalking.HandSpells
         {
             if (count <= 0) return;
             bool dusty = El.solidDebris || Tr.Solid;
-            Color a = dusty ? new Color(0.45f, 0.4f, 0.33f, 0.55f) : VfxKit.Ldr(Glow, 0.25f);
-            Color b = dusty ? new Color(0.3f, 0.27f, 0.22f, 0.4f) : VfxKit.Ldr(AccentGlow, 0.15f);
+            // Lit, alpha-blended: dust or a pale mist lightly tinted by the spell, never an additive blob.
+            Color a = dusty ? new Color(0.45f, 0.4f, 0.33f, 0.55f) : Color.Lerp(new Color(0.55f, 0.56f, 0.6f, 0.4f), VfxKit.Ldr(Glow, 0.4f), 0.25f);
+            Color b = dusty ? new Color(0.3f, 0.27f, 0.22f, 0.4f) : new Color(0.35f, 0.36f, 0.4f, 0.3f);
             VfxKit.Burst(pos, Quaternion.identity, new BurstSpec
             {
                 Count = count, ColorA = a, ColorB = b,
-                Speed = new Vector2(0.3f, 1.4f), Size = new Vector2(size * 0.6f, size * 1.4f), Life = new Vector2(0.8f, 1.8f),
+                Speed = new Vector2(0.3f, 1.4f), Size = new Vector2(size * 0.6f, size * 1.4f), Life = new Vector2(1.6f, 3.2f),
                 Gravity = -0.03f * El.upwardDrift, Radius = 0.3f * size, Drag = 1.5f, Noise = 0.3f + El.turbulence,
-                Material = dusty ? VfxArt.DustMat : VfxKit.Soft
+                Material = dusty ? VfxArt.DustMat : VfxArt.SmokeMat
             });
         }
 
@@ -308,10 +389,11 @@ namespace CyclingToWalking.HandSpells
         protected TrailRenderer Trail(GameObject go, float width, float time, Color head, Color tail)
         {
             var tr = go.AddComponent<TrailRenderer>();
-            tr.sharedMaterial = VfxKit.Soft;
+            // A thin streak with a hot core, not a fat glowing rope.
+            tr.sharedMaterial = VfxKit.BeamMat;
             tr.time = time;
             tr.minVertexDistance = 0.04f;
-            tr.widthCurve = new AnimationCurve(new Keyframe(0f, width), new Keyframe(1f, 0f));
+            tr.widthCurve = new AnimationCurve(new Keyframe(0f, width * 0.5f), new Keyframe(0.3f, width * 0.3f), new Keyframe(1f, 0f));
             tr.colorGradient = VfxKit.TwoColor(head, tail, 1f, 0f);
             tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             tr.receiveShadows = false;
@@ -454,10 +536,10 @@ namespace CyclingToWalking.HandSpells
             return new Vector3(near.x, 0f, near.z);
         }
 
+        /// <summary>Heavy, non-bouncy rise: fast start that settles (kept under the old name; no overshoot).</summary>
         protected static float EaseOutBack(float t)
         {
-            const float c1 = 1.70158f, c3 = c1 + 1f;
-            return 1f + c3 * Mathf.Pow(t - 1f, 3f) + c1 * Mathf.Pow(t - 1f, 2f);
+            return 1f - Mathf.Pow(1f - Mathf.Clamp01(t), 4f);
         }
 
         protected static float EaseOutCubic(float t) => 1f - Mathf.Pow(1f - t, 3f);

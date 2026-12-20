@@ -51,6 +51,7 @@ namespace CyclingToWalking.HandSpells
             if (T.delay <= 0f) return;
             // A turning sigil on the ground marks where it will land.
             Vector3 g = GroundPoint(point);
+            GroundCircle(g, radius * 1.15f, T.delay + 0.3f);
             GroundMark.Spawn(g, Vector3.up, VfxArt.SigilTex, true, VfxKit.Ldr(Glow, 0.9f), radius * 2.2f, Random.Range(0f, 360f),
                 T.delay + 0.15f, fadeFast: false, rotate: 90f);
             FadingQuad.Spawn(g + Vector3.up * 0.03f, Vector3.up, VfxKit.RingMat, GlowLdr, radius * 2f, radius * 1.6f, T.delay + 0.1f, false);
@@ -90,7 +91,7 @@ namespace CyclingToWalking.HandSpells
             if (Tr.Solid)
             {
                 // A stone spire punching out of the ground.
-                if ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0) mat = VfxArt.HotRock(Glow * 0.6f);
+                if ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0) mat = VfxArt.HotRock(Glow * 0.22f);
                 var spire = VfxArt.MeshObject("Spire", transform, VfxArt.BigRock(out _, out _), mat != null ? mat : VfxArt.RockMat,
                     new Vector3(radius * 1.2f, height, radius * 1.1f), true);
                 spire.rotation = Quaternion.Euler(Random.Range(-6f, 6f), Random.Range(0f, 360f), Random.Range(-6f, 6f));
@@ -118,7 +119,7 @@ namespace CyclingToWalking.HandSpells
             if (wet || cold) { main.startSize = new ParticleSystem.MinMaxCurve(0.05f * S, 0.14f * S); VfxKit.Stretch(jet, 0.03f, 1f); }
             if (hot && !Tr.Solid) main.gravityModifier = 0.2f;
             if (Tr.Solid) main.startColor = new ParticleSystem.MinMaxGradient(new Color(0.5f, 0.45f, 0.38f, 0.6f), new Color(0.35f, 0.31f, 0.26f, 0.45f));
-            VfxKit.FadeOut(jet);
+            VfxKit.OverLife(jet, jetMat);
             VfxKit.AddNoise(jet, El.turbulence * 0.5f);
             jet.Play();
 
@@ -160,13 +161,31 @@ namespace CyclingToWalking.HandSpells
             FadingQuad.Spawn(center - Vector3.up * 0.75f, Vector3.up, VfxKit.RingMat, GlowLdr, 0.5f, maxR * 2.2f, time * 1.4f);
             VfxKit.Burst(center, Quaternion.identity, new BurstSpec
             {
-                Count = Mathf.RoundToInt(120 * P), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(maxR / time * 0.6f, maxR / time), Size = new Vector2(0.04f, 0.12f), Life = new Vector2(0.3f, 0.45f),
-                Radius = 0.3f, Stretched = true, Drag = 1f, Noise = El.turbulence * 0.5f, Material = VfxKit.Hot
+                Count = Mathf.RoundToInt(70 * P), ColorA = CoreLdr, ColorB = GlowLdr,
+                Speed = new Vector2(maxR / time * 0.6f, maxR / time), Size = new Vector2(0.02f, 0.07f), Life = new Vector2(0.3f, 0.6f),
+                Radius = 0.3f, Stretched = true, Drag = 1f, Gravity = 0.4f, Collide = true, Noise = El.turbulence * 0.5f, Material = VfxKit.Hot
             });
+            GroundDust(center - Vector3.up * 0.75f, Vector3.up, maxR * 0.8f);
+            // The element erupts along the wave front in two rings (inner, then outer), never at the center:
+            // the player stands there and a fireball around the VR camera would blind them.
+            Vector3 floor = GroundPoint(center);
+            float spin = Random.Range(0f, 360f);
+            int ringsDone = 0;
             for (float t = 0f; t < time; t += Time.deltaTime)
             {
                 float r = maxR * EaseOutCubic(t / time);
+                while (ringsDone < 2 && r >= maxR * (ringsDone == 0 ? 0.5f : 0.92f))
+                {
+                    float ringR = maxR * (ringsDone == 0 ? 0.5f : 0.92f);
+                    int n = ringsDone == 0 ? 6 : 12;
+                    for (int k = 0; k < n; k++)
+                    {
+                        float a = (spin + (k + (ringsDone == 0 ? 0f : 0.5f)) * 360f / n) * Mathf.Deg2Rad;
+                        Vector3 p = GroundPoint(floor + new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a)) * ringR);
+                        ElementFlourish(p, Vector3.up, maxR * 0.22f, ringsDone == 0 ? 0.3f : 0.4f);
+                    }
+                    ringsDone++;
+                }
                 ForEachTarget(center, r, d =>
                 {
                     if (!hit.Add(d)) return;
@@ -245,14 +264,14 @@ namespace CyclingToWalking.HandSpells
         private void DustRing(Vector3 point, float radius)
         {
             bool dusty = El.solidDebris || Tr.Solid;
-            var ring = VfxKit.NewSystem("DustRing", dusty ? VfxKit.Smoke : VfxKit.Soft);
+            var ring = VfxKit.NewSystem("DustRing", VfxArt.DustMat);
             ring.transform.position = point + Vector3.up * 0.1f;
             ring.transform.rotation = Quaternion.Euler(90f, 0f, 0f);
             var main = ring.main;
             main.startLifetime = new ParticleSystem.MinMaxCurve(0.5f, 1f);
             main.startSpeed = new ParticleSystem.MinMaxCurve(1.6f * radius, 2.8f * radius);
             main.startSize = new ParticleSystem.MinMaxCurve(0.4f * S, 0.9f * S);
-            main.startColor = dusty ? new Color(0.45f, 0.4f, 0.32f, 0.6f) : VfxKit.Ldr(Glow, 0.35f);
+            main.startColor = dusty ? new Color(0.45f, 0.4f, 0.32f, 0.6f) : Color.Lerp(new Color(0.55f, 0.55f, 0.58f, 0.35f), VfxKit.Ldr(Glow, 0.35f), 0.2f);
             main.stopAction = ParticleSystemStopAction.Destroy;
             main.duration = 0.1f;
             var em = ring.emission;
@@ -264,7 +283,7 @@ namespace CyclingToWalking.HandSpells
             var lv = ring.limitVelocityOverLifetime;
             lv.enabled = true;
             lv.drag = 3f;
-            VfxKit.FadeOut(ring, 1f);
+            VfxKit.OverLife(ring, VfxArt.DustMat);
             ring.Play();
         }
 

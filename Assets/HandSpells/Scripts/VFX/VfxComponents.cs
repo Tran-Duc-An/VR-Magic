@@ -28,7 +28,9 @@ namespace CyclingToWalking.HandSpells
         {
             t += Time.deltaTime;
             float u = t / duration;
-            lightSource.intensity = peak * Mathf.Pow(Mathf.Clamp01(1f - u), 2f);
+            // Hard snap, quick decay, slight flicker (fire/electric light is never steady).
+            float flicker = 0.88f + 0.24f * Mathf.PerlinNoise(t * 38f, peak);
+            lightSource.intensity = peak * Mathf.Pow(Mathf.Clamp01(1f - u), 3f) * flicker;
             if (u >= 1f) Destroy(gameObject);
         }
     }
@@ -151,14 +153,28 @@ namespace CyclingToWalking.HandSpells
             lr.positionCount = 10;
             lr.useWorldSpace = true;
             lr.alignment = LineAlignment.View;
-            lr.widthMultiplier = 0.12f;
-            lr.startColor = Color.Lerp(color, Color.white, 0.5f);
-            lr.endColor = color;
+            lr.widthMultiplier = 0.09f;
+            lr.startColor = color;
+            lr.endColor = color * 0.8f;
             lr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             lr.receiveShadows = false;
+            // White-hot core inside the colored glow.
+            var coreGo = new GameObject("Core");
+            coreGo.transform.SetParent(go.transform, false);
+            var core = arc.core = coreGo.AddComponent<LineRenderer>();
+            core.sharedMaterial = VfxKit.BeamMat;
+            core.positionCount = lr.positionCount;
+            core.useWorldSpace = true;
+            core.alignment = LineAlignment.View;
+            core.widthMultiplier = 0.025f;
+            core.startColor = core.endColor = Color.white;
+            core.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
+            core.receiveShadows = false;
             arc.Rebuild();
-            FlashLight.Spawn(to, color, 3f, 4f, duration);
+            FlashLight.Spawn(to, color, 5f, 4f, duration * 0.8f);
         }
+
+        private LineRenderer core;
 
         private void Rebuild()
         {
@@ -169,6 +185,7 @@ namespace CyclingToWalking.HandSpells
                 Vector3 p = Vector3.Lerp(a, b, u);
                 if (i > 0 && i < line.positionCount - 1) p += Random.insideUnitSphere * (0.08f * len * Mathf.Sin(u * Mathf.PI));
                 line.SetPosition(i, p);
+                if (core != null) core.SetPosition(i, p);
             }
         }
 
@@ -177,7 +194,9 @@ namespace CyclingToWalking.HandSpells
             t += Time.deltaTime;
             retick += Time.deltaTime;
             if (retick > 0.03f) { retick = 0f; Rebuild(); }
-            line.widthMultiplier = 0.12f * (1f - t / duration);
+            float k = Mathf.Clamp01(1f - t / duration);
+            line.widthMultiplier = 0.09f * k;
+            if (core != null) core.widthMultiplier = 0.025f * k;
             if (t >= duration) Destroy(gameObject);
         }
     }
@@ -216,7 +235,9 @@ namespace CyclingToWalking.HandSpells
             q.transform.SetParent(go.transform, false);
             q.transform.localRotation = Quaternion.Euler(90f, 0f, 0f);
             q.transform.localScale = Vector3.one * radius * 2.2f;
-            z.discMat = VfxKit.Instance(VfxKit.Soft, VfxKit.Ldr(spec.Glow, 0.5f));
+            // Irregular pooled glow (not a round disc).
+            z.discMat = VfxArt.Mark(VfxArt.SplatTex, true);
+            z.discMat.SetColor("_BaseColor", VfxKit.Ldr(spec.Glow, 0.35f));
             var mr = q.GetComponent<MeshRenderer>();
             mr.sharedMaterial = z.discMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -236,8 +257,8 @@ namespace CyclingToWalking.HandSpells
         {
             t += Time.deltaTime;
             float fade = Mathf.Clamp01((duration - t) / 0.5f) * Mathf.Clamp01(t / 0.2f);
-            discMat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.45f * fade * (0.85f + 0.15f * Mathf.Sin(t * 6f))));
-            disc.localRotation = Quaternion.Euler(90f, t * 20f, 0f);
+            discMat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.3f * fade * (0.8f + 0.2f * Mathf.PerlinNoise(t * 5f, 3f))));
+            disc.localRotation = Quaternion.Euler(90f, t * 4f, 0f);
 
             tick += Time.deltaTime;
             if (tick >= 0.5f && t < duration)

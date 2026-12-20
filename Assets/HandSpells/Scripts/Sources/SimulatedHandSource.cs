@@ -79,6 +79,11 @@ namespace CyclingToWalking.HandSpells
         [SerializeField] private float motionHoldTime = 0.2f;
         [SerializeField] private float motionReturnTime = 0.55f;
         [SerializeField] private bool enableKeyboard = true;
+        [Tooltip("Report no hands until a simulator key/button is used, so this can stay enabled next to a webcam or " +
+                 "headset source without overriding it (it always reports confidence 1). Backquote (`) hands control back.")]
+        [SerializeField] private bool waitForInput = true;
+        private bool engaged;
+        public bool Engaged => engaged || !waitForInput;
         public bool showControlPanel = true;
 
         [SerializeField] private List<SimPose> poses = new List<SimPose>();
@@ -112,7 +117,7 @@ namespace CyclingToWalking.HandSpells
         public static List<SimPose> DefaultPoses() => new List<SimPose>
         {
             //                                     Thumb Index Middle Ring Pinky
-            new SimPose("Relaxed",   SimPalm.Inward,  0.30f, 0.45f, 0.50f, 0.55f, 0.60f),
+            new SimPose("Relaxed",   SimPalm.Inward,  0.30f, 0.70f, 0.40f, 0.45f, 0.50f), // scores < 0.4 on every seal (0.45/0.5/0.55 read as Gun)
             new SimPose("Fist",      SimPalm.Inward,  0.80f, 0.95f, 0.95f, 0.95f, 0.95f),
             new SimPose("Open Palm", SimPalm.Forward, 0.05f, 0.05f, 0.05f, 0.05f, 0.05f),
             new SimPose("Sword",     SimPalm.Inward,  0.85f, 0.05f, 0.05f, 0.95f, 0.95f),
@@ -130,7 +135,7 @@ namespace CyclingToWalking.HandSpells
 
         public bool TryGetHand(HandSide side, out HandSample sample)
         {
-            if (!isActiveAndEnabled)
+            if (!isActiveAndEnabled || !Engaged)
             {
                 sample = HandSample.Untracked(SourceName);
                 return false;
@@ -161,6 +166,7 @@ namespace CyclingToWalking.HandSpells
 
         public void SetPoseOnSelected(int poseIndex)
         {
+            engaged = true;
             for (int s = 0; s < 2; s++)
                 if (hands[s].selected) ApplyPose((HandSide)s, poseIndex, false);
         }
@@ -182,6 +188,7 @@ namespace CyclingToWalking.HandSpells
 
         public void PlayMotionOnSelected(SimMotion motion)
         {
+            engaged = true;
             bool twoHandMotion = motion == SimMotion.SeparateApart || motion == SimMotion.BringTogether;
             if (motion == SimMotion.Bow) { PlayMotion(HandSide.Right, SimMotion.PullBack); return; }
             for (int s = 0; s < 2; s++)
@@ -216,12 +223,14 @@ namespace CyclingToWalking.HandSpells
         /// <summary>Hold seals long enough to charge, then perform the motion. Pose index -1 = hand not used.</summary>
         public void CastCombo(int poseLeft, int poseRight, SimMotion motion, bool joined = false)
         {
+            engaged = true;
             StartCoroutine(CastRoutine(poseLeft, poseRight, motion, joined));
         }
 
         /// <summary>Same, but first sets the hands' elements by display name (null = keep).</summary>
         public void CastCombo(int poseLeft, int poseRight, SimMotion motion, bool joined, string elementLeft, string elementRight)
         {
+            engaged = true;
             SetElements(elementLeft, elementRight);
             StartCoroutine(CastRoutine(poseLeft, poseRight, motion, joined));
         }
@@ -236,6 +245,7 @@ namespace CyclingToWalking.HandSpells
 
         public void StartDemo()
         {
+            engaged = true;
             if (demo != null) StopCoroutine(demo);
             demo = StartCoroutine(DemoRoutine());
         }
@@ -366,9 +376,9 @@ namespace CyclingToWalking.HandSpells
             if (poseLeft >= 0) ApplyPose(HandSide.Left, poseLeft, false);
             if (poseRight >= 0) ApplyPose(HandSide.Right, poseRight, false);
 
-            yield return new WaitForSecondsRealtime(0.7f); // hold the seal: charge
+            yield return new WaitForSecondsRealtime(1.0f); // hold the seal until it arms (circle complete); earlier motion is ignored
             PlayMotionOnSelected(motion);
-            float wait = motion == SimMotion.Hold ? 1.6f
+            float wait = motion == SimMotion.Hold ? 2.4f
                 : motion == SimMotion.Circle ? 0.9f
                 : motion == SimMotion.PressDown ? 0.9f
                 : motionOutTime + motionHoldTime + 0.2f;
@@ -415,6 +425,7 @@ namespace CyclingToWalking.HandSpells
             var kb = Keyboard.current;
             if (kb == null) return;
 
+            if (kb.backquoteKey.wasPressedThisFrame && waitForInput) { engaged = false; StopDemo(); }
             if (kb.qKey.wasPressedThisFrame) hands[0].selected = !hands[0].selected;
             if (kb.eKey.wasPressedThisFrame) hands[1].selected = !hands[1].selected;
 
@@ -454,6 +465,7 @@ namespace CyclingToWalking.HandSpells
             GUILayout.BeginArea(new Rect(Screen.width - w - 10f, 10f, w, Screen.height - 20f), GUI.skin.box);
             scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label("<b>Hand Simulator</b>", Rich());
+            GUILayout.Label(Engaged ? "Driving the hands (` = give back)" : "Idle: press a seal key (1-9) to take over", Rich());
 
             GUILayout.BeginHorizontal();
             hands[0].selected = GUILayout.Toggle(hands[0].selected, " Left (Q)");

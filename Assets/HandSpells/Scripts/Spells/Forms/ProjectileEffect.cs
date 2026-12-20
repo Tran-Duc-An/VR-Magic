@@ -50,7 +50,7 @@ namespace CyclingToWalking.HandSpells
             if (Tr.Solid || (env & EnvFlags.Solid) != 0)
             {
                 // A tumbling boulder; glowing from inside if it also carries heat/lightning/light.
-                Material mat = (env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * 0.5f) : VfxArt.RockMat;
+                Material mat = (env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * 0.2f) : VfxArt.RockMat;
                 var rock = VfxArt.MeshObject("Rock", orb.transform, VfxArt.RockMesh(index + Random.Range(0, 4)), mat,
                     new Vector3(1.5f, 1.25f, 1.35f) * size);
                 rock.localRotation = Random.rotation;
@@ -74,8 +74,9 @@ namespace CyclingToWalking.HandSpells
             if ((env & EnvFlags.Heat) != 0)
             {
                 // Licking flames and a dark smoke trail.
-                var flames = VfxKit.Emitter(orb.transform, VfxArt.FlameMat, 60f * P, new Vector2(0.18f, 0.32f), new Vector2(0.2f, 0.8f),
-                    new Vector2(size * 1.4f, size * 2.4f), new Color(1f, 0.85f, 0.5f), new Color(1f, 0.4f, 0.1f), false, size * 0.4f);
+                bool rf = VfxArt.HasRealFire; // rendered sheet needs longer life and bigger quads to read
+                var flames = VfxKit.Emitter(orb.transform, VfxArt.FlameMat, (rf ? 22f : 60f) * P, rf ? new Vector2(0.45f, 0.75f) : new Vector2(0.18f, 0.32f), new Vector2(0.2f, 0.8f),
+                    rf ? new Vector2(size * 3f, size * 4.5f) : new Vector2(size * 1.4f, size * 2.4f), rf ? Color.white : new Color(1f, 0.85f, 0.5f), rf ? new Color(1f, 0.85f, 0.65f) : new Color(1f, 0.4f, 0.1f), false, size * 0.4f);
                 VfxKit.AddNoise(flames, 0.6f, 1.5f);
                 var smoke = VfxKit.Emitter(orb.transform, VfxArt.SmokeMat, 18f, new Vector2(0.6f, 1.1f), new Vector2(0.1f, 0.4f),
                     new Vector2(size * 2f, size * 3.5f), new Color(0.12f, 0.11f, 0.1f, 0.45f), new Color(0.3f, 0.28f, 0.26f, 0.3f), false, size * 0.5f);

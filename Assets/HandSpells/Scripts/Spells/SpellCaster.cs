@@ -59,6 +59,8 @@ namespace CyclingToWalking.HandSpells
         {
             if (vfxLibrary != null) VfxArt.Lib = vfxLibrary;
             VfxArt.Warmup();
+            MagicCircle.Warmup();
+            ProceduralAudio.Warmup();
             if (engine == null) engine = FindAnyObjectByType<GestureEngine>();
             if (loadout == null) loadout = FindAnyObjectByType<HandLoadout>();
             SpellHits.Reactions.Clear();

@@ -3,8 +3,9 @@ using UnityEngine;
 namespace CyclingToWalking.HandSpells
 {
     /// <summary>
-    /// Anticipation beat: while a seal charges, element-colored energy converges into the palm and
-    /// a light grows; when charged, a ring pulse + chime tells the player "ready to throw".
+    /// Anticipation beat: while a seal charges, a glyph circle draws itself in front of the palm. The circle
+    /// is complete exactly when the seal arms; only then do moves trigger (the engine ignores motion before
+    /// ChargedAt). Seals with a Hold move grow an outer ring while held; the move fires when that ring closes.
     /// </summary>
     public class ChargeVisualizer : MonoBehaviour
     {
@@ -16,6 +17,8 @@ namespace CyclingToWalking.HandSpells
             public ParticleSystem Converge;
             public ParticleSystem Aura;
             public Light Light;
+            public MagicCircle Circle;
+            public AudioLoop Hum;
         }
 
         private readonly HandFx[] fx = new HandFx[2];
@@ -96,8 +99,11 @@ namespace CyclingToWalking.HandSpells
                               (ch.State == HandGestureState.Charging || ch.State == HandGestureState.Charged);
 
                 var shownHand = engine.Hub != null ? engine.Hub.GetDisplay((HandSide)i) : ch.Features.Sample;
+                Vector3 palmNormal = shownHand.Tracked ? shownHand.PalmNormal : ch.Features.Sample.PalmNormal;
                 if (shownHand.Tracked) f.Root.position = shownHand.PalmPosition + shownHand.PalmNormal * 0.03f;
                 else f.Root.position = ch.Features.PalmPosWorld + ch.Features.Sample.PalmNormal * 0.03f;
+
+                UpdateCircle(f, active, ch, f.Root.position + palmNormal * 0.12f, palmNormal, i);
 
                 var em = f.Converge.emission;
                 var ae = f.Aura.emission;
@@ -127,12 +133,56 @@ namespace CyclingToWalking.HandSpells
             }
         }
 
+        /// <summary>Hand-sized glyph circle floating in front of the palm; more layers appear as charge builds.</summary>
+        private void UpdateCircle(HandFx f, bool active, HandChannel ch, Vector3 pos, Vector3 normal, int side)
+        {
+            if (!active)
+            {
+                if (f.Circle != null) { f.Circle.Dismiss(0.3f); f.Circle = null; }
+                if (f.Hum != null) { f.Hum.Stop(0.3f); f.Hum = null; }
+                return;
+            }
+            if (normal.sqrMagnitude < 0.0001f) return;
+            var el = Element(ch.Side);
+            Color glow = el != null ? el.glow : Color.white;
+            Color accent = el != null ? el.core : Color.white;
+            var rot = Quaternion.LookRotation(normal);
+            float charge = ch.State == HandGestureState.Charged ? 1f : ch.ChargeProgress;
+            if (f.Circle == null)
+            {
+                f.Circle = MagicCircle.SpawnCharge(pos, rot, 0.095f, glow, accent);
+                ProceduralAudio.Play(SfxKind.RuneWhisper, pos, 0.4f, 1f);
+            }
+            f.Circle.SetColors(glow, accent);
+            f.Circle.SetPose(pos, rot);
+            f.Circle.SetCharge(charge);
+            float hold = HoldProgress(ch);
+            f.Circle.SetHold(hold);
+            if (f.Hum == null || !f.Hum.IsPlaying) f.Hum = ProceduralAudio.StartLoop(SfxKind.CircleHum, f.Circle.transform, 0.2f, 0.9f);
+            if (f.Hum != null)
+            {
+                f.Hum.SetVolume(Mathf.Lerp(0.15f, 0.6f, charge) + 0.25f * hold);
+                f.Hum.SetPitch(Mathf.Lerp(0.85f, 1.2f, charge) + 0.25f * hold);
+            }
+        }
+
+        /// <summary>Ignore this much stillness before the hold ring shows, so a pause before a swing does not flash it.</summary>
+        private const float HoldShowDelay = 0.15f;
+
+        /// <summary>0..1 progress of the armed seal's one-hand Hold move; reaches 1 exactly when the engine fires it.</summary>
+        private static float HoldProgress(HandChannel ch)
+        {
+            if (ch.State != HandGestureState.Charged || ch.Pose == null) return 0f;
+            float need = 0f;
+            foreach (var a in ch.Pose.abilities)
+                if (a != null && !a.twoHanded && a.trigger == TriggerKind.Hold) { need = a.holdTime; break; }
+            if (need <= HoldShowDelay) return 0f;
+            return Mathf.Clamp01((ch.HoldTime - HoldShowDelay) / (need - HoldShowDelay));
+        }
+
         private void OnCharged(HandSide side, HandPoseDef pose)
         {
             var ch = engine.Get(side);
-            var el = Element(side);
-            Color glow = el != null ? el.glow : Color.white;
-            FadingQuad.Spawn(ch.Features.PalmPosWorld, ch.Features.Sample.PalmNormal, VfxKit.RingMat, VfxKit.Ldr(glow), 0.05f, 0.35f, 0.3f);
             ProceduralAudio.Play(SfxKind.Ready, ch.Features.PalmPosWorld, 0.35f, side == HandSide.Left ? 0.9f : 1f);
         }
 
@@ -147,7 +197,12 @@ namespace CyclingToWalking.HandSpells
         private void OnReleased(GestureEvent e)
         {
             // Light drops instantly so the release reads as "energy left the hand".
-            for (int i = 0; i < 2; i++) fx[i].Light.intensity = 0f;
+            for (int i = 0; i < 2; i++)
+            {
+                fx[i].Light.intensity = 0f;
+                if (fx[i].Hum != null) { fx[i].Hum.Stop(0.15f); fx[i].Hum = null; }
+                if (fx[i].Circle != null) { fx[i].Circle.Release(); fx[i].Circle.Dismiss(0.25f); fx[i].Circle = null; }
+            }
         }
 
         private void OnFizzled(HandSide side)

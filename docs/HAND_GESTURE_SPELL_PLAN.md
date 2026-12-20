@@ -265,7 +265,7 @@ Hành động chỉ gồm:
   (MediaPipe rung vị trí/độ co ngón từng frame).
 - **Vẽ vòng**: khoảng 300°, chỉ tính góc.
 
-Cách dùng: giữ ấn 0.25 s cho nạp, rồi làm hành động.
+Cách dùng: giữ ấn 0.5 s cho vòng phép vẽ xong (ấn đã nạp), rồi mới làm hành động; động tác làm trước khi vòng hoàn chỉnh không được tính. Chiêu giữ yên: vòng ngoài vẽ dần theo thời gian giữ, khép kín thì chiêu phát.
 
 | Ấn | Cú vung | Giữ yên | Vẽ vòng |
 |---|---|---|---|
