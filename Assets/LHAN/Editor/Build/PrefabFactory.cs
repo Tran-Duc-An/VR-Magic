@@ -49,6 +49,45 @@ namespace LHAN.EditorTools
             var animator = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
             SetSerialized(armMirror, "animator", animator);
 
+            // Add bone placeholder transforms for ArmMirror IK
+            var root = new GameObject("Bones");
+            root.transform.SetParent(go.transform, false);
+
+            var rightShoulder = AddBone(root, "RightShoulder", new Vector3(0.18f, 1.45f, 0f));
+            var leftShoulder = AddBone(root, "LeftShoulder", new Vector3(-0.18f, 1.45f, 0f));
+            var rightUpperarm = AddBone(root, "RightUpperarm", new Vector3(0.32f, 1.2f, 0f));
+            var rightLowerarm = AddBone(root, "RightLowerarm", new Vector3(0.5f, 1.0f, 0f));
+            var rightWrist = AddBone(root, "RightWrist", new Vector3(0.6f, 0.85f, 0f));
+            var rightHand = AddBone(root, "RightHand", new Vector3(0.65f, 0.8f, 0f));
+            var leftUpperarm = AddBone(root, "LeftUpperarm", new Vector3(-0.32f, 1.2f, 0f));
+            var leftLowerarm = AddBone(root, "LeftLowerarm", new Vector3(-0.5f, 1.0f, 0f));
+            var leftWrist = AddBone(root, "LeftWrist", new Vector3(-0.6f, 0.85f, 0f));
+            var leftHand = AddBone(root, "LeftHand", new Vector3(-0.65f, 0.8f, 0f));
+            var rightHandSlot = AddBone(root, "RightHandSlot", new Vector3(0.65f, 0.8f, 0f));
+            var leftHandSlot = AddBone(root, "LeftHandSlot", new Vector3(-0.65f, 0.8f, 0f));
+
+            var glowRight = new GameObject("HandGlowRight");
+            glowRight.transform.SetParent(rightHand.transform, false);
+            glowRight.transform.localPosition = Vector3.zero;
+            var glowLeft = new GameObject("HandGlowLeft");
+            glowLeft.transform.SetParent(leftHand.transform, false);
+            glowLeft.transform.localPosition = Vector3.zero;
+
+            SetSerialized(armMirror, "rightShoulder", rightShoulder);
+            SetSerialized(armMirror, "leftShoulder", leftShoulder);
+            SetSerialized(armMirror, "rightUpperarm", rightUpperarm);
+            SetSerialized(armMirror, "rightLowerarm", rightLowerarm);
+            SetSerialized(armMirror, "rightWrist", rightWrist);
+            SetSerialized(armMirror, "rightHand", rightHand);
+            SetSerialized(armMirror, "leftUpperarm", leftUpperarm);
+            SetSerialized(armMirror, "leftLowerarm", leftLowerarm);
+            SetSerialized(armMirror, "leftWrist", leftWrist);
+            SetSerialized(armMirror, "leftHand", leftHand);
+            SetSerialized(armMirror, "rightHandSlot", rightHandSlot);
+            SetSerialized(armMirror, "leftHandSlot", leftHandSlot);
+            SetSerialized(armMirror, "handGlowRight", glowRight.transform);
+            SetSerialized(armMirror, "handGlowLeft", glowLeft.transform);
+
             var health = go.AddComponent<Health>();
             health.Configure(Team.Player, 6, 4, 180);
             SetSerialized(vitals, "health", health);
@@ -56,6 +95,14 @@ namespace LHAN.EditorTools
             var prefab = PrefabUtility.SaveAsPrefabAsset(go, PrefabPath);
             UnityEngine.Object.DestroyImmediate(go);
             return prefab;
+        }
+
+        private static Transform AddBone(GameObject parent, string name, Vector3 localPos)
+        {
+            var bone = new GameObject(name);
+            bone.transform.SetParent(parent.transform, false);
+            bone.transform.localPosition = localPos;
+            return bone.transform;
         }
 
         private static void SetSerialized(Object target, string fieldName, Object value)
