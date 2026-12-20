@@ -23,7 +23,6 @@ namespace LHAN.UI
         public static readonly string[] SpriteKeys =
         {
             "panel_square", "panel_wide_s", "panel_wide_m", "panel_wide_l",
-            "more_0", "more_1", "more_2", "more_3",
             "btn_sq_up_0", "btn_sq_up_1", "btn_sq_up_2", "btn_sq_up_3",
             "btn_sq_down_0", "btn_sq_down_1", "btn_sq_down_2", "btn_sq_down_3",
             "btn_wide_up_0", "btn_wide_up_1", "btn_wide_up_2", "btn_wide_up_3",
@@ -78,7 +77,11 @@ namespace LHAN.UI
                 sprites.Add(key, storedSprite);
                 return storedSprite;
             }
-            var texture = Resources.Load<Texture2D>("SproutUI/" + ResolveSpriteKey(key));
+            var texture = Resources.Load<Texture2D>("LHAN/Sprites/" + ResolveSpriteKey(key));
+            if (texture == null && key != "icons")
+                texture = Resources.Load<Texture2D>("LHAN/Sprites/icons");
+            if (texture == null)
+                texture = Resources.Load<Texture2D>("SproutUI/" + ResolveSpriteKey(key));
             if (texture == null && key != "icons")
                 texture = Resources.Load<Texture2D>("SproutUI/icons");
             if (texture == null) return null;

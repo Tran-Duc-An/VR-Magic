@@ -100,11 +100,11 @@ namespace LHAN.EditorTools.Tracking
             // Draw hand landmarks overlay if available
             var snapshot = EditorTrackingSession.Instance.Snapshot;
             if (snapshot.Right.Valid)
-                DrawHandOverlay(snapshot.Right, previewRect);
+                DrawHandOverlay(snapshot.Right, previewRect, snapshot.FrameSize);
             GUILayout.EndVertical();
         }
 
-        private void DrawHandOverlay(HandPoseFrame hand, Rect rect)
+        private void DrawHandOverlay(HandPoseFrame hand, Rect rect, Vector2Int frameSize)
         {
             var points = new List<Vector2>();
             var scaleX = rect.width / 1280f;
@@ -112,7 +112,8 @@ namespace LHAN.EditorTools.Tracking
             foreach (var p in hand.Points)
                 points.Add(new Vector2(rect.x + p.x * rect.width, rect.y + (1f - p.y) * rect.height));
             TrackingDrawing.DrawHand(points, TrackingDrawing.ConfidenceColor(hand.Confidence));
-            TrackingDrawing.DrawPoseLabel(points[0], HandPose.None, hand.Confidence, "R · ");
+            var result = HandPoseClassifier.Classify(hand, frameSize, false);
+            TrackingDrawing.DrawPoseLabel(points[0], result.Pose, result.Confidence, "R · ");
         }
 
         private void DrawInspector()
@@ -137,7 +138,7 @@ namespace LHAN.EditorTools.Tracking
                 GUILayout.Space(6);
                 GUILayout.Label($"Raw pose: {result.Pose}");
                 GUILayout.Label($"Hand size: {result.HandSize:F3}");
-                GUILayout.Label($"Stable: {EditorTrackingSession.Instance.Recognizer.Left.StablePose}");
+                GUILayout.Label($"Stable: {EditorTrackingSession.Instance.Recognizer.Right.StablePose}");
             }
             else GUILayout.Label("No hand tracked");
             GUILayout.Space(10);
