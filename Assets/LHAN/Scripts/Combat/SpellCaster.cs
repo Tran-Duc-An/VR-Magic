@@ -12,6 +12,7 @@ namespace LHAN.Combat
         [SerializeField] private AimResolver aimResolver;
         [SerializeField] private Transform castPoint;
         [SerializeField] private ProjectilePool projectilePool;
+        [SerializeField] private Animator animator;
         [SerializeField, Min(0.01f)] private float minimumCharge = 0.6f;
         [SerializeField, Min(0.02f)] private float maximumCharge = 1.5f;
         private float chargeStarted, cooldownUntil;
@@ -28,6 +29,25 @@ namespace LHAN.Combat
             if (inventory == null) inventory = GetComponent<Inventory>();
             if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
             if (projectilePool == null) projectilePool = ProjectilePool.FindOrCreate();
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+        }
+
+        private void PlayCastAnimation(SpellDef spell)
+        {
+            if (animator == null) return;
+            string clipName = "Ranged_Magic_Spellcasting";
+            if (spell != null)
+            {
+                switch (spell.effect)
+                {
+                    case SpellEffectKind.Meteor: clipName = "Ranged_Magic_Raise"; break;
+                    case SpellEffectKind.Chain: clipName = "Ranged_Magic_Shoot"; break;
+                    case SpellEffectKind.Mend:
+                    case SpellEffectKind.Barrier: clipName = "Ranged_Magic_Spellcasting_Long"; break;
+                }
+            }
+            animator.SetFloat("AttackSpeed", 1f);
+            animator.CrossFadeInFixedTime(clipName, 0.05f, 1, 0f);
         }
 
         private void Update()
@@ -62,6 +82,7 @@ namespace LHAN.Combat
                 Mathf.Max(0.01f, maximumCharge - minimumCharge)));
             cooldownUntil = Time.time + 1.5f;
             IncrementCastCount(spell.id);
+            PlayCastAnimation(spell);
             AudioManager.Instance?.Play(ResolveCastSfx(spell), transform.position);
             StartCoroutine(CastAfterAnimation(spell, p));
             if (inventory.EchoSpell) StartCoroutine(EchoCast(spell, p * 0.6f));

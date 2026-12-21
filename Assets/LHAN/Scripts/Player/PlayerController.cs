@@ -49,6 +49,7 @@ namespace LHAN.Player
             return sign * MaxTurnRate * Mathf.Pow(n, 1.5f);
         }
 
+        [SerializeField] private Animator animator;
         private CharacterController characterController;
         private Transform visual;
         private Health health;
@@ -114,6 +115,15 @@ namespace LHAN.Player
 
         private void BuildVisual()
         {
+            Transform existing = transform.Find("Visual");
+            if (existing != null)
+            {
+                // Model-backed prefab (PrefabFactory): use the imported Knight visual as-is.
+                visual = existing;
+                if (animator == null) animator = GetComponentInChildren<Animator>();
+                if (existing.Find("Lantern") == null) AddLantern(existing);
+                return;
+            }
             visual = new GameObject("Visual").transform;
             visual.SetParent(transform, false);
 
@@ -141,8 +151,13 @@ namespace LHAN.Player
             Destroy(sword.GetComponent<Collider>());
             sword.GetComponent<Renderer>().material.color = new Color(0.78f, 0.80f, 0.86f);
 
+            AddLantern(visual);
+        }
+
+        private static void AddLantern(Transform parent)
+        {
             var lantern = new GameObject("Lantern");
-            lantern.transform.SetParent(visual, false);
+            lantern.transform.SetParent(parent, false);
             lantern.transform.localPosition = new Vector3(0f, 2.5f, 0f);
             var light = lantern.AddComponent<Light>();
             light.type = LightType.Point;
@@ -184,8 +199,19 @@ namespace LHAN.Player
 
             if (visual != null)
             {
-                float bob = effectiveSpeed > 0.2f ? Mathf.Sin(Time.time * (speed > 4f ? 10f : 7f)) * 0.035f : 0f;
-                visual.localPosition = new Vector3(0f, bob, 0f);
+                if (animator == null) animator = GetComponentInChildren<Animator>();
+                bool realModel = visual.Find("Knight") != null && visual.Find("Knight").GetComponent<Animator>() != null;
+                if (realModel)
+                {
+                    // Drive the imported animator's Speed blend (§4.4).
+                    if (animator != null) animator.SetFloat("Speed", effectiveSpeed);
+                    visual.localPosition = Vector3.zero;
+                }
+                else
+                {
+                    float bob = effectiveSpeed > 0.2f ? Mathf.Sin(Time.time * (speed > 4f ? 10f : 7f)) * 0.035f : 0f;
+                    visual.localPosition = new Vector3(0f, bob, 0f);
+                }
             }
 
             if (rpm >= 100f) sprintTimer += dt;
@@ -255,12 +281,18 @@ namespace LHAN.Player
         private void OnDamaged(DamageInfo info)
         {
             cameraRig?.ShakePlayerHit();
+            if (animator != null) animator.SetTrigger("Hurt");
         }
 
         private void OnDied()
         {
             State = PlayerState.Dead;
             speed = 0f;
+            if (animator != null)
+            {
+                animator.SetFloat("Speed", 0f);
+                animator.SetTrigger("Dead");
+            }
             RunManager.Instance?.NotifyPlayerDied();
         }
 
@@ -347,6 +379,11 @@ namespace LHAN.Player
                 default: direction = transform.forward; break;
             }
             if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
+            if (animator != null)
+            {
+                animator.SetInteger("DodgeDir", (int)dir);
+                animator.SetTrigger("Dodge");
+            }
             dodgeRoutine = StartCoroutine(DodgeRoutine(direction));
             inventory?.NotifyDodge(transform.position);
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.Dodge, transform.position);

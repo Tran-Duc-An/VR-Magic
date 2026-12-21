@@ -78,8 +78,23 @@ namespace LHAN.Combat.Loot
             Destroy(gameObject);
         }
 
+        private static GameObject ResolvePrefab(LootRoll roll)
+        {
+            LHAN.Core.WorldPrefabs library = LHAN.Core.WorldPrefabs.Load();
+            switch (roll.Kind)
+            {
+                case LootKind.Gold: return library != null ? library.coin : null;
+                case LootKind.Orb: return library != null ? library.energyOrb : null;
+                case LootKind.HealthOrb: return library != null ? library.hpOrb : null;
+                case LootKind.Potion: return roll.Consumable != null ? roll.Consumable.pickupPrefab : null;
+                case LootKind.Weapon: return roll.Weapon != null ? roll.Weapon.pickupPrefab : null;
+                default: return null;
+            }
+        }
+
         public static LootPickup Spawn(LootRoll roll, Vector3 position, GameObject prefab = null)
         {
+            if (prefab == null) prefab = ResolvePrefab(roll);
             GameObject go = prefab != null ? Instantiate(prefab, position, Quaternion.identity)
                 : GameObject.CreatePrimitive(PrimitiveType.Sphere);
             go.transform.position = position;

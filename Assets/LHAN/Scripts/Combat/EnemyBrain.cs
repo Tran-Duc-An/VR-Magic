@@ -67,6 +67,12 @@ namespace LHAN.Combat
             transform.localScale *= champion ? 1.15f : 1f;
             if (champion) ApplyChampionTint();
             if (room != null) flowField = room.GetComponent<RoomFlowField>();
+            if (animator != null)
+            {
+                animator.Rebind();
+                animator.SetBool("Moving", false);
+                animator.SetTrigger("Spawning");
+            }
             AudioManager.Instance?.Play(SfxId.EnemySpawn, transform.position);
         }
 
@@ -262,6 +268,11 @@ namespace LHAN.Combat
             if (deathSent) return;
             deathSent = true;
             state = State.Dead;
+            if (animator != null)
+            {
+                animator.SetBool("Moving", false);
+                animator.SetTrigger("Dead");
+            }
             attacks.CancelAttack();
             AimTargets.Unregister(this);
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);

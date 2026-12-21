@@ -9,6 +9,7 @@ namespace LHAN.Dungeon.Interactables
         [SerializeField] private string quip = "Bones in, goods out. No refunds.";
         [SerializeField] private string[] lines;
         private int lastLine = -1;
+        private Animator animator;
         public string Quip => quip;
         public string Prompt => quip;
         public bool CanInteract => true;
@@ -22,6 +23,8 @@ namespace LHAN.Dungeon.Interactables
         }
         public void Talk()
         {
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+            if (animator != null) animator.SetTrigger("Waving");
             if (lines != null && lines.Length > 0)
             {
                 int pick = UnityEngine.Random.Range(0, lines.Length);

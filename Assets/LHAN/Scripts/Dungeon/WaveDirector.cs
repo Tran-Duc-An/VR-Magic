@@ -80,13 +80,7 @@ namespace LHAN.Dungeon
         private void GrantAmbushReward(RoomRuntime room)
         {
             if (room == null) return;
-            var chestGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            chestGo.name = "GoldChest";
-            chestGo.transform.position = room.Interior.center + Vector3.up * 0.5f;
-            chestGo.transform.localScale = Vector3.one * 0.8f;
-            if (enemyRoot != null && enemyRoot.parent != null) chestGo.transform.SetParent(room.transform, true);
-            var chest = chestGo.AddComponent<Chest>();
-            chest.Configure(ChestType.Gold);
+            SpawnRewardChest(room, ChestType.Gold);
         }
 
         public void StopWaves()
@@ -152,14 +146,13 @@ namespace LHAN.Dungeon
             int floor = RunManager.Instance != null ? RunManager.Instance.Context.FloorIndex : 1;
             var random = Rng.For(seed, floor, RngStream.Loot, room.Node.Id);
             if (champion || random.NextDouble() < 0.30)
-            {
-                var chestGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
-                chestGo.name = champion ? "GoldChest" : "SmallChest";
-                chestGo.transform.position = room.Interior.center + Vector3.up * 0.5f;
-                chestGo.transform.localScale = Vector3.one * 0.8f;
-                var chest = chestGo.AddComponent<Chest>();
-                chest.Configure(champion ? ChestType.Gold : ChestType.Small);
-            }
+                SpawnRewardChest(room, champion ? ChestType.Gold : ChestType.Small);
+        }
+
+        private void SpawnRewardChest(RoomRuntime room, ChestType type)
+        {
+            Vector3 centre = new Vector3(room.Interior.center.x, 0f, room.Interior.center.z);
+            DungeonPopulator.CreateChest(centre, type, room.transform);
         }
 
         private void SpawnEnemy(EnemyDef def, float hpScale, bool champion, RoomRuntime room, System.Random random)

@@ -53,14 +53,27 @@ namespace LHAN.Dungeon.Interactables
         public static void PopulateHub(RoomRuntime room)
         {
             CreatePortal(room, "StartPortal", false);
+            WorldPrefabs library = WorldPrefabs.Load();
             for (int i = 0; i < room.NpcPoints.Count; i++)
             {
-                var go = new GameObject("Npc_" + i);
-                go.transform.SetParent(room.transform, false);
-                go.transform.localPosition = room.transform.InverseTransformPoint(room.NpcPoints[i]) + new Vector3(0f, 0.9f, 0f);
-                var body = CreateCubeChild(go.transform, "Body", new Vector3(0f, -0.85f, 0f), new Vector3(0.7f, 1.7f, 0.7f), new Color(0.35f, 0.32f, 0.45f));
-                if (body != null) body.transform.localRotation = Quaternion.identity;
-                var npc = go.AddComponent<Npc>();
+                Vector3 point = room.NpcPoints[i];
+                GameObject npcPrefab = library != null && library.hubNpcs != null && library.hubNpcs.Length > 0
+                    ? library.hubNpcs[i % library.hubNpcs.Length] : null;
+                GameObject go = npcPrefab != null ? UnityEngine.Object.Instantiate(npcPrefab, room.transform) : new GameObject("Npc_" + i);
+                go.name = "Npc_" + i;
+                if (npcPrefab == null)
+                {
+                    go.transform.SetParent(room.transform, false);
+                    go.transform.localPosition = room.transform.InverseTransformPoint(point) + new Vector3(0f, 0.9f, 0f);
+                    var body = CreateCubeChild(go.transform, "Body", new Vector3(0f, -0.85f, 0f), new Vector3(0.7f, 1.7f, 0.7f), new Color(0.35f, 0.32f, 0.45f));
+                    if (body != null) body.transform.localRotation = Quaternion.identity;
+                }
+                else
+                {
+                    go.transform.position = point;
+                }
+                var npc = go.GetComponent<Npc>();
+                if (npc == null) npc = go.AddComponent<Npc>();
                 string[] quips = HubNpcQuips[i % HubNpcQuips.Length];
                 npc.ConfigureLines(quips);
                 Vector3 toCentre = (room.transform.position + Vector3.up * 1f) - go.transform.position;
@@ -74,12 +87,25 @@ namespace LHAN.Dungeon.Interactables
 
         public static Chest CreateChest(Vector3 position, ChestType type, Transform parent = null)
         {
-            var go = new GameObject(type + "Chest");
-            if (parent != null) go.transform.SetParent(parent, true);
-            go.transform.position = position + new Vector3(0f, 0.5f, 0f);
-            CreateCubeChild(go.transform, "Body", new Vector3(0f, -0.1f, 0f), new Vector3(0.9f, 0.9f, 0.9f),
-                type == ChestType.Gold ? new Color(0.95f, 0.78f, 0.2f) : new Color(0.42f, 0.28f, 0.16f));
-            var chest = go.AddComponent<Chest>();
+            WorldPrefabs library = WorldPrefabs.Load();
+            GameObject prefab = library != null ? (type == ChestType.Gold ? library.goldChest : library.chest) : null;
+            if (prefab == null && type == ChestType.Small && library != null) prefab = library.chest;
+            GameObject go;
+            if (prefab != null)
+            {
+                go = UnityEngine.Object.Instantiate(prefab, parent);
+                go.transform.position = position;
+            }
+            else
+            {
+                go = new GameObject(type + "Chest");
+                if (parent != null) go.transform.SetParent(parent, true);
+                go.transform.position = position + new Vector3(0f, 0.5f, 0f);
+                CreateCubeChild(go.transform, "Body", new Vector3(0f, -0.1f, 0f), new Vector3(0.9f, 0.9f, 0.9f),
+                    type == ChestType.Gold ? new Color(0.95f, 0.78f, 0.2f) : new Color(0.42f, 0.28f, 0.16f));
+            }
+            var chest = go.GetComponent<Chest>();
+            if (chest == null) chest = go.AddComponent<Chest>();
             chest.Configure(type);
             return chest;
         }
@@ -87,20 +113,31 @@ namespace LHAN.Dungeon.Interactables
         public static DungeonPortal CreatePortal(RoomRuntime room, string objectName, bool dungeonPortal)
         {
             Vector3 position = room.PortalPoints.Count > 0 ? room.PortalPoints[0] : CenterOf(room);
-            var go = new GameObject(objectName);
-            go.transform.SetParent(room.transform, true);
-            go.transform.position = position;
-            CreateCubeChild(go.transform, "Visual", new Vector3(0f, 1.2f, 0f), new Vector3(1.2f, 2.4f, 1.2f), new Color(0.1f, 0.55f, 1f));
-            var lightObject = new GameObject("PortalLight");
-            lightObject.transform.SetParent(go.transform, false);
-            lightObject.transform.localPosition = new Vector3(0f, 1.4f, 0f);
-            var light = lightObject.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = new Color(0.1f, 0.55f, 1f);
-            light.intensity = 4f;
-            light.range = 6f;
-            if (dungeonPortal) return go.AddComponent<DungeonPortal>();
-            go.AddComponent<StartPortal>();
+            WorldPrefabs library = WorldPrefabs.Load();
+            GameObject go;
+            if (library != null && library.portal != null)
+            {
+                go = UnityEngine.Object.Instantiate(library.portal, room.transform);
+                go.transform.position = position;
+            }
+            else
+            {
+                go = new GameObject(objectName);
+                go.transform.SetParent(room.transform, true);
+                go.transform.position = position;
+                CreateCubeChild(go.transform, "Visual", new Vector3(0f, 1.2f, 0f), new Vector3(1.2f, 2.4f, 1.2f), new Color(0.1f, 0.55f, 1f));
+                var lightObject = new GameObject("PortalLight");
+                lightObject.transform.SetParent(go.transform, false);
+                lightObject.transform.localPosition = new Vector3(0f, 1.4f, 0f);
+                var light = lightObject.AddComponent<Light>();
+                light.type = LightType.Point;
+                light.color = new Color(0.1f, 0.55f, 1f);
+                light.intensity = 4f;
+                light.range = 6f;
+            }
+            go.name = objectName;
+            if (dungeonPortal) return go.GetComponent<DungeonPortal>() ?? go.AddComponent<DungeonPortal>();
+            if (go.GetComponent<StartPortal>() == null) go.AddComponent<StartPortal>();
             return null;
         }
 
@@ -155,12 +192,18 @@ namespace LHAN.Dungeon.Interactables
             }
 
             // Shopkeeper NPC quip.
-            var keeper = new GameObject("Shopkeeper");
-            keeper.transform.SetParent(room.transform, false);
-            keeper.transform.localPosition = new Vector3(0f, 0f, 0f);
-            keeper.transform.position = centre + new Vector3(0f, 0.9f, 0f);
-            var keeperNpc = keeper.AddComponent<Npc>();
+            WorldPrefabs library = WorldPrefabs.Load();
+            GameObject keeper = library != null && library.shopkeeper != null
+                ? UnityEngine.Object.Instantiate(library.shopkeeper, room.transform)
+                : new GameObject("Shopkeeper");
+            keeper.name = "Shopkeeper";
+            keeper.transform.position = centre;
+            var keeperNpc = keeper.GetComponent<Npc>();
+            if (keeperNpc == null) keeperNpc = keeper.AddComponent<Npc>();
             keeperNpc.Configure(ShopkeeperQuip);
+            Vector3 toPlayer = centre - room.transform.position;
+            toPlayer.y = 0f;
+            if (toPlayer.sqrMagnitude > 0.001f) keeper.transform.rotation = Quaternion.LookRotation(toPlayer);
         }
 
         public static ShopPedestal CreatePedestal(Vector3 position, int index, Transform parent = null)
@@ -168,8 +211,19 @@ namespace LHAN.Dungeon.Interactables
             var root = new GameObject("ShopPedestal_" + index);
             if (parent != null) root.transform.SetParent(parent, true);
             root.transform.position = position;
-            CreateCubeChild(root.transform, "Table", new Vector3(0f, 0.45f, 0f), new Vector3(1.1f, 0.9f, 1.1f), new Color(0.36f, 0.29f, 0.22f));
-            CreateCubeChild(root.transform, "Item", new Vector3(0f, 1.7f, 0f), new Vector3(0.35f, 0.35f, 0.35f), new Color(1f, 0.85f, 0.3f));
+            WorldPrefabs library = WorldPrefabs.Load();
+            if (library != null && library.shopPedestal != null)
+            {
+                GameObject visual = UnityEngine.Object.Instantiate(library.shopPedestal, root.transform);
+                visual.name = "Visual";
+                visual.transform.localPosition = Vector3.zero;
+                foreach (Collider collider in visual.GetComponentsInChildren<Collider>(true)) collider.enabled = true;
+            }
+            else
+            {
+                CreateCubeChild(root.transform, "Table", new Vector3(0f, 0.45f, 0f), new Vector3(1.1f, 0.9f, 1.1f), new Color(0.36f, 0.29f, 0.22f));
+                CreateCubeChild(root.transform, "Item", new Vector3(0f, 1.7f, 0f), new Vector3(0.35f, 0.35f, 0.35f), new Color(1f, 0.85f, 0.3f));
+            }
             var pedestal = root.AddComponent<ShopPedestal>();
             // §2.17: price label above the pedestal.
             pedestal.SetLabel(LHAN.UI.WorldLabel.Create(root.transform, "ItemLabel", new Vector3(0f, 2.5f, 0f),
@@ -208,7 +262,16 @@ namespace LHAN.Dungeon.Interactables
             var go = new GameObject("Event_" + chosen.id);
             go.transform.SetParent(room.transform, true);
             go.transform.position = position;
-            CreateCubeChild(go.transform, "Centrepiece", new Vector3(0f, 0.5f, 0f), new Vector3(1.4f, 1.0f, 1.4f), new Color(0.55f, 0.32f, 0.45f));
+            if (chosen.centrepiecePrefab != null)
+            {
+                GameObject centrepiece = UnityEngine.Object.Instantiate(chosen.centrepiecePrefab, go.transform);
+                centrepiece.name = "Centrepiece";
+                centrepiece.transform.localPosition = Vector3.zero;
+            }
+            else
+            {
+                CreateCubeChild(go.transform, "Centrepiece", new Vector3(0f, 0.5f, 0f), new Vector3(1.4f, 1.0f, 1.4f), new Color(0.55f, 0.32f, 0.45f));
+            }
             LHAN.UI.WorldLabel.Create(go.transform, "EventName", new Vector3(0f, 2.0f, 0f), chosen.displayName,
                 30, new Color(1f, 0.85f, 0.4f), new Vector2(420f, 90f));
             var eventObject = go.AddComponent<EventObject>();

@@ -483,10 +483,15 @@ namespace LHAN.EditorTools
         private static void EnsurePixelFont()
         {
             var existing = AssetDatabase.LoadAssetAtPath<TMP_FontAsset>(FontPath);
-            if (existing != null)
+            if (existing != null && existing.atlasTexture != null)
             {
                 UiTheme.SetFont(existing);
                 return;
+            }
+            if (existing != null)
+            {
+                // Broken font asset without a persisted atlas: rebuild it from the TTF.
+                AssetDatabase.DeleteAsset(FontPath);
             }
             var fallback = EnsureFallbackFont();
             var source = AssetDatabase.LoadAssetAtPath<Font>(

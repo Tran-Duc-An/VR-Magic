@@ -288,9 +288,11 @@ namespace LHAN.Core
             activeBoss.transform.position = position;
             if (fallback) activeBoss.transform.localScale = Vector3.one * Mathf.Max(1f, chosen.modelScale);
 
-            BossBrain brain = chosen.id.Contains("hexley")
-                ? activeBoss.AddComponent<HexleyBrain>()
-                : activeBoss.AddComponent<RattlebonesBrain>();
+            BossBrain brain = activeBoss.GetComponent<BossBrain>();
+            if (brain == null)
+                brain = chosen.id.Contains("hexley")
+                    ? activeBoss.AddComponent<HexleyBrain>()
+                    : activeBoss.AddComponent<RattlebonesBrain>();
             brain.Def = chosen;
             audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex, chosen.musicKey);
         }

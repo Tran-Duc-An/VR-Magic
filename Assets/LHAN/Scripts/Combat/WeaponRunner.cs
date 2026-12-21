@@ -10,6 +10,7 @@ namespace LHAN.Combat
         [SerializeField] private MeleeHitbox hitbox;
         [SerializeField] private Transform firePoint;
         [SerializeField] private ProjectilePool projectilePool;
+        [SerializeField] private Animator animator;
         private float nextFireAt;
         private bool held, rangedHold;
         private float rallyRateMultiplier = 1f;
@@ -26,6 +27,15 @@ namespace LHAN.Combat
             if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
             if (hitbox == null) hitbox = GetComponent<MeleeHitbox>();
             if (projectilePool == null) projectilePool = ProjectilePool.FindOrCreate();
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+        }
+
+        /// <summary>Plays the weapon's upper-body clip at the fire rate (§4.4, §5.6).</summary>
+        private void PlayAttackAnimation(WeaponDef weapon, float rate)
+        {
+            if (animator == null || weapon == null || string.IsNullOrEmpty(weapon.animClip)) return;
+            animator.SetFloat("AttackSpeed", Mathf.Max(0.1f, rate));
+            animator.CrossFadeInFixedTime(weapon.animClip, 0.05f, 1, 0f);
         }
 
         public void BeginHold(bool ranged)
@@ -57,6 +67,7 @@ namespace LHAN.Combat
             if (spark) { FireSpark(); return; }
             if (shove) { Shove(); return; }
             AudioManager.Instance?.Play(weapon.fireSfx, transform.position);
+            PlayAttackAnimation(weapon, rate);
 
             if (weapon.kind == WeaponKind.Melee)
             {

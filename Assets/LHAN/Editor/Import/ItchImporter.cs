@@ -808,6 +808,13 @@ namespace LHAN.EditorTools
                 }
                 fontAsset.name = "LHAN_Pixel SDF";
                 AssetDatabase.CreateAsset(fontAsset, assetPath);
+                if (fontAsset.material != null) AssetDatabase.AddObjectToAsset(fontAsset.material, fontAsset);
+                if (fontAsset.atlasTexture != null)
+                {
+                    fontAsset.atlasTexture.filterMode = FilterMode.Point;
+                    AssetDatabase.AddObjectToAsset(fontAsset.atlasTexture, fontAsset);
+                }
+                EditorUtility.SetDirty(fontAsset);
                 AssetDatabase.SaveAssets();
             }
         }

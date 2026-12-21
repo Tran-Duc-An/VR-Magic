@@ -37,7 +37,7 @@ namespace LHAN.Tests
         }
 
         [Test]
-        public void MissingImportedMusicWarnsOnceAndDoesNotCreateFallbackAudio()
+        public void EnterHubDoesNotCreateFallbackAudioAndUsesOnlyOneMusicSource()
         {
             var instanceField = typeof(AudioManager).GetField("<Instance>k__BackingField",
                 BindingFlags.Static | BindingFlags.NonPublic);
@@ -46,18 +46,29 @@ namespace LHAN.Tests
             var go = new GameObject("MusicDirectorTests");
             try
             {
+                // Imported music may be present; the clip is the real imported asset, never a generated fallback.
+                var imported = Resources.Load<AudioClip>("LHAN/Music/Music_Hub");
                 var audio = go.AddComponent<AudioManager>();
+                if (imported == null)
+                    LogAssert.Expect(LogType.Warning, "[LHAN] Music asset missing at Resources/LHAN/Music/Music_Hub; continuing silently.");
                 typeof(AudioManager).GetMethod("Awake", BindingFlags.Instance | BindingFlags.NonPublic)
                     .Invoke(audio, null);
-                const string warning = "[LHAN] Music asset missing at Resources/LHAN/Music/Music_Hub; continuing silently.";
-                LogAssert.Expect(LogType.Warning, warning);
 
                 audio.HandleMusicEvent(MusicEvent.EnterHub);
                 audio.HandleMusicEvent(MusicEvent.EnterHub);
 
-                Assert.That(audio.CurrentMusic, Is.Null);
                 var sources = go.GetComponentsInChildren<AudioSource>();
-                Assert.That(sources.Count(source => source.clip != null), Is.EqualTo(0));
+                if (imported == null)
+                {
+                    Assert.That(audio.CurrentMusic, Is.Null);
+                    Assert.That(sources.Count(source => source.clip != null), Is.EqualTo(0));
+                }
+                else
+                {
+                    Assert.That(audio.CurrentMusic, Is.Not.Null);
+                    Assert.That(sources.Count(source => source.clip == imported), Is.EqualTo(1), "Only one music source plays Music_Hub.");
+                    Assert.That(sources.Count(source => source.clip != null && source.clip != imported), Is.EqualTo(0), "No fallback or duplicate audio.");
+                }
                 Assert.That(sources.Length, Is.EqualTo(31));
                 Assert.That(sources.Count(source => source.spatialBlend >= 0.8f), Is.EqualTo(24),
                     "The 24 spatial SFX sources include the reserved loop source.");

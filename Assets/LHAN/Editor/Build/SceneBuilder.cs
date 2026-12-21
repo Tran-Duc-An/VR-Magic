@@ -35,6 +35,7 @@ namespace LHAN.EditorTools
             EnsureFolder("Assets/LHAN/Settings");
             EnsureLhanLayers();
             DataAssetFactory.Rebuild();
+            if (AssetDatabase.IsValidFolder("Assets/LHAN/Prefabs")) PrefabFactory.AssignPrefabReferences();
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
 
@@ -151,7 +152,6 @@ namespace LHAN.EditorTools
         {
             DataAssetFactory.Rebuild();
             PrefabFactory.RebuildAll();
-            AnimatorFactory.RebuildAll();
             BuildGameScene();
         }
 
