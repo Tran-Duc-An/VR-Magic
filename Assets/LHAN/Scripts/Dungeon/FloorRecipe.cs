@@ -29,5 +29,6 @@ namespace LHAN.Dungeon
         public RoomTemplate[] smallTemplates;
         public RoomTemplate specialTemplate;
         public RoomTemplate bossTemplate;
+        public RoomTemplate hubTemplate;
     }
 }

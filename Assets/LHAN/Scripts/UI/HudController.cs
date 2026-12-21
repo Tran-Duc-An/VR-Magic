@@ -35,6 +35,14 @@ namespace LHAN.UI
         private int lastFloorLabelRoomCount = -1;
         private int lastGold = int.MinValue;
         private bool runEnded;
+        private GameObject bossTitleCard;
+        private TMP_Text bossTitleName;
+        private TMP_Text bossTitleQuip;
+        private GameObject helpOverlay;
+        private LHAN.Dungeon.DungeonBuilder dungeon;
+        private int lastRoomTagId = -1;
+        private float roomTagUntil;
+        private bool roomTagActive;
         public TMP_FontAsset PixelFont;
 
         private void Awake()
@@ -55,6 +63,11 @@ namespace LHAN.UI
             boon = screens != null ? screens.Find("BoonChoiceScreen")?.GetComponent<BoonChoiceScreen>() : null;
             pause = screens != null ? screens.Find("PauseMenu")?.GetComponent<PauseMenu>() : null;
             runEnd = screens != null ? screens.Find("RunEndScreen")?.GetComponent<RunEndScreen>() : null;
+            var toasts = transform.Find("Toasts");
+            bossTitleCard = toasts != null ? toasts.Find("BossTitleCard")?.gameObject : null;
+            bossTitleName = bossTitleCard != null ? bossTitleCard.transform.Find("Name")?.GetComponent<TMP_Text>() : null;
+            bossTitleQuip = bossTitleCard != null ? bossTitleCard.transform.Find("Quip")?.GetComponent<TMP_Text>() : null;
+            helpOverlay = toasts != null ? toasts.Find("HelpOverlay")?.gameObject : null;
             player = FindFirstObjectByType<PlayerController>();
             tracking = TrackingInputHub.Instance;
         }
@@ -88,6 +101,12 @@ namespace LHAN.UI
             if (tracking == null) tracking = TrackingInputHub.Instance;
             RefreshPlayer();
             var keyboard = Keyboard.current;
+            if (helpOverlay != null)
+            {
+                bool showHelp = keyboard != null && keyboard.f1Key.isPressed;
+                if (helpOverlay.activeSelf != showHelp) helpOverlay.SetActive(showHelp);
+            }
+            UpdateRoomTag();
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame &&
                 RunManager.Instance != null && RunManager.Instance.State != RunState.Paused &&
                 RunManager.Instance.State != RunState.Hub && RunManager.Instance.State != RunState.BoonChoice &&
@@ -108,6 +127,15 @@ namespace LHAN.UI
             }
             UpdateFloorLabel();
             RefreshHandTracking();
+            RefreshBossBar();
+        }
+
+        private void RefreshBossBar()
+        {
+            if (bossBar == null || !bossBar.gameObject.activeInHierarchy) return;
+            var boss = FindFirstObjectByType<LHAN.Combat.BossBrain>();
+            if (boss == null || boss.Vitals == null) return;
+            bossBar.SetBossHealth(boss.DisplayName, boss.Vitals.Current, boss.Vitals.Max, boss.Phase);
         }
 
         private void RefreshHandTracking()
@@ -141,6 +169,7 @@ namespace LHAN.UI
         {
             var manager = RunManager.Instance;
             if (manager == null || floorLabel == null) return;
+            if (roomTagActive) return;
             int floor = manager.Context.FloorIndex;
             int roomCount = manager.CurrentPlan != null ? manager.CurrentPlan.Rooms.Count : 0;
             if (floor == lastFloorLabelFloor && roomCount == lastFloorLabelRoomCount) return;
@@ -150,10 +179,79 @@ namespace LHAN.UI
             lastFloorLabelRoomCount = roomCount;
         }
 
+        private void UpdateRoomTag()
+        {
+            if (floorLabel == null) return;
+            if (roomTagActive && Time.unscaledTime >= roomTagUntil)
+            {
+                roomTagActive = false;
+                lastFloorLabelFloor = -1;
+                lastFloorLabelRoomCount = -1;
+                UpdateFloorLabel();
+            }
+            var manager = RunManager.Instance;
+            if (manager == null) return;
+            var state = manager.State;
+            if (state != RunState.FloorPlay && state != RunState.RoomCombat &&
+                state != RunState.BossIntro && state != RunState.BossFight) return;
+            if (player == null) return;
+            if (dungeon == null) dungeon = FindFirstObjectByType<LHAN.Dungeon.DungeonBuilder>();
+            if (dungeon == null) return;
+            var room = dungeon.RoomAt(player.transform.position);
+            if (room == null || room.Node == null) return;
+            if (room.Node.Id == lastRoomTagId) return;
+            lastRoomTagId = room.Node.Id;
+            string[] names = RoomNamesFor(room.Node.Type);
+            if (names == null || names.Length == 0) return;
+            // §1.2: room name tag shows for 1.5 s, picked per room with Rng.Stream.Ui.
+            var random = Rng.For(manager.Context.Seed, manager.Context.FloorIndex, RngStream.Ui, 300 + room.Node.Id);
+            floorLabel.text = names[random.Next(names.Length)];
+            roomTagActive = true;
+            roomTagUntil = Time.unscaledTime + 1.5f;
+        }
+
+        private static string[] RoomNamesFor(LHAN.Dungeon.RoomType type)
+        {
+            switch (type)
+            {
+                case LHAN.Dungeon.RoomType.Combat: return Strings.RoomNamesCombat;
+                case LHAN.Dungeon.RoomType.Champion: return Strings.RoomNamesChampion;
+                case LHAN.Dungeon.RoomType.Chest: return Strings.RoomNamesChest;
+                case LHAN.Dungeon.RoomType.Shop: return Strings.RoomNamesShop;
+                case LHAN.Dungeon.RoomType.Special: return Strings.RoomNamesSpecial;
+                case LHAN.Dungeon.RoomType.Portal: return Strings.RoomNamesPortal;
+                case LHAN.Dungeon.RoomType.Boss: return Strings.RoomNamesBoss;
+                default: return null;
+            }
+        }
+
         private void OnRunStateChanged(RunState from, RunState to) => ApplyState(to);
 
         private void ApplyState(RunState state)
         {
+            if (state == RunState.FloorLoading || state == RunState.Hub)
+            {
+                lastRoomTagId = -1;
+                roomTagActive = false;
+                lastFloorLabelFloor = -1;
+                lastFloorLabelRoomCount = -1;
+            }
+            if (bossTitleCard != null)
+            {
+                bool showCard = state == RunState.BossIntro;
+                if (bossTitleCard.activeSelf != showCard) bossTitleCard.SetActive(showCard);
+                if (showCard)
+                {
+                    // §1.2: boss intro title card (name 48 px, quip 28 px) for 2.5 s.
+                    var def = RunManager.Instance != null ? RunManager.Instance.PendingBoss : null;
+                    if (bossTitleName != null)
+                        bossTitleName.text = def != null && !string.IsNullOrEmpty(def.nameLine)
+                            ? def.nameLine : Strings.BossA_Name;
+                    if (bossTitleQuip != null)
+                        bossTitleQuip.text = def != null && !string.IsNullOrEmpty(def.quipLine)
+                            ? def.quipLine : Strings.BossA_Quip;
+                }
+            }
             if (state == RunState.FloorLoading) runEnded = false;
             if ((state == RunState.Victory || state == RunState.Death) && !runEnded)
             {
@@ -177,7 +275,13 @@ namespace LHAN.UI
             SetHudVisible("HUD_HandChip", playState || hubState);
             if (bossBar != null && state != RunState.BossFight) bossBar.gameObject.SetActive(false);
             if (bossBar != null && state == RunState.BossFight)
-                bossBar.SetBossHealth(Strings.BossChancellorHexley, 1, 1);
+            {
+                var boss = FindFirstObjectByType<LHAN.Combat.BossBrain>();
+                if (boss != null && boss.Vitals != null)
+                    bossBar.SetBossHealth(boss.DisplayName, boss.Vitals.Current, boss.Vitals.Max, boss.Phase);
+                else
+                    bossBar.SetBossHealth(Strings.BossChancellorHexley, 1, 1);
+            }
             SetScreen("HubScreen", hubState);
             SetScreen("BoonChoiceScreen", boonState);
             SetScreen("PauseMenu", pauseState);

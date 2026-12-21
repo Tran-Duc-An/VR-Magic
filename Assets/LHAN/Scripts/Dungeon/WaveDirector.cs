@@ -15,6 +15,8 @@ namespace LHAN.Dungeon
         private readonly List<EnemyBrain> spawned = new List<EnemyBrain>();
         private Coroutine waveRoutine;
 
+        private const int AmbushBudget = 6;
+
         public bool Running => waveRoutine != null;
         public event System.Action<RoomRuntime> RoomCleared;
 
@@ -29,6 +31,62 @@ namespace LHAN.Dungeon
                 flow.Bake(room.Interior, LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover"));
             }
             waveRoutine = StartCoroutine(RunWaves(room, recipe, champion));
+        }
+
+        /// <summary>§2.18: Ambush = 1 champion Rattle Guard plus a budget-6 wave; reward is a gold chest.</summary>
+        public void BeginAmbush(RoomRuntime room, FloorRecipe recipe)
+        {
+            if (room == null || recipe == null || Running) return;
+            if (enemyRoot == null) enemyRoot = transform;
+            room.Lock();
+            if (room.GetComponent<RoomFlowField>() == null)
+            {
+                var flow = room.gameObject.AddComponent<RoomFlowField>();
+                flow.Bake(room.Interior, LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover"));
+            }
+            waveRoutine = StartCoroutine(RunAmbush(room, recipe));
+        }
+
+        private IEnumerator RunAmbush(RoomRuntime room, FloorRecipe recipe)
+        {
+            int runSeed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;
+            int floorIndex = RunManager.Instance != null ? RunManager.Instance.Context.FloorIndex : recipe.floorIndex;
+            var random = Rng.For(runSeed, floorIndex, RngStream.Waves, room.Node != null ? room.Node.Id * 97 + 5 : 5);
+            var guard = FindEnemyDef("e_rattle_guard");
+            if (guard != null)
+            {
+                SpawnEnemy(guard, recipe.enemyHpScale, true, room, random);
+                yield return new WaitForSeconds(0.25f);
+            }
+            yield return SpawnWave(room, recipe, AmbushBudget, false, 0);
+            while (CountAlive(room) > 0) yield return new WaitForSeconds(0.1f);
+            room.Unlock();
+            GrantAmbushReward(room);
+            RunManager.Instance?.NotifyRoomCleared(room);
+            RoomCleared?.Invoke(room);
+            waveRoutine = null;
+        }
+
+        private static EnemyDef FindEnemyDef(string id)
+        {
+            var all = Resources.FindObjectsOfTypeAll<EnemyDef>();
+            foreach (var def in all)
+                if (def != null && def.id == id) return def;
+            foreach (var def in all)
+                if (def != null && def.displayName == "Rattle Guard") return def;
+            return null;
+        }
+
+        private void GrantAmbushReward(RoomRuntime room)
+        {
+            if (room == null) return;
+            var chestGo = GameObject.CreatePrimitive(PrimitiveType.Cube);
+            chestGo.name = "GoldChest";
+            chestGo.transform.position = room.Interior.center + Vector3.up * 0.5f;
+            chestGo.transform.localScale = Vector3.one * 0.8f;
+            if (enemyRoot != null && enemyRoot.parent != null) chestGo.transform.SetParent(room.transform, true);
+            var chest = chestGo.AddComponent<Chest>();
+            chest.Configure(ChestType.Gold);
         }
 
         public void StopWaves()

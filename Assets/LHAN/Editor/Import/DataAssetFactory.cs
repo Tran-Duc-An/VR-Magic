@@ -3,8 +3,11 @@ using System.Collections.Generic;
 using System.IO;
 using LHAN.Combat;
 using LHAN.Dungeon;
+using LHAN.Tracking;
 using UnityEditor;
 using UnityEngine;
+using UnityEngine.Rendering;
+using UnityEngine.Rendering.Universal;
 
 namespace LHAN.EditorTools
 {
@@ -12,6 +15,9 @@ namespace LHAN.EditorTools
     {
         private const string ManifestPath = "Assets/LHAN/Editor/Import/lhan_data_manifest.json";
         private const string Root = "Assets/LHAN/ScriptableObjects";
+        public const string VolumeProfilePath = "Assets/LHAN/Settings/LHAN_Volume.asset";
+        private const string TrackingProfileFolder = Root + "/Tracking";
+        private const string RoomTemplateFolder = Root + "/Rooms";
         private static readonly List<AssetCheck> GeneratedAssets = new List<AssetCheck>();
 
         [Serializable]
@@ -57,6 +63,10 @@ namespace LHAN.EditorTools
             CreateRows<SpecialEventDef>(manifest, "events", "Events");
             CreateRows<LootTable>(manifest, "lootTables", "LootTables");
             CreateFloors(manifest, enemies);
+            CreateRoomTemplates();
+            AssignFloorTemplates();
+            CreateTrackingProfiles();
+            CreateVolumeProfile();
 
             AssetDatabase.SaveAssets();
             AssetDatabase.Refresh();
@@ -126,6 +136,138 @@ namespace LHAN.EditorTools
                 EditorUtility.SetDirty(asset);
                 GeneratedAssets.Add(new AssetCheck(path, typeof(FloorRecipe)));
             }
+        }
+
+        private static void CreateRoomTemplates()
+        {
+            EnsureFolder(RoomTemplateFolder);
+            foreach (RoomTemplates.Definition definition in RoomTemplates.All)
+            {
+                string path = RoomTemplateFolder + "/" + definition.Id + ".asset";
+                RoomTemplate asset = GetOrCreate<RoomTemplate>(path);
+                asset.id = definition.Id;
+                asset.size = definition.Size;
+                asset.rows = (string[])definition.Rows.Clone();
+                asset.name = definition.Id;
+                EditorUtility.SetDirty(asset);
+                GeneratedAssets.Add(new AssetCheck(path, typeof(RoomTemplate)));
+            }
+        }
+
+        private static void AssignFloorTemplates()
+        {
+            var combat = new RoomTemplate[RoomTemplates.CombatIds.Length];
+            for (int i = 0; i < combat.Length; i++)
+                combat[i] = LoadTemplate(RoomTemplates.CombatIds[i]);
+            var small = new RoomTemplate[RoomTemplates.SmallIds.Length];
+            for (int i = 0; i < small.Length; i++)
+                small[i] = LoadTemplate(RoomTemplates.SmallIds[i]);
+            RoomTemplate special = LoadTemplate("SP7");
+            RoomTemplate boss = LoadTemplate("BOSS1");
+            RoomTemplate hub = LoadTemplate("HUB1");
+
+            for (int floor = 1; floor <= 3; floor++)
+            {
+                string path = Root + "/Floors/floor_" + floor + ".asset";
+                FloorRecipe recipe = AssetDatabase.LoadAssetAtPath<FloorRecipe>(path);
+                if (recipe == null) continue;
+                recipe.combatTemplates = combat;
+                recipe.smallTemplates = small;
+                recipe.specialTemplate = special;
+                recipe.bossTemplate = boss;
+                recipe.hubTemplate = hub;
+                EditorUtility.SetDirty(recipe);
+            }
+        }
+
+        private static RoomTemplate LoadTemplate(string id)
+        {
+            RoomTemplate template = AssetDatabase.LoadAssetAtPath<RoomTemplate>(RoomTemplateFolder + "/" + id + ".asset");
+            if (template == null) throw new InvalidDataException("Missing room template asset: " + id);
+            return template;
+        }
+
+        private static void CreateTrackingProfiles()
+        {
+            EnsureFolder(TrackingProfileFolder);
+            const TrackingChannels all = TrackingChannels.Crank | TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
+            const TrackingChannels vision = TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
+            var entriesByProfile = new Dictionary<string, TrackingProfile.Entry[]>
+            {
+                ["Profile_LiveRig"] = new[]
+                {
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.VisionCamera, channels = vision, priority = 20 },
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.CrankHttp, channels = TrackingChannels.Crank, priority = 20 },
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.KeyboardMouse, channels = all, priority = 0 }
+                },
+                ["Profile_VideoSim"] = new[]
+                {
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.VisionVideo, channels = vision, priority = 20 },
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.KeyboardMouse, channels = all, priority = 0 }
+                },
+                ["Profile_Recording"] = new[]
+                {
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.Recording, channels = all, priority = 20 },
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.KeyboardMouse, channels = all, priority = 0 }
+                },
+                ["Profile_KeyboardOnly"] = new[]
+                {
+                    new TrackingProfile.Entry { kind = TrackingSourceKind.KeyboardMouse, channels = all, priority = 0 }
+                }
+            };
+
+            foreach (var pair in entriesByProfile)
+            {
+                string path = TrackingProfileFolder + "/" + pair.Key + ".asset";
+                TrackingProfile asset = GetOrCreate<TrackingProfile>(path);
+                asset.sources = pair.Value;
+                asset.ProfileName = pair.Key;
+                asset.videoPath = string.Empty;
+                asset.crankUrl = "http://localhost:8765/latest";
+                asset.dataPort = 5070;
+                asset.controlPort = 5071;
+                asset.previewPort = 5072;
+                asset.name = pair.Key;
+                EditorUtility.SetDirty(asset);
+                GeneratedAssets.Add(new AssetCheck(path, typeof(TrackingProfile)));
+            }
+        }
+
+        private static void CreateVolumeProfile()
+        {
+            string settingsFolder = Path.GetDirectoryName(VolumeProfilePath)?.Replace('\\', '/');
+            if (!string.IsNullOrEmpty(settingsFolder)) EnsureFolder(settingsFolder);
+            VolumeProfile profile = GetOrCreate<VolumeProfile>(VolumeProfilePath);
+
+            var tonemapping = EnsureVolumeComponent<Tonemapping>(profile);
+            tonemapping.mode.Override(TonemappingMode.ACES);
+
+            var bloom = EnsureVolumeComponent<Bloom>(profile);
+            bloom.threshold.Override(1.0f);
+            bloom.intensity.Override(0.6f);
+            bloom.scatter.Override(0.65f);
+
+            var vignette = EnsureVolumeComponent<Vignette>(profile);
+            vignette.intensity.Override(0.32f);
+            vignette.smoothness.Override(0.4f);
+
+            var color = EnsureVolumeComponent<ColorAdjustments>(profile);
+            color.postExposure.Override(-0.2f);
+            color.contrast.Override(15f);
+            color.saturation.Override(-15f);
+
+            var grain = EnsureVolumeComponent<FilmGrain>(profile);
+            grain.type.Override(FilmGrainLookup.Thin1);
+            grain.intensity.Override(0.15f);
+
+            EditorUtility.SetDirty(profile);
+        }
+
+        private static T EnsureVolumeComponent<T>(VolumeProfile profile) where T : VolumeComponent
+        {
+            foreach (VolumeComponent component in profile.components)
+                if (component is T existing) return existing;
+            return profile.Add<T>(true);
         }
 
         private static T GetOrCreate<T>(string path) where T : ScriptableObject

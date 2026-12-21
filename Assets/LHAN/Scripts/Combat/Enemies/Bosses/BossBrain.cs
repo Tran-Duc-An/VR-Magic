@@ -19,6 +19,8 @@ namespace LHAN.Combat
         public BossDef Def;
         public int Phase { get; private set; }
         public Transform AimPoint => aimPoint != null ? aimPoint : transform;
+        public Health Vitals => health;
+        public string DisplayName => Def != null ? Def.nameLine : name;
         public bool IsAlive => !defeated && health != null && health.IsAlive;
         public float AimPriority => 2f;
         public Team Team => LHAN.Combat.Team.Enemy;

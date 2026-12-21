@@ -234,30 +234,55 @@ namespace LHAN.Dungeon
             string lastCombatTemplate = null;
             foreach (var room in rooms)
             {
-                RoomTemplate[] pool = room.Type == RoomType.Combat || room.Type == RoomType.Champion
-                    ? recipe.combatTemplates
-                    : room.Type == RoomType.Special
-                        ? (recipe.specialTemplate != null ? new[] { recipe.specialTemplate } : null)
-                        : recipe.smallTemplates;
-                if (pool == null || pool.Length == 0)
-                {
-                    room.TemplateId = room.Type.ToString();
-                    room.Rotation = rng.Next(4) * 90;
-                    room.Mirror = rng.Next(2) == 1;
-                    continue;
-                }
-
-                RoomTemplate picked = pool[rng.Next(pool.Length)];
-                if (room.Type == RoomType.Combat && pool.Length > 1)
-                {
-                    for (int guard = 0; picked != null && picked.id == lastCombatTemplate && guard < 20; guard++)
-                        picked = pool[rng.Next(pool.Length)];
-                }
+                RoomTemplate picked = PickTemplate(room.Type, recipe, rng, ref lastCombatTemplate);
                 room.TemplateId = picked != null ? picked.id : room.Type.ToString();
-                if (room.Type == RoomType.Combat) lastCombatTemplate = room.TemplateId;
                 room.Rotation = rng.Next(4) * 90;
                 room.Mirror = rng.Next(2) == 1;
             }
+        }
+
+        private static RoomTemplate PickTemplate(RoomType type, FloorRecipe recipe, System.Random rng,
+            ref string lastCombatTemplate)
+        {
+            switch (type)
+            {
+                case RoomType.Combat:
+                case RoomType.Champion:
+                {
+                    var pool = recipe.combatTemplates;
+                    if (pool == null || pool.Length == 0) return null;
+                    RoomTemplate picked = pool[rng.Next(pool.Length)];
+                    if (type == RoomType.Combat && pool.Length > 1)
+                    {
+                        for (int guard = 0; picked != null && picked.id == lastCombatTemplate && guard < 20; guard++)
+                            picked = pool[rng.Next(pool.Length)];
+                    }
+                    if (type == RoomType.Combat) lastCombatTemplate = picked != null ? picked.id : null;
+                    return picked;
+                }
+                case RoomType.Special:
+                    return recipe.specialTemplate;
+                case RoomType.Boss:
+                    return recipe.bossTemplate;
+                case RoomType.Spawn:
+                    return FindSmallTemplate(recipe, "SP1");
+                case RoomType.Chest:
+                    return FindSmallTemplate(recipe, "CH1");
+                case RoomType.Shop:
+                    return FindSmallTemplate(recipe, "SH1");
+                case RoomType.Portal:
+                    return FindSmallTemplate(recipe, "PO1");
+                default:
+                    return null;
+            }
+        }
+
+        private static RoomTemplate FindSmallTemplate(FloorRecipe recipe, string id)
+        {
+            if (recipe.smallTemplates == null) return null;
+            foreach (var template in recipe.smallTemplates)
+                if (template != null && template.id == id) return template;
+            return null;
         }
 
         private static void AddWeightedDirection(List<Dir> list, Dir dir, int weight, System.Random rng)

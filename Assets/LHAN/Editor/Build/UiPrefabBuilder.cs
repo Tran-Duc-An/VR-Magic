@@ -70,6 +70,20 @@ namespace LHAN.EditorTools
                 new Vector2(576f, 52f), Vector2.zero, UiTheme.BodySize,
                 UiTheme.Ink, TextAlignmentOptions.Center, true);
             toast.SetActive(false);
+            var bossCard = UiFactory.Image(toasts.transform, "BossTitleCard", new Vector2(760f, 200f),
+                new Vector2(0f, 260f), "dialog_big", UiTheme.Dark, true, true).gameObject;
+            UiFactory.Text(bossCard.transform, "Name", Strings.BossA_Name, new Vector2(680f, 72f),
+                new Vector2(0f, 42f), 48, UiTheme.Gold, TextAlignmentOptions.Center, true);
+            UiFactory.Text(bossCard.transform, "Quip", Strings.BossA_Quip, new Vector2(680f, 52f),
+                new Vector2(0f, -38f), 28, Color.white, TextAlignmentOptions.Center, true);
+            bossCard.SetActive(false);
+            var helpOverlay = UiFactory.Image(toasts.transform, "HelpOverlay", new Vector2(1000f, 380f),
+                new Vector2(0f, -160f), "dialog_big", UiTheme.Dark, true, true).gameObject;
+            UiFactory.Text(helpOverlay.transform, "Title", Strings.HelpTitle, new Vector2(920f, 50f),
+                new Vector2(0f, 130f), 42, UiTheme.Gold, TextAlignmentOptions.Center, true);
+            UiFactory.Text(helpOverlay.transform, "Body", Strings.InputHelp, new Vector2(920f, 240f),
+                Vector2.zero, 28, Color.white, TextAlignmentOptions.Center, true);
+            helpOverlay.SetActive(false);
             var controller = root.GetComponent<HudController>();
             controller.PixelFont = UiTheme.Font;
             return root;
@@ -98,7 +112,7 @@ namespace LHAN.EditorTools
             UiFactory.Text(gold, "Amount", "0", new Vector2(104f, 48f), new Vector2(56f, 2f),
                 42, UiTheme.Gold, TextAlignmentOptions.Left);
 
-            var floor = Panel(hud, "HUD_Floor", new Vector2(560f, 72f),
+            var floor = Panel(hud, "HUD_FloorLabel", new Vector2(560f, 72f),
                 new Vector2(680f, 24f), "dialog_medium", null);
             UiFactory.Text(floor, "Label", string.Format(Strings.FloorLabel, 1, 1, Strings.FloorName1),
                 new Vector2(520f, 60f), new Vector2(20f, 4f), 32, UiTheme.Ink,
@@ -112,7 +126,7 @@ namespace LHAN.EditorTools
             UiFactory.Text(minimap, "MapTitle", Strings.MapTitle, new Vector2(280f, 28f),
                 new Vector2(16f, 10f), 22, UiTheme.Ink, TextAlignmentOptions.Center);
 
-            var crank = Panel(hud, "HUD_Crank", new Vector2(312f, 184f),
+            var crank = Panel(hud, "HUD_CrankGauge", new Vector2(312f, 184f),
                 new Vector2(24f, 872f), "dialog_big", typeof(CrankGauge));
             UiFactory.Text(crank, "GaugeTitle", Strings.CrankTitle, new Vector2(260f, 30f),
                 new Vector2(24f, 12f), 22, UiTheme.Ink, TextAlignmentOptions.Center);
@@ -128,7 +142,7 @@ namespace LHAN.EditorTools
             UiFactory.Text(crank, "Dodge", "DODGE  ● ●", new Vector2(276f, 28f),
                 new Vector2(18f, 154f), 20, UiTheme.Ink, TextAlignmentOptions.Center);
 
-            var hand = Panel(hud, "HUD_Hand", new Vector2(360f, 96f),
+            var hand = Panel(hud, "HUD_HandChip", new Vector2(360f, 96f),
                 new Vector2(780f, 960f), "dialog_medium", typeof(HandPoseChip));
             UiFactory.Text(hand, "Pose", Strings.HandFist, new Vector2(132f, 40f),
                 new Vector2(18f, 26f), UiTheme.BodySize, UiTheme.Ink, TextAlignmentOptions.Center);
@@ -182,7 +196,7 @@ namespace LHAN.EditorTools
             UiFactory.Text(loadout, "SkillCaption", "RALLY · HORNS", new Vector2(110f, 28f),
                 new Vector2(276f, 216f), 16, UiTheme.Ink, TextAlignmentOptions.Center);
 
-            var boss = Panel(hud, "HUD_Boss", new Vector2(900f, 48f),
+            var boss = Panel(hud, "HUD_BossBar", new Vector2(900f, 48f),
                 new Vector2(510f, 108f), "bar_frame_alt", typeof(BossBar));
             UiFactory.Text(boss, "BossName", Strings.BossSirRattlebones, new Vector2(560f, 36f),
                 new Vector2(170f, -42f), UiTheme.BodySize, UiTheme.Ink, TextAlignmentOptions.Center);
@@ -441,29 +455,29 @@ namespace LHAN.EditorTools
             var hud = root.Find("HUD");
             SavePanel(hud, "HUD_Vitals");
             SavePanel(hud, "HUD_Gold");
-            SavePanel(hud, "HUD_Floor");
+            SavePanel(hud, "HUD_FloorLabel");
             SavePanel(hud, "HUD_Minimap");
-            SavePanel(hud, "HUD_Crank");
-            SavePanel(hud, "HUD_Hand");
+            SavePanel(hud, "HUD_CrankGauge");
+            SavePanel(hud, "HUD_HandChip");
             SavePanel(hud, "HUD_Loadout");
-            SavePanel(hud, "HUD_Boss");
+            SavePanel(hud, "HUD_BossBar");
             var screens = root.Find("Screens");
             SavePanel(screens, "HubScreen");
             SavePanel(screens, "BoonChoiceScreen");
             SavePanel(screens, "PauseMenu");
             SavePanel(screens, "RunEndScreen");
-            SavePanel(root.Find("WorldOverlay"), "WorldReticle");
-            SavePanel(root.Find("WorldOverlay"), "WorldPrompt");
+            SavePanel(root.Find("WorldOverlay"), "WorldReticle", "World_Reticle");
+            SavePanel(root.Find("WorldOverlay"), "WorldPrompt", "World_Prompt");
             SavePanel(root.Find("Toasts"), "Toast");
-            SavePanel(root.Find("WorldOverlay"), "DamageNumbers");
+            SavePanel(root.Find("WorldOverlay"), "DamageNumbers", "World_DamageNumber");
         }
 
-        private static void SavePanel(Transform parent, string childName)
+        private static void SavePanel(Transform parent, string childName, string prefabName = null)
         {
             if (parent == null) return;
             var item = parent.Find(childName);
             if (item == null) return;
-            PrefabUtility.SaveAsPrefabAsset(item.gameObject, Folder + "/" + childName + ".prefab");
+            PrefabUtility.SaveAsPrefabAsset(item.gameObject, Folder + "/" + (prefabName ?? childName) + ".prefab");
         }
 
         private static void EnsurePixelFont()

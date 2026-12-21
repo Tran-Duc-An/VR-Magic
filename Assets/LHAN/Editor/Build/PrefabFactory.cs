@@ -45,9 +45,28 @@ namespace LHAN.EditorTools
             var armMirror = go.AddComponent<ArmMirror>();
             var stateMachine = go.AddComponent<PlayerStateMachine>();
             var heroSkill = go.AddComponent<HeroSkill>();
+            var aimResolver = go.AddComponent<AimResolver>();
+            var gestureRouter = go.AddComponent<GestureRouter>();
 
             var animator = go.GetComponent<Animator>() ?? go.AddComponent<Animator>();
             SetSerialized(armMirror, "animator", animator);
+            SetSerialized(weaponRunner, "inventory", inventory);
+            SetSerialized(weaponRunner, "aimResolver", aimResolver);
+            SetSerialized(spellCaster, "inventory", inventory);
+            SetSerialized(spellCaster, "aimResolver", aimResolver);
+            SetSerialized(heroSkill, "weaponRunner", weaponRunner);
+            SetSerialized(heroSkill, "inventory", inventory);
+            SetSerialized(stateMachine, "controller", controller);
+            SetSerialized(stateMachine, "vitals", vitals);
+            SetSerialized(stateMachine, "heroSkill", heroSkill);
+            SetSerialized(stateMachine, "weaponRunner", weaponRunner);
+            SetSerialized(stateMachine, "spellCaster", spellCaster);
+            SetSerialized(gestureRouter, "stateMachine", stateMachine);
+            SetSerialized(gestureRouter, "weaponRunner", weaponRunner);
+            SetSerialized(gestureRouter, "spellCaster", spellCaster);
+            SetSerialized(gestureRouter, "inventory", inventory);
+            SetSerialized(gestureRouter, "heroSkill", heroSkill);
+            SetSerialized(gestureRouter, "vitals", vitals);
 
             // Add bone placeholder transforms for ArmMirror IK
             var root = new GameObject("Bones");

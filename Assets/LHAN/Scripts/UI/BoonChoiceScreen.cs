@@ -1,4 +1,5 @@
-using System;
+using LHAN.Combat;
+using LHAN.Core;
 using TMPro;
 using UnityEngine;
 using UnityEngine.UI;
@@ -8,29 +9,100 @@ namespace LHAN.UI
     public sealed class BoonChoiceScreen : MonoBehaviour
     {
         private readonly Button[] cards = new Button[3];
+        private readonly TMP_Text[] names = new TMP_Text[3];
+        private readonly TMP_Text[] rarities = new TMP_Text[3];
+        private readonly TMP_Text[] effects = new TMP_Text[3];
+        private readonly TMP_Text[] flavors = new TMP_Text[3];
+        private readonly Image[] icons = new Image[3];
+        private readonly Image[] holdRings = new Image[3];
         private int selected = 1;
         private UiPoseNavigator navigator;
-        private readonly Image[] holdRings = new Image[3];
+
+        private static readonly Color CommonColor = new Color32(0x98, 0x98, 0x9D, 0xFF);
+        private static readonly Color RareColor = new Color32(0x0A, 0x84, 0xFF, 0xFF);
+        private static readonly Color LegendaryColor = new Color32(0xFF, 0xD6, 0x0A, 0xFF);
 
         private void Awake()
         {
             for (int i = 0; i < cards.Length; i++)
             {
                 int index = i;
-                cards[i] = transform.Find("Card" + i)?.GetComponent<Button>();
+                Transform card = transform.Find("Card" + i);
+                cards[i] = card != null ? card.GetComponent<Button>() : null;
                 if (cards[i] != null) cards[i].onClick.AddListener(() =>
                 {
                     Select(index);
-                    LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiTick);
+                    LHAN.Audio.AudioManager.Instance?.Play(SfxId.UiTick);
                 });
-                holdRings[i] = transform.Find("Card" + i + "/HoldRing")?.GetComponent<Image>();
+                holdRings[i] = card != null && card.Find("HoldRing") != null ? card.Find("HoldRing").GetComponent<Image>() : null;
+                names[i] = FindText(card, "Name");
+                rarities[i] = FindText(card, "Rarity");
+                effects[i] = FindText(card, "Effect");
+                flavors[i] = FindText(card, "Flavor");
+                icons[i] = card != null && card.Find("BoonIcon") != null ? card.Find("BoonIcon").GetComponent<Image>() : null;
             }
             var confirm = transform.Find("Confirm")?.GetComponent<Button>();
             if (confirm != null) confirm.onClick.AddListener(() =>
             {
                 Confirm();
-                LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiConfirm);
+                LHAN.Audio.AudioManager.Instance?.Play(SfxId.UiConfirm);
             });
+        }
+
+        private void OnEnable()
+        {
+            RefreshCards();
+            Select(selected);
+        }
+
+        private static TMP_Text FindText(Transform parent, string childName)
+        {
+            if (parent == null) return null;
+            Transform child = parent.Find(childName);
+            return child != null ? child.GetComponent<TMP_Text>() : null;
+        }
+
+        public void RefreshCards()
+        {
+            RunManager manager = RunManager.Instance;
+            BoonDef[] choices = manager != null ? manager.BoonChoices : new BoonDef[0];
+            for (int i = 0; i < cards.Length; i++)
+            {
+                BoonDef boon = choices != null && i < choices.Length ? choices[i] : null;
+                if (cards[i] != null) cards[i].gameObject.SetActive(boon != null);
+                if (boon == null) continue;
+                if (names[i] != null) names[i].text = boon.displayName;
+                if (rarities[i] != null)
+                {
+                    rarities[i].text = RarityLabel(boon.rarity);
+                    rarities[i].color = RarityColor(boon.rarity);
+                }
+                if (effects[i] != null) effects[i].text = boon.effectDescription;
+                if (flavors[i] != null) flavors[i].text = boon.flavor;
+                if (icons[i] != null) icons[i].color = boon.iconTint;
+            }
+        }
+
+        private static string RarityLabel(Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Rarity.Common: return Strings.BoonCommon;
+                case Rarity.Rare: return Strings.BoonRare;
+                case Rarity.Legendary: return Strings.BoonLegendary;
+                default: return rarity.ToString().ToUpperInvariant();
+            }
+        }
+
+        private static Color RarityColor(Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case Rarity.Common: return CommonColor;
+                case Rarity.Rare: return RareColor;
+                case Rarity.Legendary: return LegendaryColor;
+                default: return CommonColor;
+            }
         }
 
         public void BindNavigator(UiPoseNavigator value)
@@ -47,6 +119,8 @@ namespace LHAN.UI
             navigator.SelectionChanged += Select;
             navigator.Confirmed += Confirm;
             navigator.HoldProgressChanged += SetHoldProgress;
+            RefreshCards();
+            Select(selected);
         }
 
         private void OnDestroy()
@@ -80,15 +154,13 @@ namespace LHAN.UI
 
         private void Confirm()
         {
-            var boon = ScriptableObject.CreateInstance<LHAN.Combat.BoonDef>();
-            boon.displayName = selected == 0 ? Strings.BoonThickBones
-                : selected == 1 ? Strings.BoonSparkStep : Strings.BoonBigSword;
-            boon.flavor = selected == 0 ? Strings.BoonBonesFlavor
-                : selected == 1 ? Strings.BoonSparkFlavor : Strings.BoonSwordFlavor;
-            boon.effect = selected == 0 ? LHAN.Combat.BoonEffect.MaxHp
-                : selected == 1 ? LHAN.Combat.BoonEffect.DodgeCharges : LHAN.Combat.BoonEffect.MeleeDamage;
-            boon.value = selected == 0 ? 1f : selected == 1 ? 1f : 0.2f;
-            LHAN.Core.RunManager.Instance?.NotifyBoonPicked(boon);
+            RunManager manager = RunManager.Instance;
+            if (manager == null) return;
+            BoonDef[] choices = manager.BoonChoices;
+            if (choices == null || choices.Length == 0) return;
+            BoonDef boon = choices[Mathf.Clamp(selected, 0, choices.Length - 1)];
+            if (boon == null) return;
+            manager.NotifyBoonPicked(boon);
         }
     }
 }

@@ -1,20 +1,19 @@
+using System;
 using System.Collections.Generic;
-using System.IO;
-using System.Linq;
 using LHAN.Dungeon;
 using UnityEditor;
 using UnityEngine;
 
 namespace LHAN.EditorTools.Tracking
 {
+    /// <summary>LHAN ▸ Dungeon ▸ Validate Room Templates (§3.5, §7.4).</summary>
     public sealed class RoomTemplateValidator : EditorWindow
     {
-        private string[] templates;
-        private string selectedTemplate;
+        private RoomTemplate[] templates = Array.Empty<RoomTemplate>();
         private string validationReport = "No validation run";
         private Vector2 scroll;
 
-        [MenuItem("LHAN/Dungeon/Room Template Validator %#6")]
+        [MenuItem("LHAN/Dungeon/Validate Room Templates %#6")]
         private static void Open() => GetWindow<RoomTemplateValidator>("Room Template Validator");
 
         private void OnEnable()
@@ -26,66 +25,53 @@ namespace LHAN.EditorTools.Tracking
         private void RefreshTemplateList()
         {
             var guids = AssetDatabase.FindAssets("t:RoomTemplate");
-            templates = guids.Select(AssetDatabase.GUIDToAssetPath).ToArray();
-            selectedTemplate = templates.Length > 0 ? templates[0] : null;
+            var list = new List<RoomTemplate>(guids.Length);
+            foreach (string guid in guids)
+            {
+                var template = AssetDatabase.LoadAssetAtPath<RoomTemplate>(AssetDatabase.GUIDToAssetPath(guid));
+                if (template != null) list.Add(template);
+            }
+            list.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            templates = list.ToArray();
         }
 
         private void OnGUI()
         {
             GUILayout.Label("Room Template Validator", EditorStyles.boldLabel);
-            if (templates == null || templates.Length == 0)
+            GUILayout.Space(6f);
+            if (GUILayout.Button("Validate All Templates"))
             {
-                GUILayout.Label("No RoomTemplate assets found.");
-                if (GUILayout.Button("Refresh")) RefreshTemplateList();
-                return;
+                RefreshTemplateList();
+                validationReport = ValidateAll(templates);
             }
 
-            GUILayout.BeginHorizontal();
-            selectedTemplate = templates[GUILayout.SelectionGrid(System.Array.IndexOf(templates, selectedTemplate), templates, templates.Length, EditorStyles.toolbarButton)];
-            if (GUILayout.Button("Refresh", GUILayout.Width(70))) RefreshTemplateList();
-            GUILayout.EndHorizontal();
-
-            GUILayout.Space(10);
-            if (GUILayout.Button("Validate Selected"))
-                RunValidation(selectedTemplate);
-
-            GUILayout.Space(10);
-            scroll = GUILayout.BeginScrollView(scroll, GUILayout.Height(250));
+            GUILayout.Space(6f);
+            scroll = GUILayout.BeginScrollView(scroll);
             GUILayout.Label(validationReport, EditorStyles.wordWrappedLabel);
             GUILayout.EndScrollView();
         }
 
-        private void RunValidation(string path)
+        public static string ValidateAll(IReadOnlyList<RoomTemplate> all)
         {
-            var template = AssetDatabase.LoadAssetAtPath<RoomTemplate>(path);
-            var errors = new List<string>();
-            var warnings = new List<string>();
-            if (template == null) { validationReport = "Failed to load template."; return; }
-
-            if (string.IsNullOrEmpty(template.id)) errors.Add("Template id is empty.");
-            if (template.rows == null || template.rows.Length == 0)
-                errors.Add("No rows defined.");
-            else
+            if (all == null || all.Count == 0) return "No RoomTemplate assets found.";
+            var report = new System.Text.StringBuilder();
+            int failed = 0;
+            foreach (RoomTemplate template in all)
             {
-                var rowLen = template.rows[0].Length;
-                for (int i = 0; i < template.rows.Length; i++)
+                List<string> errors = RoomTemplateRules.Validate(template);
+                if (errors.Count == 0)
                 {
-                    if (template.rows[i].Length != rowLen)
-                        errors.Add($"Row {i} length {template.rows[i].Length} != {rowLen}");
+                    report.AppendLine("PASS " + template.id + " (" + template.size + ")");
                 }
-                var expectedSize = template.size == RoomSize.Small ? 5 :
-                                   template.size == RoomSize.Boss ? 9 : 7;
-                if (template.rows.Length != expectedSize || rowLen != expectedSize)
-                    errors.Add($"Grid {template.rows.Length}x{rowLen} != expected {expectedSize}x{expectedSize} for {template.size}");
+                else
+                {
+                    failed++;
+                    report.AppendLine("FAIL " + template.id + " (" + template.size + ")");
+                    foreach (string error in errors) report.AppendLine("  - " + error);
+                }
             }
-
-            validationReport = $"Template: {template.id}\n" +
-                               $"Size: {template.size}\n" +
-                               $"Errors: {errors.Count}\n" +
-                               $"Warnings: {warnings.Count}\n" +
-                               (errors.Count > 0 ? "Errors:\n" + string.Join("\n", errors) : "") +
-                               (warnings.Count > 0 ? "Warnings:\n" + string.Join("\n", warnings) : "") +
-                               (errors.Count == 0 && warnings.Count == 0 ? "Template is valid." : "");
+            report.Insert(0, "Validated " + all.Count + " templates: " + (all.Count - failed) + " passed, " + failed + " failed.\n");
+            return report.ToString();
         }
     }
 }

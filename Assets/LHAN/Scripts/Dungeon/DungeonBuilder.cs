@@ -2,6 +2,7 @@ using System;
 using System.Collections.Generic;
 using LHAN.Audio;
 using LHAN.Combat;
+using LHAN.Core;
 using UnityEngine;
 using UnityEngine.Rendering;
 
@@ -13,8 +14,13 @@ namespace LHAN.Dungeon
         public Bounds Interior;
         public bool Cleared;
         public bool Visited;
+        public Vector3 CentreAnchor { get; set; }
+        public Vector3 PlayerSpawn { get; set; }
         public readonly List<DoorController> Doors = new List<DoorController>();
         public readonly List<Vector3> SpawnPoints = new List<Vector3>();
+        public readonly List<Vector3> PedestalPoints = new List<Vector3>();
+        public readonly List<Vector3> NpcPoints = new List<Vector3>();
+        public readonly List<Vector3> PortalPoints = new List<Vector3>();
 
         public void Lock()
         {
@@ -109,6 +115,11 @@ namespace LHAN.Dungeon
         private Material corridorMaterial;
         private Material wallMaterial;
         private Material doorMaterial;
+        private Material propMaterial;
+        private Material propDarkMaterial;
+        private Material propRedMaterial;
+        private Material propLightMaterial;
+        private Material propGoldMaterial;
 
         public void Build(FloorPlan plan, FloorRecipe recipe)
         {
@@ -121,6 +132,7 @@ namespace LHAN.Dungeon
 
             CreateMaterials();
 
+            var templates = CollectTemplates(recipe);
             var nodesById = new Dictionary<int, RoomNode>(plan.Rooms.Count);
             var runtimesById = new Dictionary<int, RoomRuntime>(plan.Rooms.Count);
             var validDoors = CollectValidDoors(plan, nodesById);
@@ -128,8 +140,11 @@ namespace LHAN.Dungeon
             foreach (var node in plan.Rooms)
             {
                 if (node == null || runtimesById.ContainsKey(node.Id)) continue;
-                int sizeTiles = RoomSizeInTiles(node.Type);
-                var room = BuildRoom(node, sizeTiles, validDoors);
+                templates.TryGetValue(node.TemplateId ?? string.Empty, out RoomTemplate template);
+                int sizeTiles = template != null && template.rows != null && template.rows.Length > 0
+                    ? template.rows.Length
+                    : RoomSizeInTiles(node.Type);
+                var room = BuildRoom(node, sizeTiles, validDoors, template);
                 rooms.Add(room);
                 runtimesById.Add(node.Id, room);
             }
@@ -156,6 +171,11 @@ namespace LHAN.Dungeon
             corridorMaterial = null;
             wallMaterial = null;
             doorMaterial = null;
+            propMaterial = null;
+            propDarkMaterial = null;
+            propRedMaterial = null;
+            propLightMaterial = null;
+            propGoldMaterial = null;
         }
 
         public RoomRuntime RoomAt(Vector3 worldPos)
@@ -165,11 +185,31 @@ namespace LHAN.Dungeon
             return null;
         }
 
-        private RoomRuntime BuildRoom(RoomNode node, int sizeTiles, HashSet<long> validDoors)
+        private static Dictionary<string, RoomTemplate> CollectTemplates(FloorRecipe recipe)
+        {
+            var templates = new Dictionary<string, RoomTemplate>(StringComparer.Ordinal);
+            if (recipe == null) return templates;
+            AddTemplates(templates, recipe.combatTemplates);
+            AddTemplates(templates, recipe.smallTemplates);
+            if (recipe.specialTemplate != null) templates[recipe.specialTemplate.id] = recipe.specialTemplate;
+            if (recipe.bossTemplate != null) templates[recipe.bossTemplate.id] = recipe.bossTemplate;
+            if (recipe.hubTemplate != null) templates[recipe.hubTemplate.id] = recipe.hubTemplate;
+            return templates;
+        }
+
+        private static void AddTemplates(Dictionary<string, RoomTemplate> templates, RoomTemplate[] list)
+        {
+            if (list == null) return;
+            foreach (var template in list)
+                if (template != null) templates[template.id] = template;
+        }
+
+        private RoomRuntime BuildRoom(RoomNode node, int sizeTiles, HashSet<long> validDoors, RoomTemplate template)
         {
             var root = new GameObject("Room_" + node.Id + "_" + node.Type);
             root.transform.SetParent(dungeonRoot, false);
             root.transform.localPosition = GridToLocal(node.Cell);
+            root.layer = LhanLayers.Ground;
 
             var runtime = root.AddComponent<RoomRuntime>();
             runtime.Node = node;
@@ -190,7 +230,8 @@ namespace LHAN.Dungeon
             }
 
             Mesh floorMesh = Combine(floorTiles);
-            AddMeshPart(root.transform, "FloorTiles", floorMesh, floorMaterial);
+            var floorObject = AddMeshPart(root.transform, "FloorTiles", floorMesh, floorMaterial);
+            floorObject.layer = LhanLayers.Ground;
             var floorCollider = root.AddComponent<BoxCollider>();
             floorCollider.center = new Vector3(0f, -FloorThickness * 0.5f, 0f);
             floorCollider.size = new Vector3(roomSize, FloorThickness, roomSize);
@@ -216,17 +257,177 @@ namespace LHAN.Dungeon
 
             Mesh wallMesh = Combine(wallBoxes);
             var wallObject = AddMeshPart(root.transform, "WallModules", wallMesh, wallMaterial);
+            wallObject.layer = LhanLayers.Wall;
             if (wallMesh.vertexCount > 0)
             {
                 var wallCollider = wallObject.AddComponent<MeshCollider>();
                 wallCollider.sharedMesh = wallMesh;
             }
 
+            if (template != null && template.rows != null && template.rows.Length == sizeTiles)
+                BuildTemplateContent(root.transform, runtime, node, template);
+
             for (int d = 0; d < DirectionDeltas.Length; d++)
                 if (validDoors.Contains(DoorKey(node.Id, d)))
                     CreateDoor(root.transform, runtime, node, d, half);
 
             return runtime;
+        }
+
+        /// <summary>Places props, spawn points and the centrepiece anchor from the template grid (§3.5–3.7).</summary>
+        private void BuildTemplateContent(Transform roomRoot, RoomRuntime runtime, RoomNode node, RoomTemplate template)
+        {
+            string[] grid = RoomTemplateRules.Grid(template);
+            int size = grid.Length;
+            int middle = (size - 1) / 2;
+            int quarterTurns = ((node.Rotation % 360) + 360) % 360 / 90;
+            Quaternion propRotation = Quaternion.Euler(0f, quarterTurns * 90f, 0f);
+
+            for (int row = 0; row < size; row++)
+            {
+                string line = grid[row];
+                if (line.Length != size) continue;
+                for (int col = 0; col < size; col++)
+                {
+                    int gx = col - middle;
+                    int gz = middle - row; // row 0 is the north edge
+                    if (node.Mirror) gx = -gx;
+                    for (int t = 0; t < quarterTurns; t++)
+                    {
+                        int nx = gz;
+                        int nz = -gx;
+                        gx = nx;
+                        gz = nz;
+                    }
+
+                    Vector3 local = new Vector3(gx * TileSize, 0f, gz * TileSize);
+                    Vector3 world = roomRoot.position + local;
+                    switch (line[col])
+                    {
+                        case 'S':
+                            runtime.SpawnPoints.Add(world);
+                            break;
+                        case '@':
+                            runtime.CentreAnchor = world;
+                            if (node.Type == RoomType.Spawn) runtime.PlayerSpawn = world;
+                            if (node.Type == RoomType.Portal) runtime.PortalPoints.Add(world);
+                            break;
+                        case 'P':
+                            AddProp(roomRoot, "Pillar", local, new Vector3(1.2f, WallHeight, 1.2f), propMaterial, propRotation, true);
+                            break;
+                        case 'p':
+                            AddProp(roomRoot, "DecoratedPillar", local, new Vector3(1.2f, WallHeight, 1.2f), propLightMaterial, propRotation, true);
+                            break;
+                        case 'B':
+                            AddProp(roomRoot, "BarrelCluster", local, new Vector3(2f, 1.6f, 2f), propMaterial, propRotation);
+                            AddDecor(roomRoot, "BarrelSmall", local + new Vector3(0.9f, 0.4f, 0f),
+                                new Vector3(0.7f, 0.8f, 0.7f), propDarkMaterial);
+                            break;
+                        case 'X':
+                            AddProp(roomRoot, "ExplosiveKeg", local, new Vector3(1.2f, 1.2f, 1.2f), propRedMaterial, propRotation);
+                            break;
+                        case 'C':
+                            AddProp(roomRoot, "Crates", local, new Vector3(2f, 2f, 2f), propMaterial, propRotation);
+                            break;
+                        case 'c':
+                            AddProp(roomRoot, "SmallCrate", local, new Vector3(1f, 1f, 1f), propMaterial, propRotation);
+                            break;
+                        case 'T':
+                            AddProp(roomRoot, "LongTable", local, new Vector3(3.6f, 1f, 1.2f), propDarkMaterial, propRotation);
+                            break;
+                        case 'R':
+                            AddProp(roomRoot, "Rubble", local, new Vector3(2.4f, 0.8f, 2.4f), propDarkMaterial, propRotation);
+                            break;
+                        case 'W':
+                            AddProp(roomRoot, "LowWall", local, new Vector3(4f, 2f, 1f), propMaterial, propRotation);
+                            break;
+                        case 'L':
+                        {
+                            var prop = AddProp(roomRoot, "FloorTorch", local, new Vector3(0.6f, 1f, 0.6f), propLightMaterial, propRotation, true);
+                            var lightObject = new GameObject("TorchLight");
+                            lightObject.transform.SetParent(prop.transform, false);
+                            lightObject.transform.localPosition = new Vector3(0f, 1.2f, 0f);
+                            var light = lightObject.AddComponent<Light>();
+                            light.type = LightType.Point;
+                            light.color = new Color(1f, 0.541f, 0.239f); // #FF8A3D
+                            light.intensity = 5f;
+                            light.range = 7f;
+                            light.shadows = LightShadows.None;
+                            break;
+                        }
+                        case '$':
+                            AddProp(roomRoot, "ShopPedestal", local, new Vector3(1.2f, 0.9f, 1.2f), propMaterial, propRotation);
+                            runtime.PedestalPoints.Add(world);
+                            break;
+                        case 'N':
+                            runtime.NpcPoints.Add(world);
+                            break;
+                        case 'O':
+                            runtime.PortalPoints.Add(world);
+                            break;
+                        case 's':
+                            AddDecor(roomRoot, "Bones", local + new Vector3(0f, 0.12f, 0f),
+                                new Vector3(0.5f, 0.24f, 0.5f), propGoldMaterial);
+                            break;
+                        case 'K':
+                            AddDecor(roomRoot, "SpikeTile", local + new Vector3(0f, 0.04f, 0f),
+                                new Vector3(TileSize * 0.94f, 0.06f, TileSize * 0.94f), propRedMaterial);
+                            break;
+                        case 'G':
+                            AddDecor(roomRoot, "GrateTile", local + new Vector3(0f, 0.03f, 0f),
+                                new Vector3(TileSize * 0.94f, 0.05f, TileSize * 0.94f), propDarkMaterial);
+                            break;
+                    }
+                }
+            }
+        }
+
+        private GameObject AddProp(Transform parent, string propName, Vector3 localPosition, Vector3 size, Material material,
+            Quaternion rotation, bool capsule = false)
+        {
+            var prop = new GameObject(propName);
+            prop.transform.SetParent(parent, false);
+            prop.transform.localPosition = localPosition;
+            prop.transform.localRotation = rotation;
+            prop.layer = LhanLayers.Cover;
+
+            var visual = new GameObject("Visual");
+            visual.transform.SetParent(prop.transform, false);
+            visual.transform.localPosition = new Vector3(0f, size.y * 0.5f, 0f);
+            visual.transform.localScale = size;
+            visual.layer = LhanLayers.Cover;
+            var filter = visual.AddComponent<MeshFilter>();
+            filter.sharedMesh = GetCubeMesh();
+            var renderer = visual.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
+
+            if (capsule)
+            {
+                var added = prop.AddComponent<CapsuleCollider>();
+                added.center = new Vector3(0f, size.y * 0.5f, 0f);
+                added.radius = Mathf.Min(size.x, size.z) * 0.5f;
+                added.height = size.y;
+            }
+            else
+            {
+                var added = prop.AddComponent<BoxCollider>();
+                added.center = new Vector3(0f, size.y * 0.5f, 0f);
+                added.size = size;
+            }
+            return prop;
+        }
+
+        private void AddDecor(Transform parent, string decorName, Vector3 localPosition, Vector3 size, Material material)
+        {
+            var decor = new GameObject(decorName);
+            decor.transform.SetParent(parent, false);
+            decor.transform.localPosition = localPosition;
+            decor.transform.localScale = size;
+            decor.layer = 0;
+            var filter = decor.AddComponent<MeshFilter>();
+            filter.sharedMesh = GetCubeMesh();
+            var renderer = decor.AddComponent<MeshRenderer>();
+            renderer.sharedMaterial = material;
         }
 
         private void BuildCorridors(FloorPlan plan, Dictionary<int, RoomRuntime> roomsById)
@@ -294,6 +495,7 @@ namespace LHAN.Dungeon
 
                 Mesh floorMesh = Combine(floorTiles);
                 var floorObject = AddMeshPart(corridorRoot.transform, "CorridorFloorTiles", floorMesh, corridorMaterial);
+                floorObject.layer = LhanLayers.Ground;
                 var floorCollider = floorObject.AddComponent<BoxCollider>();
                 floorCollider.center = new Vector3(0f, -FloorThickness * 0.5f, 0f);
                 floorCollider.size = delta.x != 0
@@ -302,6 +504,7 @@ namespace LHAN.Dungeon
 
                 Mesh wallMesh = Combine(sideWalls);
                 var wallsObject = AddMeshPart(corridorRoot.transform, "CorridorSideWalls", wallMesh, wallMaterial);
+                wallsObject.layer = LhanLayers.Wall;
                 var wallsCollider = wallsObject.AddComponent<MeshCollider>();
                 wallsCollider.sharedMesh = wallMesh;
                 corridors.Add(runtime);
@@ -354,6 +557,7 @@ namespace LHAN.Dungeon
             doorObject.transform.SetParent(roomRoot, false);
             doorObject.transform.localPosition = position;
             doorObject.transform.localScale = scale;
+            doorObject.layer = LhanLayers.Wall;
 
             var filter = doorObject.AddComponent<MeshFilter>();
             filter.sharedMesh = GetCubeMesh();
@@ -371,6 +575,11 @@ namespace LHAN.Dungeon
             corridorMaterial = CreateMaterial("LHAN Dungeon Corridor", new Color(0.12f, 0.12f, 0.14f));
             wallMaterial = CreateMaterial("LHAN Dungeon Stone", new Color(0.24f, 0.23f, 0.27f));
             doorMaterial = CreateMaterial("LHAN Dungeon Door", new Color(0.32f, 0.09f, 0.045f));
+            propMaterial = CreateMaterial("LHAN Dungeon Prop", new Color(0.36f, 0.29f, 0.22f));
+            propDarkMaterial = CreateMaterial("LHAN Dungeon Prop Dark", new Color(0.22f, 0.19f, 0.16f));
+            propRedMaterial = CreateMaterial("LHAN Dungeon Prop Red", new Color(1f, 0.271f, 0.227f)); // #FF453A
+            propLightMaterial = CreateMaterial("LHAN Dungeon Prop Light", new Color(0.62f, 0.56f, 0.44f));
+            propGoldMaterial = CreateMaterial("LHAN Dungeon Prop Bone", new Color(0.80f, 0.76f, 0.64f));
         }
 
         private Material CreateMaterial(string materialName, Color color)

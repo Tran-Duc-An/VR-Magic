@@ -16,11 +16,11 @@ namespace LHAN.Tests
         {
             ("Vitals", 24f, 24f, 456f, 168f),
             ("Gold", 24f, 200f, 176f, 56f),
-            ("Floor", 680f, 24f, 560f, 72f),
+            ("FloorLabel", 680f, 24f, 560f, 72f),
             ("Minimap", 1584f, 24f, 312f, 312f),
-            ("Boss", 510f, 108f, 900f, 48f),
-            ("Crank", 24f, 872f, 312f, 184f),
-            ("Hand", 780f, 960f, 360f, 96f),
+            ("BossBar", 510f, 108f, 900f, 48f),
+            ("CrankGauge", 24f, 872f, 312f, 184f),
+            ("HandChip", 780f, 960f, 360f, 96f),
             ("Loadout", 1504f, 808f, 392f, 248f)
         };
 

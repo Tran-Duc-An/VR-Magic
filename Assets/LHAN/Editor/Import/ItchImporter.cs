@@ -127,12 +127,28 @@ namespace LHAN.EditorTools
         [MenuItem("LHAN/Assets/Import From itch-assets")]
         public static void Import()
         {
-            var report = new ImportReport();
+            string summary = RunImport(out ImportReport report);
+            if (report.Errors.Count > 0)
+                EditorUtility.DisplayDialog("LHAN asset import", summary + "\n\n" + string.Join("\n", report.Errors.Take(12)), "OK");
+            else
+                EditorUtility.DisplayDialog("LHAN asset import", summary, "OK");
+        }
+
+        /// <summary>Same as Import, but without the modal dialog (for scripted runs).</summary>
+        public static void ImportSilent()
+        {
+            RunImport(out _);
+        }
+
+        private static string RunImport(out ImportReport report)
+        {
+            report = new ImportReport();
             try
             {
                 Manifest manifest = LoadManifest();
                 Dictionary<string, SourceStamp> state = LoadState();
                 string projectRoot = Directory.GetParent(Application.dataPath).FullName;
+                EnsureSharedMaterialAssets(manifest, projectRoot);
                 string sourceRoot = ResolveProjectPath(projectRoot, manifest.sourceRoot);
                 var zipGroups = Expand(manifest)
                     .Where(item => !string.IsNullOrWhiteSpace(item.zip))
@@ -172,10 +188,7 @@ namespace LHAN.EditorTools
 
             string summary = $"Imported {report.Imported} files ({report.Failed} failed); skipped {report.Skipped} unchanged.";
             Debug.Log("[LHAN] " + summary);
-            if (report.Errors.Count > 0)
-                EditorUtility.DisplayDialog("LHAN asset import", summary + "\n\n" + string.Join("\n", report.Errors.Take(12)), "OK");
-            else
-                EditorUtility.DisplayDialog("LHAN asset import", summary, "OK");
+            return summary;
         }
 
         public static Manifest LoadManifest()
@@ -384,11 +397,14 @@ namespace LHAN.EditorTools
                 using (var input = new FileStream(inputPath, FileMode.Create, FileAccess.Write, FileShare.None))
                     source.CopyTo(input);
 
+                string encoderArgs = HasLibvorbis(ffmpeg)
+                    ? " -c:a libvorbis -q:a 5 -ar 44100 "
+                    : " -ac 2 -c:a vorbis -strict -2 -b:a 160k -ar 44100 ";
                 var startInfo = new ProcessStartInfo
                 {
                     FileName = ffmpeg,
                     Arguments = "-y -hide_banner -loglevel error -i " + Quote(inputPath) +
-                                " -c:a libvorbis -q:a 5 -ar 44100 " + Quote(outputPath),
+                                encoderArgs + Quote(outputPath),
                     UseShellExecute = false,
                     RedirectStandardError = true,
                     CreateNoWindow = true
@@ -419,6 +435,40 @@ namespace LHAN.EditorTools
                 if (File.Exists(outputPath))
                     File.Delete(outputPath);
             }
+        }
+
+        private static bool? hasLibvorbis;
+
+        private static bool HasLibvorbis(string ffmpeg)
+        {
+            if (hasLibvorbis.HasValue)
+                return hasLibvorbis.Value;
+            bool found = false;
+            try
+            {
+                var startInfo = new ProcessStartInfo
+                {
+                    FileName = ffmpeg,
+                    Arguments = "-hide_banner -encoders",
+                    UseShellExecute = false,
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    CreateNoWindow = true
+                };
+                using (var process = new Process { StartInfo = startInfo })
+                {
+                    process.Start();
+                    string output = process.StandardOutput.ReadToEnd();
+                    process.WaitForExit();
+                    found = output.IndexOf("libvorbis", StringComparison.OrdinalIgnoreCase) >= 0;
+                }
+            }
+            catch
+            {
+                found = false;
+            }
+            hasLibvorbis = found;
+            return found;
         }
 
         private static string FindExecutable(string executable)
@@ -458,8 +508,7 @@ namespace LHAN.EditorTools
                         string suffix = " " + resolution;
                         if (!iconName.EndsWith(suffix, StringComparison.OrdinalIgnoreCase) || keyParts.Length < 3)
                             throw new InvalidDataException("Icon keys must end in '64px' or '64w': " + sourceEntry);
-                        string baseName = iconName.Substring(0, iconName.Length - suffix.Length);
-                        sourceEntry = string.Join("/", keyParts.Take(keyParts.Length - 1).Concat(new[] { resolution, baseName + ".png" }));
+                        sourceEntry = string.Join("/", keyParts.Take(keyParts.Length - 1).Concat(new[] { resolution, iconName + ".png" }));
                         destinationEntry = file + ".png";
                     }
                     string relativeEntry = string.IsNullOrEmpty(group.entryPrefix)
@@ -491,7 +540,7 @@ namespace LHAN.EditorTools
                     continue;
 
                 string[] modelFiles = (group.files ?? Array.Empty<string>())
-                    .Select(file => file.Split('|')[0])
+                    .Select(file => DestinationModelName(file))
                     .Where(file => file.EndsWith(".fbx", StringComparison.OrdinalIgnoreCase) ||
                                    file.EndsWith(".obj", StringComparison.OrdinalIgnoreCase))
                     .ToArray();
@@ -499,18 +548,12 @@ namespace LHAN.EditorTools
                     continue;
 
                 string destinationFolder = group.dest.TrimEnd('/');
-                string materialPath = string.IsNullOrWhiteSpace(group.sharedMaterial)
-                    ? destinationFolder + "/" + Path.GetFileName(destinationFolder) + "_Mat.mat"
-                    : group.sharedMaterial;
-                materialPath = materialPath.Replace('\\', '/');
+                string materialPath = SharedMaterialPath(group);
                 if (!handled.Add(materialPath))
                     continue;
 
                 bool anyModelImported = modelFiles.Any(file =>
-                {
-                    string destination = destinationFolder + "/" + Path.GetFileName(file);
-                    return AssetDatabase.LoadAssetAtPath<GameObject>(destination) != null;
-                });
+                    AssetDatabase.LoadAssetAtPath<GameObject>(destinationFolder + "/" + Path.GetFileName(file)) != null);
                 if (!anyModelImported)
                     continue;
 
@@ -548,6 +591,42 @@ namespace LHAN.EditorTools
             return created;
         }
 
+        private static string DestinationModelName(string file)
+        {
+            string[] paths = file.Split(new[] { '|' }, 2);
+            return Path.GetFileName(paths.Length == 2 ? paths[1] : paths[0]);
+        }
+
+        private static string SharedMaterialPath(ImportGroup group)
+        {
+            string destinationFolder = group.dest.TrimEnd('/');
+            string materialPath = string.IsNullOrWhiteSpace(group.sharedMaterial)
+                ? destinationFolder + "/" + Path.GetFileName(destinationFolder) + "_Mat.mat"
+                : group.sharedMaterial;
+            return materialPath.Replace('\\', '/');
+        }
+
+        // Create the pack materials before models import, so OnAssignMaterialModel can return a persistent asset.
+        private static void EnsureSharedMaterialAssets(Manifest manifest, string projectRoot)
+        {
+            Shader litShader = Shader.Find("Universal Render Pipeline/Lit");
+            if (litShader == null)
+                return;
+            var handled = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (ImportGroup group in manifest.groups ?? Array.Empty<ImportGroup>())
+            {
+                if (group.kind != "model" || group.files == null || group.files.Length == 0)
+                    continue;
+                string materialPath = SharedMaterialPath(group);
+                if (!handled.Add(materialPath) || AssetDatabase.LoadAssetAtPath<Material>(materialPath) != null)
+                    continue;
+                EnsureAssetFolder(Path.GetDirectoryName(materialPath).Replace('\\', '/'));
+                var material = new Material(litShader) { name = Path.GetFileNameWithoutExtension(materialPath) };
+                AssetDatabase.CreateAsset(material, materialPath);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
         private static void ReimportModels(Manifest manifest, string projectRoot)
         {
             foreach (ImportItem item in Expand(manifest))
@@ -569,9 +648,20 @@ namespace LHAN.EditorTools
             if (!string.IsNullOrWhiteSpace(item.entry))
             {
                 string expected = NormalizeZipPath(item.entry);
-                return archive.Entries.FirstOrDefault(entry =>
+                ZipArchiveEntry exact = archive.Entries.FirstOrDefault(entry =>
                     string.Equals(NormalizeZipPath(entry.FullName), expected, StringComparison.OrdinalIgnoreCase) ||
                     NormalizeZipPath(entry.FullName).EndsWith("/" + expected, StringComparison.OrdinalIgnoreCase));
+                if (exact != null || item.dest == null || item.dest.IndexOf("/Icons/", StringComparison.OrdinalIgnoreCase) < 0)
+                    return exact;
+                // Some icon folders use "64w" instead of "64px" for the same 64 px variant.
+                string leaf = expected.Substring(expected.LastIndexOf('/') + 1);
+                return archive.Entries.FirstOrDefault(entry =>
+                {
+                    string name = NormalizeZipPath(entry.FullName);
+                    return name.EndsWith("/" + leaf, StringComparison.OrdinalIgnoreCase) &&
+                           (name.IndexOf("/64px/", StringComparison.OrdinalIgnoreCase) >= 0 ||
+                            name.IndexOf("/64w/", StringComparison.OrdinalIgnoreCase) >= 0);
+                });
             }
 
             string suffix = NormalizeZipPath(item.entrySuffix);

@@ -41,7 +41,20 @@ MonoBehaviour:
   combatMusicKey: Music_F3_Combat
   specialRooms: 1
   wavesPerRoom: 3
-  combatTemplates: []
-  smallTemplates: []
-  specialTemplate: {fileID: 0}
-  bossTemplate: {fileID: 0}
+  combatTemplates:
+  - {fileID: 11400000, guid: 835909bc57566423aae641c10e906407, type: 2}
+  - {fileID: 11400000, guid: 5f58ee214b38442c48e9558879193ccd, type: 2}
+  - {fileID: 11400000, guid: 839771dff722d42e680c5cb582ef0e37, type: 2}
+  - {fileID: 11400000, guid: c3b3b89b79f594974aa50a3ce2f22daf, type: 2}
+  - {fileID: 11400000, guid: ee4713cfbf79840478284b53038a7080, type: 2}
+  - {fileID: 11400000, guid: e5e0fd25f530a4f31913f381e1a882b3, type: 2}
+  - {fileID: 11400000, guid: 1214ec9066ba5457c99ab677eb5963cb, type: 2}
+  - {fileID: 11400000, guid: 5704af5832f8c42988b7d35ac89fbbf6, type: 2}
+  smallTemplates:
+  - {fileID: 11400000, guid: f486adb537d6c48c38b2cd3c50f27d70, type: 2}
+  - {fileID: 11400000, guid: 2818c598a346e49d882e4fcaafaea9c7, type: 2}
+  - {fileID: 11400000, guid: 1b128987e87df4aca9811d90f35d84d8, type: 2}
+  - {fileID: 11400000, guid: e91d25a485e374df28aa7d2634c01815, type: 2}
+  specialTemplate: {fileID: 11400000, guid: dc86f7580401947b285dff094ad253b0, type: 2}
+  bossTemplate: {fileID: 11400000, guid: 0e36664c43cce410da4e19a777b74fc6, type: 2}
+  hubTemplate: {fileID: 11400000, guid: 5307d365202d0487eb591e1cdcbf552a, type: 2}

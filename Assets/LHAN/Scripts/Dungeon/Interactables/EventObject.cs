@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace LHAN.Dungeon.Interactables
 {
-    public sealed class EventObject : MonoBehaviour
+    public sealed class EventObject : MonoBehaviour, IInteractable
     {
         [SerializeField] private SpecialEventDef eventDef;
         [SerializeField] private Inventory inventory;
@@ -18,6 +18,14 @@ namespace LHAN.Dungeon.Interactables
         private int[] presentRewards;
 
         public bool Used => used;
+        public SpecialEventDef Definition => eventDef;
+        public string Prompt => eventDef != null ? eventDef.displayName : string.Empty;
+        public bool CanInteract => !used && eventDef != null;
+        void IInteractable.Interact(Inventory owner)
+        {
+            if (owner != null) inventory = owner;
+            Interact();
+        }
         public event Action<SpecialEventKind> EventTriggered;
         public event Action<LootRoll> RewardGranted;
 

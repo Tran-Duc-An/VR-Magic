@@ -1,6 +1,8 @@
+using System.Collections;
 using LHAN.Audio;
 using LHAN.Combat;
 using LHAN.Core;
+using LHAN.Tracking;
 using UnityEngine;
 
 namespace LHAN.Player
@@ -10,6 +12,17 @@ namespace LHAN.Player
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerController : MonoBehaviour, IDamageable
     {
+        public const float CrankEmaSeconds = 0.30f;
+        public const float Accel = 9f;
+        public const float Brake = 10f;
+        public const float Coast = 7f;
+        public const float Gravity = -20f;
+        public const float MaxTurnRate = 140f;
+        public const float DodgeDistance = 3.5f;
+        public const float DodgeDuration = 0.25f;
+        public const float DodgeRechargeSeconds = 2f;
+        public const float CrankDecayPerSecond = 60f;
+
         [SerializeField] private float yaw;
         [SerializeField] private float speed;
         [SerializeField] private int hp = 6;
@@ -21,29 +34,82 @@ namespace LHAN.Player
         public PlayerState State { get; private set; } = PlayerState.Idle;
         public float Rpm => rpm;
         public float Speed => speed;
-        public int Hp => hp;
-        public int Armor => armor;
-        public int Energy => energy;
-        public int Gold => gold;
         public float Yaw => yaw;
-        public Vector3 Forward => transform.forward;
+        public Vector3 Forward => Quaternion.Euler(0f, yaw, 0f) * Vector3.forward;
+
+        public int Hp => health != null ? health.Current : hp;
+        public int Armor => health != null ? health.Armor : armor;
+        public int Energy => health != null ? health.Energy : energy;
+        public int Gold => inventory != null ? inventory.Gold : gold;
 
         public static float SteeringTurnRate(float yawRelativeDegrees)
         {
-            float normalized = Mathf.Clamp01(Mathf.Abs(yawRelativeDegrees) / 30f);
+            float n = Mathf.Clamp01((Mathf.Abs(yawRelativeDegrees) - 5f) / 20f);
             float sign = Mathf.Sign(yawRelativeDegrees);
-            return sign * 140f * Mathf.Pow(normalized, 1.5f);
+            return sign * MaxTurnRate * Mathf.Pow(n, 1.5f);
         }
 
         private CharacterController characterController;
         private Transform visual;
-        private float dodgeCooldownA = 2f;
-        private float dodgeCooldownB = 2f;
+        private Health health;
+        private Inventory inventory;
+        private PlayerVitals vitals;
+        private HeroSkill heroSkill;
+        private ThirdPersonCameraRig cameraRig;
+        private TrackingInputHub hub;
+        private float[] dodgeReadyAt;
+        private float sprintTimer;
+        private double lastCrankTimestamp = double.NegativeInfinity;
+        private float lastValidRpm;
+        private double crankStaleSince = -1;
+        private Coroutine dodgeRoutine;
 
         private void Awake()
         {
             characterController = GetComponent<CharacterController>();
+            health = GetComponent<Health>();
+            inventory = GetComponent<Inventory>();
+            vitals = GetComponent<PlayerVitals>();
+            heroSkill = GetComponent<HeroSkill>();
+            if (health == null && hp > 0)
+            {
+                health = gameObject.AddComponent<Health>();
+                health.Configure(Team.Player, 6, 4, 180);
+            }
+            dodgeReadyAt = new float[2];
             BuildVisual();
+        }
+
+        private void Start()
+        {
+            hub = TrackingInputHub.Instance;
+            cameraRig = FindFirstObjectByType<ThirdPersonCameraRig>();
+            if (hub != null)
+            {
+                hub.HeadGestures.SideDodge += OnSideDodge;
+                hub.HeadGestures.BackDodge += OnBackDodge;
+                hub.CrankDashRequested += OnCrankDash;
+            }
+            if (health != null)
+            {
+                health.Damaged += OnDamaged;
+                health.Died += OnDied;
+            }
+        }
+
+        private void OnDestroy()
+        {
+            if (hub != null)
+            {
+                hub.HeadGestures.SideDodge -= OnSideDodge;
+                hub.HeadGestures.BackDodge -= OnBackDodge;
+                hub.CrankDashRequested -= OnCrankDash;
+            }
+            if (health != null)
+            {
+                health.Damaged -= OnDamaged;
+                health.Died -= OnDied;
+            }
         }
 
         private void BuildVisual()
@@ -89,69 +155,134 @@ namespace LHAN.Player
         private void Update()
         {
             if (State == PlayerState.Dead) return;
-            dodgeCooldownA = Mathf.Min(2f, dodgeCooldownA + Time.deltaTime);
-            dodgeCooldownB = Mathf.Min(2f, dodgeCooldownB + Time.deltaTime);
+            float dt = Time.deltaTime;
+            if (dt <= 0f) return;
 
-            float rawRpm = 0f;
-            bool forward = Input.GetKey(KeyCode.W) || Input.GetKey(KeyCode.UpArrow);
-            bool crankForward = Input.GetKey(KeyCode.RightShift) || Input.GetKey(KeyCode.LeftShift);
-            if (forward) rawRpm = 75f;
-            if (crankForward) rawRpm = Mathf.Max(rawRpm, 105f);
-            rpm = Mathf.MoveTowards(rpm, rawRpm, 180f * Time.deltaTime);
+            float now = Time.time;
+            for (int i = 0; i < dodgeReadyAt.Length; i++)
+                if (dodgeReadyAt[i] > 0f && now >= dodgeReadyAt[i]) dodgeReadyAt[i] = 0f;
 
-            float turn = 0f;
-            if (Input.GetKey(KeyCode.A) || Input.GetKey(KeyCode.LeftArrow)) turn -= 1f;
-            if (Input.GetKey(KeyCode.D) || Input.GetKey(KeyCode.RightArrow)) turn += 1f;
-            yaw = Mathf.Repeat(yaw + turn * 140f * Time.deltaTime, 360f);
+            if (hub == null) hub = TrackingInputHub.Instance;
+            float rawRpm = ResolveRawRpm(now);
+            rpm = Mathf.Lerp(rpm, rawRpm, 1f - Mathf.Exp(-dt / CrankEmaSeconds));
+
+            float turnRate = hub != null ? hub.HeadGestures.SteeringTurnRate : 0f;
+            yaw = Mathf.Repeat(yaw + Mathf.Clamp(turnRate, -MaxTurnRate, MaxTurnRate) * dt, 360f);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
-            float target = LocomotionSpeed(rpm);
-            speed = Mathf.MoveTowards(speed, target, (target > speed ? 9f : 10f) * Time.deltaTime);
+            float target = CrankLocomotion.SpeedAtRpm(rpm);
+            float toward = target > speed ? Accel : (rpm < 12f ? Coast : Brake);
+            speed = Mathf.MoveTowards(speed, target, toward * dt);
+            float effectiveSpeed = speed * SpeedMultiplier();
 
-            Vector3 move = transform.forward * speed * Time.deltaTime;
-            if (!characterController.isGrounded) move.y = -20f * Time.deltaTime;
-            characterController.Move(move);
+            if (State != PlayerState.Dodging)
+            {
+                Vector3 move = Forward * effectiveSpeed * dt;
+                if (!characterController.isGrounded) move.y = Gravity * dt;
+                characterController.Move(move);
+            }
 
             if (visual != null)
             {
-                float bob = speed > 0.2f ? Mathf.Sin(Time.time * (speed > 4f ? 10f : 7f)) * 0.035f : 0f;
+                float bob = effectiveSpeed > 0.2f ? Mathf.Sin(Time.time * (speed > 4f ? 10f : 7f)) * 0.035f : 0f;
                 visual.localPosition = new Vector3(0f, bob, 0f);
             }
 
-            if (rpm >= 100f) State = speed > 0.2f ? PlayerState.Sprinting : PlayerState.Idle;
-            else State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;
-
-            if (Input.GetKeyDown(KeyCode.Q) || Input.GetKeyDown(KeyCode.E))
-                TryDodge(Input.GetKey(KeyCode.Q) ? -1 : 1);
-            if (Input.GetKeyDown(KeyCode.Mouse0)) Attack();
+            if (rpm >= 100f) sprintTimer += dt;
+            else if (rpm < 95f) sprintTimer = 0f;
+            if (State == PlayerState.Idle || State == PlayerState.Moving || State == PlayerState.Sprinting)
+            {
+                if (sprintTimer >= 0.6f) State = PlayerState.Sprinting;
+                else if (State == PlayerState.Sprinting && rpm >= 95f) State = PlayerState.Sprinting;
+                else State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;
+            }
 
             if (RunManager.Instance != null && RunManager.Instance.State == RunState.Paused)
                 speed = 0f;
         }
 
+        private float ResolveRawRpm(float now)
+        {
+            if (hub == null) return 0f;
+            LegCrankFrame crank = hub.Current.Crank;
+            if (crank.Valid && Mathf.Abs(now - (float)crank.Timestamp) < 1.0f)
+            {
+                lastCrankTimestamp = crank.Timestamp;
+                lastValidRpm = Mathf.Max(0f, crank.Rpm);
+                crankStaleSince = -1;
+                return lastValidRpm;
+            }
+            if (double.IsNegativeInfinity(lastCrankTimestamp)) return 0f;
+            if (now - lastCrankTimestamp > 1.0f)
+            {
+                if (crankStaleSince < 0) crankStaleSince = now;
+                lastValidRpm = Mathf.MoveTowards(lastValidRpm, 0f, CrankDecayPerSecond * Time.deltaTime);
+            }
+            return lastValidRpm;
+        }
+
+        private float SpeedMultiplier()
+        {
+            float multiplier = 1f;
+            switch (State)
+            {
+                case PlayerState.Dead: return 0f;
+                case PlayerState.Interacting: multiplier *= 0.3f; break;
+                case PlayerState.Casting: multiplier *= 0.5f; break;
+                case PlayerState.Charging: multiplier *= 0.8f; break;
+            }
+            if (inventory != null) multiplier *= inventory.MoveMultiplier;
+            if (heroSkill != null) multiplier *= heroSkill.MoveMultiplier;
+            return multiplier;
+        }
+
+        private void OnSideDodge(int side) => TryDodge(side < 0 ? DodgeDirection.Left : DodgeDirection.Right);
+        private void OnBackDodge() => TryDodge(DodgeDirection.Back);
+        private void OnCrankDash() => TryDodge(DodgeDirection.Forward);
+
         public static float LocomotionSpeed(float rpmValue)
             => CrankLocomotion.SpeedAtRpm(rpmValue);
 
         public Team Team => LHAN.Combat.Team.Player;
-        public bool IsAlive => State != PlayerState.Dead;
+        public bool IsAlive => State != PlayerState.Dead && (health == null || health.IsAlive);
 
         public void ApplyDamage(in DamageInfo info)
         {
-            TakeDamage(info.Amount);
+            if (health != null) health.ApplyDamage(info);
+            else TakeDamage(info.Amount);
+        }
+
+        private void OnDamaged(DamageInfo info)
+        {
+            cameraRig?.ShakePlayerHit();
+        }
+
+        private void OnDied()
+        {
+            State = PlayerState.Dead;
+            speed = 0f;
+            RunManager.Instance?.NotifyPlayerDied();
         }
 
         public void Teleport(Vector3 position, float yawDeg)
         {
-            characterController.enabled = false;
+            if (characterController != null) characterController.enabled = false;
             transform.position = position;
             transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
             yaw = yawDeg;
-            characterController.enabled = true;
+            speed = 0f;
+            if (characterController != null) characterController.enabled = true;
         }
 
         public void TakeDamage(int amount)
         {
-            if (State == PlayerState.Dead) return;
+            if (State == PlayerState.Dead || amount <= 0) return;
+            if (health != null)
+            {
+                health.ApplyDamage(new DamageInfo(amount, Team.Enemy, DamageKind.Contact, transform.position,
+                    Vector3.zero, 0f, null, false));
+                return;
+            }
             int remaining = amount;
             if (armor > 0)
             {
@@ -162,7 +293,8 @@ namespace LHAN.Player
             if (remaining > 0)
             {
                 hp = Mathf.Max(0, hp - remaining);
-                State = PlayerState.Hurt;
+                if (State != PlayerState.Charging && State != PlayerState.Dead)
+                    State = PlayerState.Hurt;
                 Invoke(nameof(ResetFromHurt), 0.25f);
             }
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.HitPlayer, transform.position);
@@ -185,30 +317,55 @@ namespace LHAN.Player
             if (State == PlayerState.Hurt) State = PlayerState.Idle;
         }
 
-        private void TryDodge(int side)
+        public bool TryDodge(DodgeDirection dir)
         {
-            float available = Mathf.Max(dodgeCooldownA, dodgeCooldownB);
-            if (available < 2f) return;
-            characterController.Move(transform.right * (side * 3.5f));
-            if (dodgeCooldownA > 1f)
+            if (State == PlayerState.Dead || State == PlayerState.Dodging) return false;
+            if (vitals != null)
             {
-                dodgeCooldownA = 0f;
+                if (!vitals.TrySpendDodgeCharge()) return false;
             }
-            else dodgeCooldownB = 0f;
+            else
+            {
+                float now = Time.time;
+                bool spent = false;
+                for (int i = 0; i < dodgeReadyAt.Length; i++)
+                {
+                    if (dodgeReadyAt[i] > 0f && now < dodgeReadyAt[i]) continue;
+                    dodgeReadyAt[i] = now + DodgeRechargeSeconds;
+                    spent = true;
+                    break;
+                }
+                if (!spent) return false;
+            }
+
+            Vector3 direction;
+            switch (dir)
+            {
+                case DodgeDirection.Left: direction = -transform.right; break;
+                case DodgeDirection.Right: direction = transform.right; break;
+                case DodgeDirection.Back: direction = -transform.forward; break;
+                default: direction = transform.forward; break;
+            }
+            if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
+            dodgeRoutine = StartCoroutine(DodgeRoutine(direction));
+            inventory?.NotifyDodge(transform.position);
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.Dodge, transform.position);
+            return true;
         }
 
-        private void Attack()
+        private IEnumerator DodgeRoutine(Vector3 direction)
         {
-            State = PlayerState.Attacking;
-            FindFirstObjectByType<AudioManager>()?.Play(SfxId.Swing, transform.position);
-            Invoke(nameof(ResetAttack), 0.45f);
+            State = PlayerState.Dodging;
+            float elapsed = 0f;
+            while (elapsed < DodgeDuration)
+            {
+                float dt = Mathf.Min(Time.deltaTime, DodgeDuration - elapsed);
+                elapsed += dt;
+                if (dt > 0f) characterController.Move(direction * (DodgeDistance / DodgeDuration) * dt);
+                yield return null;
+            }
+            if (State == PlayerState.Dodging) State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;
+            dodgeRoutine = null;
         }
-
-        private void ResetAttack()
-        {
-            if (State == PlayerState.Attacking) State = PlayerState.Idle;
-        }
-
     }
 }

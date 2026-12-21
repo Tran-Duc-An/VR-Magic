@@ -10,13 +10,16 @@ namespace LHAN.Dungeon.Interactables
 {
     public enum ChestType { Small, Weapon, Gold }
 
-    public sealed class Chest : MonoBehaviour
+    public sealed class Chest : MonoBehaviour, IInteractable
     {
         [SerializeField] private ChestType chestType;
         [SerializeField] private bool opensOnProximity;
         [SerializeField] private LootTable lootTable;
         private bool opened;
         public bool IsOpen => opened;
+        public string Prompt => LHAN.UI.Strings.ChestPrompt;
+        public bool CanInteract => !opened;
+        void IInteractable.Interact(Inventory inventory) => Interact(inventory);
         public event Action<LootRoll> Opened;
 
         public void Configure(ChestType type, LootTable table = null)

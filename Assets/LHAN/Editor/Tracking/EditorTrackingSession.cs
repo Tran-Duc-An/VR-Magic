@@ -89,6 +89,86 @@ namespace LHAN.EditorTools.Tracking
             Start();
         }
 
+        public VisionBridgeSource VisionSource
+        {
+            get
+            {
+                foreach (var source in sources)
+                    if (source is VisionBridgeSource vision) return vision;
+                return null;
+            }
+        }
+
+        /// <summary>Sends a bridge control packet (LHC1) through the active Vision source.</summary>
+        public bool SendControl(BridgeCommand command, float floatValue = 0f, bool boolValue = false,
+            sbyte direction = 0, string path = "")
+        {
+            var packet = new BridgeControlPacket
+            {
+                Command = command, FloatValue = floatValue, BoolValue = boolValue,
+                Direction = direction, Path = path ?? string.Empty
+            };
+            bool sent = false;
+            foreach (var source in sources)
+            {
+                if (!(source is VisionBridgeSource vision)) continue;
+                vision.SendControl(packet);
+                sent = true;
+            }
+            return sent;
+        }
+
+        /// <summary>Switches the shared source profile (Live Camera / Video / Recording / Play Mode Hub / Keyboard).</summary>
+        public void SelectSourceProfile(string profileName)
+        {
+            var asset = AssetDatabase.LoadAssetAtPath<TrackingProfile>(
+                "Assets/LHAN/ScriptableObjects/Tracking/" + profileName + ".asset");
+            TrackingProfile next;
+            if (asset != null)
+            {
+                next = Instantiate(asset);
+                next.ProfileName = profileName;
+            }
+            else if (profileName == "Profile_KeyboardOnly") next = TrackingProfile.CreateKeyboardOnly();
+            else if (profileName == "Profile_VideoSim") next = TrackingProfile.CreateVideoSim(null);
+            else if (profileName == "Profile_Recording") next = TrackingProfile.CreateRecording(null);
+            else next = TrackingProfile.CreateLiveRig();
+            SetProfile(next);
+            Start();
+        }
+
+        public void OpenVideo(string path)
+        {
+            SetProfile(TrackingProfile.CreateVideoSim(path));
+            Start();
+            SendControl(BridgeCommand.OpenVideo, path: path);
+            SendControl(BridgeCommand.Play);
+            if (IsRunning) isPlaying = true;
+        }
+
+        public void OpenRecording(string path)
+        {
+            SetProfile(TrackingProfile.CreateRecording(path));
+            Start();
+            if (IsRunning) isPlaying = true;
+        }
+
+        public void UseLiveCamera()
+        {
+            SetProfile(TrackingProfile.CreateLiveRig());
+            Start();
+            SendControl(BridgeCommand.UseCamera);
+        }
+
+        public bool IsPlaying => isPlaying;
+        private bool isPlaying;
+
+        public void SetPlaying(bool playing)
+        {
+            isPlaying = playing;
+            SendControl(playing ? BridgeCommand.Play : BridgeCommand.Pause);
+        }
+
         private void OnEditorUpdate()
         {
             if (!isRunning) return;

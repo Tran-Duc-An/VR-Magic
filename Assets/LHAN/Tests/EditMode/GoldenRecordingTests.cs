@@ -34,9 +34,9 @@ namespace LHAN.Tests
                 recognizer.Tick(snapshot, time, DominantHand.Right);
             }
 
-            // Expect: ChargeStart, ChargeCancel, MeleeHoldStart, InteractTap, MeleeHoldEnd
+            // OpenPalm was held past the 0.60 s minimum charge, so the pose change must cast (ChargeRelease, §2.3).
             Assert.Contains(GestureAction.ChargeStart, fired);
-            Assert.Contains(GestureAction.ChargeCancel, fired);
+            Assert.Contains(GestureAction.ChargeRelease, fired);
             Assert.Contains(GestureAction.MeleeHoldStart, fired);
             Assert.Contains(GestureAction.InteractTap, fired);
             Assert.Contains(GestureAction.MeleeHoldEnd, fired);
@@ -76,6 +76,114 @@ namespace LHAN.Tests
             File.Delete(tmpPath);
         }
 
+        [Serializable]
+        public sealed class GoldenExpectation
+        {
+            public string name;
+            public int frames;
+            public float duration;
+            public GoldenAction[] actions;
+            public GoldenPose[] poses;
+        }
+
+        [Serializable]
+        public sealed class GoldenAction
+        {
+            public float time;
+            public string action;
+        }
+
+        [Serializable]
+        public sealed class GoldenPose
+        {
+            public float time;
+            public string pose;
+        }
+
+        /// <summary>P2.6: each golden recording replays to the stored stable-pose/action timeline without the bridge.</summary>
+        [Test]
+        public void GoldenRecordingsMatchStoredExpectation()
+        {
+            const string folder = "Assets/LHAN/Tests/Recordings";
+            var files = Directory.GetFiles(folder, "*.lhtrec");
+            Assert.That(files.Length, Is.GreaterThanOrEqualTo(2), "Golden recordings are missing.");
+            foreach (var file in files)
+            {
+                var expectedPath = Path.ChangeExtension(file, ".expected.json");
+                Assert.That(File.Exists(expectedPath), Is.True, "Missing expectation JSON: " + expectedPath);
+                var expected = JsonUtility.FromJson<GoldenExpectation>(File.ReadAllText(expectedPath));
+                var actual = ReplayRecording(file, Path.GetFileNameWithoutExtension(file));
+                Assert.That(actual.frames, Is.EqualTo(expected.frames), Path.GetFileName(file));
+                Assert.That(actual.actions.Length, Is.EqualTo(expected.actions.Length),
+                    Path.GetFileName(file) + " action count");
+                for (int i = 0; i < expected.actions.Length; i++)
+                {
+                    Assert.That(actual.actions[i].action, Is.EqualTo(expected.actions[i].action), $"action {i}");
+                    Assert.That(actual.actions[i].time, Is.EqualTo(expected.actions[i].time).Within(0.002f), $"action {i} time");
+                }
+                Assert.That(actual.poses.Length, Is.EqualTo(expected.poses.Length), Path.GetFileName(file) + " pose count");
+                for (int i = 0; i < expected.poses.Length; i++)
+                {
+                    Assert.That(actual.poses[i].pose, Is.EqualTo(expected.poses[i].pose), $"pose {i}");
+                    Assert.That(actual.poses[i].time, Is.EqualTo(expected.poses[i].time).Within(0.002f), $"pose {i} time");
+                }
+            }
+        }
+
+        public static GoldenExpectation ReplayRecording(string path, string name)
+        {
+            var times = ReadFrameTimes(path);
+            var source = new RecordingSource(path, loop: false);
+            source.Start();
+            Assert.AreEqual(SourceStatus.Running, source.Status, source.StatusDetail);
+            var recognizer = new GestureRecognizer();
+            var actions = new List<GoldenAction>();
+            var poses = new List<GoldenPose>();
+            double currentTime = 0;
+            recognizer.ActionFired += action =>
+                actions.Add(new GoldenAction { time = (float)currentTime, action = action.ToString() });
+            var snapshot = new TrackingSnapshot();
+            var lastPose = HandPose.None;
+            foreach (var time in times)
+            {
+                currentTime = time;
+                source.Poll(time + 0.000001, snapshot);
+                recognizer.Tick(snapshot, time, DominantHand.Right);
+                var stable = recognizer.Right.StablePose;
+                if (stable != lastPose)
+                {
+                    poses.Add(new GoldenPose { time = (float)time, pose = stable.ToString() });
+                    lastPose = stable;
+                }
+            }
+            return new GoldenExpectation
+            {
+                name = name,
+                frames = times.Length,
+                duration = times.Length > 0 ? (float)times[times.Length - 1] : 0f,
+                actions = actions.ToArray(),
+                poses = poses.ToArray()
+            };
+        }
+
+        private static double[] ReadFrameTimes(string path)
+        {
+            using (var reader = new BinaryReader(File.OpenRead(path)))
+            {
+                if (reader.ReadByte() != 'L' || reader.ReadByte() != 'H' || reader.ReadByte() != 'R' ||
+                    reader.ReadByte() != '1' || reader.ReadByte() != 1) throw new InvalidDataException("Invalid LHT recording header.");
+                var count = (int)reader.ReadUInt32();
+                var times = new double[count];
+                for (int i = 0; i < count; i++)
+                {
+                    times[i] = reader.ReadDouble();
+                    var length = reader.ReadUInt16();
+                    reader.ReadBytes(length);
+                }
+                return times;
+            }
+        }
+
         private static TrackingSnapshot MakeSnapshot(HandPose pose)
         {
             var snapshot = new TrackingSnapshot();
@@ -83,6 +191,7 @@ namespace LHAN.Tests
             frame.Valid = true;
             frame.Confidence = 1;
             frame.Hand = Handedness.Right;
+            for (var j = 0; j < frame.JointConfidence.Length; j++) frame.JointConfidence[j] = 1;
 
             var bases = new[] { 5, 9, 13, 17 };
             var xs = new[] { 0.58f, 0.66f, 0.74f, 0.82f };

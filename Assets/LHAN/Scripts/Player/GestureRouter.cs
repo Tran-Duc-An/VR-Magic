@@ -95,13 +95,17 @@ namespace LHAN.Player
         private void InteractNearest()
         {
             var playerPos = transform.position;
-            Chest nearest = null;
+            IInteractable nearest = null;
             var nearestDist = float.MaxValue;
-            foreach (var chest in UnityEngine.Object.FindObjectsByType<Chest>(FindObjectsSortMode.None))
+            var behaviours = UnityEngine.Object.FindObjectsByType<MonoBehaviour>(FindObjectsSortMode.None);
+            foreach (var behaviour in behaviours)
             {
-                if (chest.IsOpen) continue;
-                var d = Vector3.Distance(playerPos, chest.transform.position);
-                if (d < nearestDist && d <= 2f) { nearestDist = d; nearest = chest; }
+                if (!(behaviour is IInteractable interactable) || !interactable.CanInteract) continue;
+                var target = behaviour.transform;
+                // Shop slots trigger within 2.0 m (§2.17); other interactables use 2.5 m.
+                float range = behaviour is ShopPedestal ? 2f : 2.5f;
+                var d = Vector3.Distance(playerPos, target.position);
+                if (d < nearestDist && d <= range) { nearestDist = d; nearest = interactable; }
             }
             nearest?.Interact(inventory);
         }

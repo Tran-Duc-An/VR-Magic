@@ -2,6 +2,7 @@ using System.Collections;
 using System.Collections.Generic;
 using LHAN.Combat;
 using UnityEngine;
+using UnityEngine.Audio;
 
 namespace LHAN.Audio
 {
@@ -15,6 +16,9 @@ namespace LHAN.Audio
 
         [SerializeField, Range(0f, 1f)] private float musicVolume = 0.5f;
         [SerializeField, Range(0f, 1f)] private float sfxVolume = 0.8f;
+        [SerializeField] private AudioMixer mixer;
+        private AudioMixerGroup musicGroup, sfxGroup, uiGroup;
+        private AudioMixerSnapshot defaultSnapshot, pausedSnapshot, duckSnapshot;
 
         private AudioSource musicA;
         private AudioSource musicB;
@@ -70,8 +74,45 @@ namespace LHAN.Audio
             for (int i = 0; i < uiSources.Length; i++)
                 uiSources[i] = CreateSource("UI " + i, false);
 
+            SetupMixer();
             procSfx = gameObject.AddComponent<ProcSfx>();
             musicDirector = new MusicDirector(this);
+        }
+
+        private float PauseFactor => paused && (mixer == null || pausedSnapshot == null) ? PauseAttenuation : 1f;
+
+        private void SetupMixer()
+        {
+            if (mixer == null) return;
+            musicGroup = FindGroup("Music");
+            sfxGroup = FindGroup("Sfx");
+            uiGroup = FindGroup("Ui");
+            if (musicGroup != null)
+            {
+                musicA.outputAudioMixerGroup = musicGroup;
+                musicB.outputAudioMixerGroup = musicGroup;
+                stingSource.outputAudioMixerGroup = musicGroup;
+            }
+            if (sfxGroup != null)
+                foreach (var source in sfxSources) source.outputAudioMixerGroup = sfxGroup;
+            if (uiGroup != null)
+                foreach (var source in uiSources) source.outputAudioMixerGroup = uiGroup;
+            defaultSnapshot = FindSnapshot("Default");
+            pausedSnapshot = FindSnapshot("Paused");
+            duckSnapshot = FindSnapshot("Duck");
+        }
+
+        private AudioMixerGroup FindGroup(string groupName)
+        {
+            if (mixer == null) return null;
+            var groups = mixer.FindMatchingGroups(groupName);
+            return groups.Length > 0 ? groups[0] : null;
+        }
+
+        private AudioMixerSnapshot FindSnapshot(string snapshotName)
+        {
+            try { return mixer != null ? mixer.FindSnapshot(snapshotName) : null; }
+            catch (System.Exception) { return null; }
         }
 
         private AudioSource CreateSource(string sourceName, bool spatial)
@@ -147,7 +188,7 @@ namespace LHAN.Audio
             currentMusic = key;
             activeMusic = next;
             StartTransition(previous, next, fadeOutSeconds, fadeInSeconds,
-                musicVolume * (paused ? PauseAttenuation : 1f));
+                musicVolume * PauseFactor);
         }
 
         internal IEnumerator PlayVictorySequence()
@@ -182,10 +223,16 @@ namespace LHAN.Audio
         {
             if (paused == shouldPause) return;
             paused = shouldPause;
-            float targetVolume = musicVolume * (paused ? PauseAttenuation : 1f);
             float cutoff = paused ? 800f : 22000f;
             if (filterTransition != null) StopCoroutine(filterTransition);
             filterTransition = StartCoroutine(FadeMusicFilter(cutoff, 0.3f));
+            if (mixer != null && pausedSnapshot != null && defaultSnapshot != null)
+            {
+                // §5.10: pause uses the mixer snapshot Paused (music −10 dB, lowpass 800 Hz).
+                (paused ? pausedSnapshot : defaultSnapshot).TransitionTo(0.3f);
+                return;
+            }
+            float targetVolume = musicVolume * (paused ? PauseAttenuation : 1f);
             if (activeMusic != null)
                 StartTransition(null, activeMusic, 0.3f, 0.3f, targetVolume);
         }
@@ -212,7 +259,8 @@ namespace LHAN.Audio
         {
             var clip = LoadMusic(key);
             if (clip == null) return;
-            if (activeMusic != null)
+            if (mixer != null && duckSnapshot != null) duckSnapshot.TransitionTo(0.1f);
+            else if (activeMusic != null)
                 StartTransition(null, activeMusic, 0.2f, 0.2f, musicVolume * StingDuckAttenuation);
             stingSource.Stop();
             stingSource.clip = clip;
@@ -225,7 +273,11 @@ namespace LHAN.Audio
         private IEnumerator RestoreAfterSting(float seconds)
         {
             yield return new WaitForSecondsRealtime(seconds);
-            if (activeMusic != null && !paused)
+            if (mixer != null && defaultSnapshot != null)
+            {
+                if (!paused) defaultSnapshot.TransitionTo(0.2f);
+            }
+            else if (activeMusic != null && !paused)
                 StartTransition(null, activeMusic, 0.2f, 0.2f, musicVolume);
             stingRestore = null;
         }

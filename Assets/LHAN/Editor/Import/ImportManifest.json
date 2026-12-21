@@ -88,21 +88,21 @@
       "entryPrefix": "Assets/fbx(unity)",
       "dest": "Assets/LHAN/Imported/Models/Holiday",
       "kind": "model",
-      "files": ["present_A_red.fbx", "present_B_green.fbx", "present_C_blue.fbx", "holidaybits_texture.png"]
+              "files": ["present_A_red.fbx", "present_B_green.fbx", "present_C_blue.fbx", "holiday_bits_texture.png"]
     },
     {
       "zip": "board-game-bits/KayKit_BoardGameBits_1.0_FREE.zip",
       "entryPrefix": "Assets/fbx(unity)",
       "dest": "Assets/LHAN/Imported/Models/BoardGame",
       "kind": "model",
-      "files": ["D20.fbx", "boardgamebits_texture.png"]
+              "files": ["D20_blue.fbx|D20.fbx", "boardgame_bits_texture.png"]
     },
     {
       "zip": "resource-bits/KayKit_ResourceBits_1.0_FREE.zip",
       "entryPrefix": "Assets/fbx(unity)",
       "dest": "Assets/LHAN/Imported/Models/Resource",
       "kind": "model",
-      "files": ["Gold_Nuggets.fbx", "Stone_Chunks_Small.fbx", "resourcebits_texture.png"]
+              "files": ["Gold_Nuggets.fbx", "Stone_Chunks_Small.fbx", "resource_bits_texture.png"]
     },
     {
       "zip": "kaykit-character-animations/KayKit_Character_Animations_1.1.zip",
@@ -261,7 +261,7 @@
       "dest": "Assets/LHAN/Imported/Resources/LHAN/Sprout/white icons.png",
       "kind": "sprite",
       "regions": [
-        { "namePattern": "glyph_{i}", "count": 18, "columns": 18, "width": 16, "height": 16, "stepX": 16 }
+        { "namePattern": "glyph_{i}", "count": 18, "columns": 6, "width": 16, "height": 16, "stepX": 16, "stepY": 16 }
       ]
     },
     {
@@ -319,18 +319,18 @@
     },
     {
       "zip": "yet-another-free-music-pack/*Shooting on Sight (3 Layers).zip",
-      "entrySuffix": "PRE FIGHT LOOP.wav",
+      "entrySuffix": "Shooting on Sight PRE FIGHT LOOP.wav",
       "dest": "Assets/LHAN/Imported/Resources/LHAN/Music/Music_F1_Explore.ogg",
       "kind": "music"
     },
     {
       "zip": "yet-another-free-music-pack/*Shooting on Sight (3 Layers).zip",
-      "entrySuffix": "FIGHT LOOP.wav",
+      "entrySuffix": "Shooting on Sight FIGHT LOOP.wav",
       "dest": "Assets/LHAN/Imported/Resources/LHAN/Music/Music_F1_Combat.ogg",
       "kind": "music"
     },
     {
-      "file": "yet-another-free-music-pack/2025 03 _ Clement Panchout - 16 Bit GEN Death metalwav.wav",
+      "file": "yet-another-free-music-pack/2025 03 _ Clement Panchout - Music Weeklies 25 DM - 16 Bit GEN Death metalwav.wav",
       "dest": "Assets/LHAN/Imported/Resources/LHAN/Music/Music_Boss_Rattlebones.ogg",
       "kind": "music"
     },

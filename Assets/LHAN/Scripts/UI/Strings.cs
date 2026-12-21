@@ -90,6 +90,7 @@ namespace LHAN.UI
         public const string BoonBigSword = "Big Sword Energy";
         public const string BoonCommon = "COMMON";
         public const string BoonRare = "RARE";
+        public const string BoonLegendary = "LEGENDARY";
         public const string BoonHpEffect = "Max HP +1 and heal 1";
         public const string BoonDodgeEffect = "Gain one dodge charge";
         public const string BoonDamageEffect = "Melee damage +20 percent";
@@ -98,8 +99,22 @@ namespace LHAN.UI
         public const string BoonSwordFlavor = "Subtle? Never.";
         public const string VictoryCredit = "A very rude castle, defeated.";
         public const string DeathCredit = "The Gloomkeep remains rude.";
-        public const string PauseHelp = "Seed {0} · Arrows select · Enter confirm";
-        public const string InputHelp = "W move · A/D turn · Shift sprint · Q/E dodge · Mouse attack · Esc pause";
+        public const string PauseHelp = "Seed {0} \u00b7 Arrows select \u00b7 Enter confirm";
+        public const string InputHelp = "W / Shift+W crank \u00b7 Space dash \u00b7 A / D turn\n" +
+            "Q / E side dodge \u00b7 S back dodge \u00b7 Mouse X gaze\n" +
+            "LMB Fist \u00b7 RMB Point \u00b7 R OpenPalm \u00b7 F Pinch\n" +
+            "1 Victory \u00b7 2 ThumbsUp \u00b7 3 Horns\n" +
+            "Esc / P pause \u00b7 C recalibrate \u00b7 F1 help";
+        public const string HelpTitle = "CONTROLS";
+
+        public static readonly string[] RoomNamesCombat =
+            { "Skull Lounge", "Rattle Pit", "Femur Forum", "Crypt Gym", "Spooky Cubicles", "The Bone Zone" };
+        public static readonly string[] RoomNamesChampion = { "VIP Bonepit", "Big Bone Energy" };
+        public static readonly string[] RoomNamesChest = { "Treasure Closet", "Shiny Corner" };
+        public static readonly string[] RoomNamesShop = { "Bone Bazaar", "Pawn & Bones" };
+        public static readonly string[] RoomNamesSpecial = { "Weird Room (!)", "Suspicious Vibes (!)" };
+        public static readonly string[] RoomNamesPortal = { "Exit, Probably" };
+        public static readonly string[] RoomNamesBoss = { "Relic Penthouse" };
         public const string HandRight = "R";
         public const string HandLeft = "L";
         public const string HandFist = "FIST";
