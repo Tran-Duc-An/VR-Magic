@@ -509,9 +509,31 @@ namespace LHAN.EditorTools
             WorldPrefabs.ResetCache();
         }
 
+        /// <summary>Writes Resources/LHAN/DataCatalog so runtime code can load defs that the scene does not reference.</summary>
+        private static void BuildDataCatalog()
+        {
+            const string path = "Assets/LHAN/Resources/LHAN/DataCatalog.asset";
+            DataCatalog catalog = AssetDatabase.LoadAssetAtPath<DataCatalog>(path);
+            if (catalog == null)
+            {
+                catalog = ScriptableObject.CreateInstance<DataCatalog>();
+                AssetDatabase.CreateAsset(catalog, path);
+            }
+            catalog.weapons = LoadAllAssets<WeaponDef>("Assets/LHAN/ScriptableObjects/Weapons").ToArray();
+            catalog.spells = LoadAllAssets<SpellDef>("Assets/LHAN/ScriptableObjects/Spells").ToArray();
+            catalog.consumables = LoadAllAssets<ConsumableDef>("Assets/LHAN/ScriptableObjects/Consumables").ToArray();
+            catalog.boons = LoadAllAssets<BoonDef>("Assets/LHAN/ScriptableObjects/Boons").ToArray();
+            catalog.enemies = LoadAllAssets<EnemyDef>("Assets/LHAN/ScriptableObjects/Enemies").ToArray();
+            catalog.bosses = LoadAllAssets<BossDef>("Assets/LHAN/ScriptableObjects/Bosses").ToArray();
+            catalog.events = LoadAllAssets<SpecialEventDef>("Assets/LHAN/ScriptableObjects/Events").ToArray();
+            EditorUtility.SetDirty(catalog);
+            DataCatalog.ResetCache();
+        }
+
         /// <summary>Assigns prefab references on the data assets (safe to call after DataAssetFactory.Rebuild).</summary>
         public static void AssignPrefabReferences()
         {
+            BuildDataCatalog();
             foreach (EnemyDef def in LoadAllAssets<EnemyDef>("Assets/LHAN/ScriptableObjects/Enemies"))
             {
                 def.prefab = LoadPrefab(PrefabRoot + "/Enemies/" + def.id + ".prefab");

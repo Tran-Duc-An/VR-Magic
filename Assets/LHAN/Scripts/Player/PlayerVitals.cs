@@ -39,6 +39,7 @@ namespace LHAN.Player
         private readonly float[] chargeTimes = new float[2];
         private float lastDamageTime;
         private bool invulnerable;
+        private float energyRegenAccumulator;
 
         public event Action<int, int> DodgeChargesChanged;
         public event Action<int, int> EnergyChanged;
@@ -85,7 +86,19 @@ namespace LHAN.Player
 
             if (!IsInCombat && Time.time >= lastDamageTime + 0.5f)
             {
-                health.RestoreEnergy(Mathf.CeilToInt(EnergyRegenPerSecond * Time.deltaTime));
+                // FR-CMB-02: accumulate the fraction so regen is exactly the configured rate per second.
+                // (Ceiling each frame gave 1 energy per frame, about 60/s.)
+                energyRegenAccumulator += EnergyRegenPerSecond * Time.deltaTime;
+                int whole = Mathf.FloorToInt(energyRegenAccumulator);
+                if (whole > 0)
+                {
+                    energyRegenAccumulator -= whole;
+                    health.RestoreEnergy(whole);
+                }
+            }
+            else
+            {
+                energyRegenAccumulator = 0f;
             }
 
             for (int i = 0; i < chargeTimes.Length; i++)
@@ -141,6 +154,16 @@ namespace LHAN.Player
             lastDamageTime = Time.time;
             invulnerable = true;
             InvulnerabilityStarted?.Invoke();
+        }
+
+        /// <summary>Clears per-life state. The PlayerController resets Health to full.</summary>
+        public void ResetForNewRun()
+        {
+            invulnerable = false;
+            IsInCombat = false;
+            energyRegenAccumulator = 0f;
+            lastDamageTime = float.NegativeInfinity;
+            Array.Fill(chargeTimes, 0f);
         }
 
         private void OnHealthDied()

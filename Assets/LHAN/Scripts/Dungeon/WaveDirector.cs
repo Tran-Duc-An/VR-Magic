@@ -69,7 +69,7 @@ namespace LHAN.Dungeon
 
         private static EnemyDef FindEnemyDef(string id)
         {
-            var all = Resources.FindObjectsOfTypeAll<EnemyDef>();
+            EnemyDef[] all = DataCatalog.FindAll<EnemyDef>();
             foreach (var def in all)
                 if (def != null && def.id == id) return def;
             foreach (var def in all)

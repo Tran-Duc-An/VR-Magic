@@ -112,6 +112,6 @@ namespace LHAN.Dungeon.Interactables
         }
 
         private static T[] FindAssets<T>() where T : UnityEngine.Object
-            => Resources.FindObjectsOfTypeAll<T>().Where(item => item != null).ToArray();
+            => DataCatalog.FindAll<T>();
     }
 }

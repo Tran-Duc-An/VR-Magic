@@ -53,7 +53,7 @@ namespace LHAN.Dungeon.Interactables
                     var health = inventory.Vitals;
                     if (health == null || !health.SacrificeHealth(2, 1)) return false;
                     Rarity altarRarity = random.Next(100) < 70 ? Rarity.Rare : Rarity.Legendary;
-                    var altarBoons = Resources.FindObjectsOfTypeAll<BoonDef>()
+                    var altarBoons = DataCatalog.FindAll<BoonDef>()
                         .Where(item => item != null && item.rarity == altarRarity).ToArray();
                     var altarBoon = LootResolver.Choose(altarBoons, random);
                     if (altarBoon != null) inventory.ApplyBoon(altarBoon);
@@ -79,7 +79,7 @@ namespace LHAN.Dungeon.Interactables
                     if (rackChoices == null)
                     {
                         Rarity rarity = random.Next(100) < 60 ? Rarity.Rare : Rarity.Epic;
-                        var choices = Resources.FindObjectsOfTypeAll<WeaponDef>()
+                        var choices = DataCatalog.FindAll<WeaponDef>()
                             .Where(item => item != null && item.rarity == rarity
                                 && item != inventory.ActiveWeapon && item != inventory.SecondaryWeapon).ToArray();
                         rackChoices = choices.OrderBy(_ => random.Next()).Take(2).ToArray();
@@ -99,7 +99,7 @@ namespace LHAN.Dungeon.Interactables
                     used = true;
                     return true;
                 case SpecialEventKind.Lectern:
-                    var spells = Resources.FindObjectsOfTypeAll<SpellDef>()
+                    var spells = DataCatalog.FindAll<SpellDef>()
                         .Where(item => item != null && item != inventory.Spell).ToArray();
                     var chosen = LootResolver.Choose(spells, random);
                     if (chosen == null) return false;
@@ -121,7 +121,7 @@ namespace LHAN.Dungeon.Interactables
                     if (prize == 0) inventory.AddGold(25);
                     else if (prize == 1)
                     {
-                        var potion = LootResolver.Choose(Resources.FindObjectsOfTypeAll<ConsumableDef>(), random);
+                        var potion = LootResolver.Choose(DataCatalog.FindAll<ConsumableDef>(), random);
                         if (potion != null) inventory.AddPotion(potion, 2);
                     }
                     else EventTriggered?.Invoke(eventDef.kind);
@@ -135,7 +135,7 @@ namespace LHAN.Dungeon.Interactables
 
         private void RewardWeapon(Rarity rarity, System.Random random)
         {
-            var candidates = Resources.FindObjectsOfTypeAll<WeaponDef>()
+            var candidates = DataCatalog.FindAll<WeaponDef>()
                 .Where(item => item != null && item.rarity == rarity
                     && item != inventory.ActiveWeapon && item != inventory.SecondaryWeapon).ToArray();
             var weapon = LootResolver.Choose(candidates, random);
@@ -148,7 +148,7 @@ namespace LHAN.Dungeon.Interactables
 
         private void RewardBoon(Rarity rarity, System.Random random)
         {
-            var boons = Resources.FindObjectsOfTypeAll<BoonDef>()
+            var boons = DataCatalog.FindAll<BoonDef>()
                 .Where(item => item != null && item.rarity == rarity).ToArray();
             var boon = LootResolver.Choose(boons, random);
             if (boon != null)

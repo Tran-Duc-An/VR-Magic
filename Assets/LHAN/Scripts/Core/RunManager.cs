@@ -35,6 +35,7 @@ namespace LHAN.Core
         private float bossIntroUntil;
         private RoomRuntime pendingBossRoom;
         private GameObject activeBoss;
+        private RunState stateBeforePause = RunState.FloorPlay;
 
         public void ConfigureFloorRecipes(FloorRecipe[] recipes)
         {
@@ -79,7 +80,10 @@ namespace LHAN.Core
 
             if (room.Node.Type == RoomType.Combat || room.Node.Type == RoomType.Champion)
             {
-                if (!room.Cleared && State == RunState.FloorPlay && InsideMargin(room, position, 2.5f))
+                // NotifyRoomEntered already moved the state to RoomCombat, so accept both states here.
+                // Waves start once, when the player is inside the margin and no wave routine is running.
+                bool canStartWaves = State == RunState.FloorPlay || State == RunState.RoomCombat;
+                if (!room.Cleared && canStartWaves && (waveDirector == null || !waveDirector.Running) && InsideMargin(room, position, 2.5f))
                     EnterCombat(room);
             }
             else if (room.Node.Type == RoomType.Boss)
@@ -109,6 +113,8 @@ namespace LHAN.Core
             UsedEventIds.Clear();
             currentRoom = null;
             DestroyBoss();
+            // FR-RUN-06: a restart after death must bring the knight back to life.
+            FindFirstObjectByType<LHAN.Player.PlayerController>()?.ResetForNewRun();
             // §1.3: every run opens with the Starter Boon before floor 1.
             GenerateBoonChoices(starter: true);
             Time.timeScale = 0f;
@@ -119,6 +125,7 @@ namespace LHAN.Core
         public void RequestPause()
         {
             if (State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossIntro && State != RunState.BossFight) return;
+            stateBeforePause = State;
             Time.timeScale = 0f;
             SetState(RunState.Paused);
             audioManager?.HandleMusicEvent(MusicEvent.Pause);
@@ -128,7 +135,8 @@ namespace LHAN.Core
         {
             if (State != RunState.Paused) return;
             Time.timeScale = 1f;
-            SetState(RunState.FloorPlay);
+            // FR-RUN-07: return to exactly the state that was paused (combat, boss intro or boss fight included).
+            SetState(stateBeforePause != RunState.Paused ? stateBeforePause : RunState.FloorPlay);
             audioManager?.HandleMusicEvent(MusicEvent.Resume);
         }
 
@@ -206,6 +214,8 @@ namespace LHAN.Core
             }
             else if (room.Node.Type == RoomType.Boss)
             {
+                // EnterBossIntro sets pendingBossRoom and PendingBoss; SpawnBoss needs both.
+                EnterBossIntro(room);
                 SetState(RunState.BossIntro);
                 audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
             }
@@ -214,7 +224,7 @@ namespace LHAN.Core
         private static void ShowEventFlavor(RoomRuntime room)
         {
             if (room == null || room.Node == null || string.IsNullOrEmpty(room.Node.EventId)) return;
-            var all = Resources.FindObjectsOfTypeAll<SpecialEventDef>();
+            var all = DataCatalog.FindAll<SpecialEventDef>();
             foreach (var def in all)
                 if (def != null && def.id == room.Node.EventId && !string.IsNullOrEmpty(def.flavor))
                 {
@@ -252,7 +262,7 @@ namespace LHAN.Core
 
         private BossDef PickBoss()
         {
-            var all = Resources.FindObjectsOfTypeAll<BossDef>();
+            var all = DataCatalog.FindAll<BossDef>();
             var bosses = new List<BossDef>();
             foreach (var def in all)
                 if (def != null) bosses.Add(def);
@@ -361,7 +371,7 @@ namespace LHAN.Core
 
         private void GenerateBoonChoices(bool starter)
         {
-            var all = Resources.FindObjectsOfTypeAll<BoonDef>();
+            var all = DataCatalog.FindAll<BoonDef>();
             var pool = new List<BoonDef>();
             foreach (var boon in all)
                 if (boon != null) pool.Add(boon);
@@ -374,16 +384,17 @@ namespace LHAN.Core
 
         public void NotifyBossDefeated()
         {
-            SetState(RunState.Victory);
+            // Set the stats before the state change: RunState listeners read them (best time, end screen).
             Context.Stats.victory = true;
             Context.Stats.endTime = Time.unscaledTime;
+            SetState(RunState.Victory);
             audioManager?.HandleMusicEvent(MusicEvent.Victory, Context.FloorIndex);
         }
 
         public void NotifyPlayerDied()
         {
-            SetState(RunState.Death);
             Context.Stats.endTime = Time.unscaledTime;
+            SetState(RunState.Death);
             audioManager?.HandleMusicEvent(MusicEvent.Death, Context.FloorIndex);
         }
 

@@ -141,7 +141,8 @@ namespace LHAN.UI
                 if (holdRings[i] != null) holdRings[i].fillAmount = 0f;
                 if (cards[i] == null) continue;
                 cards[i].transform.localScale = Vector3.one * (i == selected ? 1.06f : 0.94f);
-                var group = cards[i].GetComponent<CanvasGroup>() ?? cards[i].gameObject.AddComponent<CanvasGroup>();
+                var group = cards[i].GetComponent<CanvasGroup>();
+                if (group == null) group = cards[i].gameObject.AddComponent<CanvasGroup>();
                 group.alpha = i == selected ? 1f : 0.7f;
             }
         }

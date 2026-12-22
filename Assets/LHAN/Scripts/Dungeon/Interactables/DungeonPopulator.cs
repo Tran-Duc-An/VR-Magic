@@ -136,7 +136,12 @@ namespace LHAN.Dungeon.Interactables
                 light.range = 6f;
             }
             go.name = objectName;
-            if (dungeonPortal) return go.GetComponent<DungeonPortal>() ?? go.AddComponent<DungeonPortal>();
+            if (dungeonPortal)
+            {
+                var portal = go.GetComponent<DungeonPortal>();
+                if (portal == null) portal = go.AddComponent<DungeonPortal>();
+                return portal;
+            }
             if (go.GetComponent<StartPortal>() == null) go.AddComponent<StartPortal>();
             return null;
         }
@@ -285,7 +290,7 @@ namespace LHAN.Dungeon.Interactables
 
         private static T[] FindAssets<T>() where T : UnityEngine.Object
         {
-            var all = Resources.FindObjectsOfTypeAll<T>();
+            var all = DataCatalog.FindAll<T>();
             var list = new List<T>(all.Length);
             foreach (var item in all)
                 if (item != null) list.Add(item);

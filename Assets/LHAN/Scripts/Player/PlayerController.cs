@@ -158,7 +158,8 @@ namespace LHAN.Player
         {
             var lantern = new GameObject("Lantern");
             lantern.transform.SetParent(parent, false);
-            lantern.transform.localPosition = new Vector3(0f, 2.5f, 0f);
+            // The imported Knight model is about 2.6 m tall, so keep the lantern above the helmet.
+            lantern.transform.localPosition = new Vector3(0f, 3.2f, 0f);
             var light = lantern.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.82f, 0.58f);
@@ -294,6 +295,35 @@ namespace LHAN.Player
                 animator.SetTrigger("Dead");
             }
             RunManager.Instance?.NotifyPlayerDied();
+        }
+
+        /// <summary>FR-RUN-06: a new run starts with a living knight at full health, armor and energy.</summary>
+        public void ResetForNewRun()
+        {
+            if (dodgeRoutine != null) { StopCoroutine(dodgeRoutine); dodgeRoutine = null; }
+            CancelInvoke(nameof(ResetFromHurt));
+            if (vitals != null) vitals.ResetForNewRun();
+            if (health != null)
+            {
+                int maxHp = vitals != null ? vitals.MaxHp : hp;
+                int maxArmor = vitals != null ? vitals.MaxArmor : armor;
+                int maxEnergy = vitals != null ? vitals.MaxEnergy : energy;
+                health.Configure(LHAN.Combat.Team.Player, maxHp, maxArmor, maxEnergy);
+            }
+            else
+            {
+                hp = 6;
+                armor = 4;
+                energy = 180;
+            }
+            speed = 0f;
+            State = PlayerState.Idle;
+            if (animator != null)
+            {
+                animator.ResetTrigger("Dead");
+                animator.ResetTrigger("Hurt");
+                animator.SetFloat("Speed", 0f);
+            }
         }
 
         public void Teleport(Vector3 position, float yawDeg)
