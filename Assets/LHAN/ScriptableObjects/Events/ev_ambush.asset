@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000007, type: 3}
+  m_Name: ev_ambush
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.SpecialEventDef
+  id: ev_ambush
+  displayName: Crypt Ambush
+  flavor: Something is knocking. From inside.
+  interaction: Entering locks doors
+  effectDescription: 'Champion encounter: one champion Rattle Guard plus budget 6
+    wave; reward gold chest.'
+  centrepieceKey: "Halloween/coffin_decorated \xD73, crypt"
+  weight: 15
+  kind: 4
+  centrepiecePrefab: {fileID: 2379196224101644893, guid: e18b6c8c3a84a4a3aa8a4301790e0faa, type: 3}

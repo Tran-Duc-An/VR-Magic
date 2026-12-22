@@ -1,0 +1,57 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1800000000000000000000000000000a, type: 3}
+  m_Name: floor_1
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Dungeon.FloorRecipe
+  floorIndex: 1
+  displayName: Bone Lobby
+  requiredCombat: 2
+  optionalCombat: {x: 0, y: 2}
+  championChance: 0
+  lootRoom: 3
+  exitRoom: 6
+  waveBudgets: 0600000008000000
+  enemyPool:
+  - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+  - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+  - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+  - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+  enemyHpScale: 1
+  floorMix:
+  - 0.8
+  - 0.15
+  - 0.05
+  bannerKey: Dungeon/banner_patternA_red
+  bannerPrefab: {fileID: 0}
+  fogColor: {r: 0.043137256, g: 0.050980393, b: 0.07058824, a: 1}
+  fogDensity: 0.03
+  exploreMusicKey: Music_F1_Explore
+  combatMusicKey: Music_F1_Combat
+  specialRooms: 1
+  wavesPerRoom: 2
+  combatTemplates:
+  - {fileID: 11400000, guid: 835909bc57566423aae641c10e906407, type: 2}
+  - {fileID: 11400000, guid: 5f58ee214b38442c48e9558879193ccd, type: 2}
+  - {fileID: 11400000, guid: 839771dff722d42e680c5cb582ef0e37, type: 2}
+  - {fileID: 11400000, guid: c3b3b89b79f594974aa50a3ce2f22daf, type: 2}
+  - {fileID: 11400000, guid: ee4713cfbf79840478284b53038a7080, type: 2}
+  - {fileID: 11400000, guid: e5e0fd25f530a4f31913f381e1a882b3, type: 2}
+  - {fileID: 11400000, guid: 1214ec9066ba5457c99ab677eb5963cb, type: 2}
+  - {fileID: 11400000, guid: 5704af5832f8c42988b7d35ac89fbbf6, type: 2}
+  smallTemplates:
+  - {fileID: 11400000, guid: f486adb537d6c48c38b2cd3c50f27d70, type: 2}
+  - {fileID: 11400000, guid: 2818c598a346e49d882e4fcaafaea9c7, type: 2}
+  - {fileID: 11400000, guid: 1b128987e87df4aca9811d90f35d84d8, type: 2}
+  - {fileID: 11400000, guid: e91d25a485e374df28aa7d2634c01815, type: 2}
+  specialTemplate: {fileID: 11400000, guid: dc86f7580401947b285dff094ad253b0, type: 2}
+  bossTemplate: {fileID: 11400000, guid: 0e36664c43cce410da4e19a777b74fc6, type: 2}
+  hubTemplate: {fileID: 11400000, guid: 5307d365202d0487eb591e1cdcbf552a, type: 2}

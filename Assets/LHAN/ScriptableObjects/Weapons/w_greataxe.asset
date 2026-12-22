@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000001, type: 3}
+  m_Name: w_greataxe
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
+  id: w_greataxe
+  displayName: Spinny Greataxe
+  flavor: Personal space enforcer.
+  kind: 0
+  rarity: 3
+  price: 70
+  heldPrefab: {fileID: 2507275971304971822, guid: b2711c4d6ca994fc68cc89528a220d1a, type: 3}
+  pickupPrefab: {fileID: 5715077991959217851, guid: e344da4834e10446187ffc2a42cbc34d, type: 3}
+  iconPath: Assets/LHAN/Art/Icons/Weapons/w_greataxe.png
+  modelKey: Adventurers/axe_2handed
+  grip: R
+  dualWield: 0
+  damage: 8
+  projectilesPerShot: 1
+  rate: 1.1
+  energyCost: 0
+  range: 2.6
+  shape: 1
+  arcDegrees: 360
+  thrustBox: {x: 0, y: 0}
+  knockback: 2
+  critBonus: 0
+  projectile:
+    prefab: {fileID: 0}
+    speed: 0
+    radius: 0
+    gravity: 0
+    homingTurnRate: 0
+    explodeRadius: 0
+    lifetime: 0
+    pierce: 0
+  hasStatus: 0
+  statusKind: 0
+  alwaysStagger: 0
+  pierce: 0
+  returns: 0
+  animClip: Melee_2H_Attack_Spin
+  hitTime: 0.4
+  fireSfx: 0
+  hitSfx: 1

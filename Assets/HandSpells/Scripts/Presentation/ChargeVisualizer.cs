@@ -10,6 +10,28 @@ namespace CyclingToWalking.HandSpells
     public class ChargeVisualizer : MonoBehaviour
     {
         [SerializeField] private GestureEngine engine;
+        [Tooltip("Optional: the right-hand transform of a character that mirrors the tracked hand (e.g. CrankKnightHandRig). " +
+                 "When set, right-hand charge FX comes from that hand instead of the tracked palm's world position.")]
+        [SerializeField] private Transform rightHandAnchor;
+        [Tooltip("Palm point in the anchor's space (+Z along the fingers, +Y out of the back of the hand).")]
+        [SerializeField] private Vector3 anchorPalmOffset = new Vector3(0f, 0f, 0.05f);
+
+        public Transform RightHandAnchor { get => rightHandAnchor; set => rightHandAnchor = value; }
+
+        private bool TryAnchor(HandSide side, out Vector3 position, out Vector3 palmNormal, out Quaternion rotation)
+        {
+            if (side == HandSide.Right && rightHandAnchor != null)
+            {
+                rotation = rightHandAnchor.rotation;
+                position = rightHandAnchor.position + rotation * anchorPalmOffset;
+                palmNormal = -(rotation * Vector3.up);
+                return true;
+            }
+            position = default;
+            palmNormal = Vector3.forward;
+            rotation = default;
+            return false;
+        }
 
         private class HandFx
         {
@@ -100,7 +122,12 @@ namespace CyclingToWalking.HandSpells
 
                 var shownHand = engine.Hub != null ? engine.Hub.GetDisplay((HandSide)i) : ch.Features.Sample;
                 Vector3 palmNormal = shownHand.Tracked ? shownHand.PalmNormal : ch.Features.Sample.PalmNormal;
-                if (shownHand.Tracked) f.Root.position = shownHand.PalmPosition + shownHand.PalmNormal * 0.03f;
+                if (TryAnchor((HandSide)i, out Vector3 anchorPos, out Vector3 anchorNormal, out Quaternion anchorRot))
+                {
+                    f.Root.SetPositionAndRotation(anchorPos, anchorRot);
+                    palmNormal = anchorNormal;
+                }
+                else if (shownHand.Tracked) f.Root.position = shownHand.PalmPosition + shownHand.PalmNormal * 0.03f;
                 else f.Root.position = ch.Features.PalmPosWorld + ch.Features.Sample.PalmNormal * 0.03f;
 
                 UpdateCircle(f, active, ch, f.Root.position + palmNormal * 0.12f, palmNormal, i);
@@ -183,7 +210,8 @@ namespace CyclingToWalking.HandSpells
         private void OnCharged(HandSide side, HandPoseDef pose)
         {
             var ch = engine.Get(side);
-            ProceduralAudio.Play(SfxKind.Ready, ch.Features.PalmPosWorld, 0.35f, side == HandSide.Left ? 0.9f : 1f);
+            Vector3 pos = TryAnchor(side, out Vector3 anchorPos, out _, out _) ? anchorPos : ch.Features.PalmPosWorld;
+            ProceduralAudio.Play(SfxKind.Ready, pos, 0.35f, side == HandSide.Left ? 0.9f : 1f);
         }
 
         private HandLoadout loadout;
@@ -208,7 +236,9 @@ namespace CyclingToWalking.HandSpells
         private void OnFizzled(HandSide side)
         {
             var ch = engine.Get(side);
-            VfxKit.Burst(ch.Features.PalmPosWorld, Quaternion.identity, new BurstSpec
+            Vector3 pos = ch.Features.PalmPosWorld;
+            if (TryAnchor(side, out Vector3 anchorPos, out _, out _)) pos = anchorPos;
+            VfxKit.Burst(pos, Quaternion.identity, new BurstSpec
             {
                 Count = 12, ColorA = new Color(0.6f, 0.6f, 0.6f, 0.6f), ColorB = new Color(0.3f, 0.3f, 0.3f, 0.3f),
                 Speed = new Vector2(0.2f, 0.6f), Size = new Vector2(0.03f, 0.06f), Life = new Vector2(0.3f, 0.6f),

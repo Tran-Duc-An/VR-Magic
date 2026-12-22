@@ -7,7 +7,7 @@ namespace CyclingToWalking.HandSpells
     /// Training dummy: shows hit feedback (flash, knockback spring, damage numbers),
     /// breaks apart at 0 HP and respawns.
     /// </summary>
-    public class TargetDummy : MonoBehaviour, IDamageable
+    public class TargetDummy : MonoBehaviour, IDamageable, IAimTarget
     {
         [SerializeField] private Transform visual;
         [SerializeField] private float maxHealth = 100f;
@@ -34,8 +34,8 @@ namespace CyclingToWalking.HandSpells
         public static readonly System.Collections.Generic.List<TargetDummy> All = new System.Collections.Generic.List<TargetDummy>();
         public bool Alive => !broken && isActiveAndEnabled;
 
-        private void OnEnable() => All.Add(this);
-        private void OnDisable() => All.Remove(this);
+        private void OnEnable() { All.Add(this); AimTargets.All.Add(this); }
+        private void OnDisable() { All.Remove(this); AimTargets.All.Remove(this); }
         /// <summary>Frozen, stunned or rooted: cannot be knocked around.</summary>
         private bool Held => statuses.Has(StatusKind.Freeze) || statuses.Has(StatusKind.Stun) || statuses.Has(StatusKind.Root);
 

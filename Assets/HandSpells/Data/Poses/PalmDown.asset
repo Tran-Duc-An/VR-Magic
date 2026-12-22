@@ -14,7 +14,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandPoseDef
   displayName: Palm Down
   armable: 0
-  abilities: []
+  abilities:
+  - {fileID: 11400000, guid: ed056e4dee27b0eddbb0302bce8bb36d, type: 2}
+  - {fileID: 11400000, guid: d3fb9feb20b286b859d9c4e2a442ec11, type: 2}
+  - {fileID: 11400000, guid: a8a59f79ac10cd7c1953dba7970f1715, type: 2}
   curlRanges:
   - {x: 0, y: 0.3}
   - {x: 0, y: 0.3}

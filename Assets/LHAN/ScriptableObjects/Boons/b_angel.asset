@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000006, type: 3}
+  m_Name: b_angel
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.BoonDef
+  id: b_angel
+  displayName: Angel Pedal
+  flavor: Death, but politely declined.
+  iconKey: Exclusive/Angel Heart/Angel Heart 1st 64px
+  effectDescription: Once per run, lethal damage sets HP to 2 and grants 2 s invulnerability.
+  rarity: 4
+  weight: 10
+  maxStacks: 1
+  effect: 17
+  value: 2
+  value2: 2
+  iconTint: {r: 1, g: 1, b: 1, a: 1}

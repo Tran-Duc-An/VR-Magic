@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000003, type: 3}
+  m_Name: c_red_potion
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.ConsumableDef
+  id: c_red_potion
+  displayName: Red Potion
+  flavor: Tastes like cherry and courage.
+  iconKey: Item/Potion/Red Potion 1st 64px
+  price: 15
+  heal: 2
+  energy: 0
+  armorFill: 0
+  tempArmor: 0
+  tempDuration: 0
+  fillArmorToMax: 0
+  pickupPrefab: {fileID: 5782727218844670527, guid: 58504cc20ac454aa387262ef15c4d145, type: 3}

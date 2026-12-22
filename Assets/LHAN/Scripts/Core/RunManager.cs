@@ -1,0 +1,519 @@
+using System;
+using System.Collections.Generic;
+using LHAN.Combat;
+using LHAN.Dungeon;
+using LHAN.Dungeon.Interactables;
+using LHAN.Audio;
+using LHAN.UI;
+using UnityEngine;
+
+namespace LHAN.Core
+{
+    public sealed class RunManager : MonoBehaviour
+    {
+        public static RunManager Instance { get; private set; }
+
+        public FloorRecipe[] floorRecipes;
+        [SerializeField] private AudioManager audioManager;
+        [SerializeField] private DungeonBuilder dungeonBuilder;
+        [SerializeField] private WaveDirector waveDirector;
+
+        public RunState State { get; private set; } = RunState.Boot;
+        public RunContext Context { get; } = new RunContext();
+        public FloorPlan CurrentPlan => Context.CurrentFloor as FloorPlan;
+        public BoonDef[] BoonChoices { get; private set; } = new BoonDef[0];
+        public bool BoonIsStarter { get; private set; }
+        public HashSet<string> UsedEventIds { get; } = new HashSet<string>();
+        public FloorRecipe CurrentRecipe => currentRecipe != null && floorRecipes != null && Context.FloorIndex >= 1 && Context.FloorIndex <= floorRecipes.Length
+            ? floorRecipes[Context.FloorIndex - 1]
+            : currentRecipe;
+        public BossDef PendingBoss { get; private set; }
+
+        private RoomRuntime currentRoom;
+        private RoomRuntime musicOverrideRoom;
+        private FloorRecipe currentRecipe;
+        private float bossIntroUntil;
+        private RoomRuntime pendingBossRoom;
+        private GameObject activeBoss;
+
+        public void ConfigureFloorRecipes(FloorRecipe[] recipes)
+        {
+            floorRecipes = recipes;
+        }
+
+        private void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+        }
+
+        private void Start()
+        {
+            if (audioManager == null) audioManager = FindFirstObjectByType<AudioManager>();
+            if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            EnterHub();
+        }
+
+        private void Update()
+        {
+            if (State == RunState.BossIntro)
+            {
+                if (Time.time >= bossIntroUntil) BeginBossFight();
+                return;
+            }
+            if (State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossFight) return;
+            if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            if (dungeonBuilder == null) return;
+            var player = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            if (player == null) return;
+
+            Vector3 position = player.transform.position;
+            RoomRuntime room = dungeonBuilder.RoomAt(position);
+            if (musicOverrideRoom != null && room != musicOverrideRoom) NotifyRoomLeft(musicOverrideRoom);
+            if (room == null || room.Node == null) { currentRoom = null; return; }
+            if (room != currentRoom)
+            {
+                currentRoom = room;
+                NotifyRoomEntered(room);
+            }
+
+            if (room.Node.Type == RoomType.Combat || room.Node.Type == RoomType.Champion)
+            {
+                if (!room.Cleared && State == RunState.FloorPlay && InsideMargin(room, position, 2.5f))
+                    EnterCombat(room);
+            }
+            else if (room.Node.Type == RoomType.Boss)
+            {
+                if (!room.Cleared && State == RunState.FloorPlay && InsideMargin(room, position, 3f))
+                    EnterBossIntro(room);
+            }
+            else if (room.Node.Type == RoomType.Special && !room.Cleared && State == RunState.FloorPlay)
+            {
+                // §2.18: the Crypt Ambush triggers on entering the room, not on a pinch.
+                if (room.Node.EventId == "ev_ambush") NotifyAmbush(room);
+            }
+        }
+
+        private static bool InsideMargin(RoomRuntime room, Vector3 position, float margin)
+        {
+            Vector3 min = room.Interior.min + new Vector3(margin, 0f, margin);
+            Vector3 max = room.Interior.max - new Vector3(margin, 0f, margin);
+            return position.x >= min.x && position.x <= max.x && position.z >= min.z && position.z <= max.z;
+        }
+
+        public void StartRun(int? seed = null)
+        {
+            int runSeed = seed ?? RandomSeed();
+            Context.NewRun(runSeed);
+            Context.Stats.startTime = Time.unscaledTime;
+            UsedEventIds.Clear();
+            currentRoom = null;
+            DestroyBoss();
+            // §1.3: every run opens with the Starter Boon before floor 1.
+            GenerateBoonChoices(starter: true);
+            Time.timeScale = 0f;
+            SetState(RunState.BoonChoice);
+            audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, Context.FloorIndex);
+        }
+
+        public void RequestPause()
+        {
+            if (State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossIntro && State != RunState.BossFight) return;
+            Time.timeScale = 0f;
+            SetState(RunState.Paused);
+            audioManager?.HandleMusicEvent(MusicEvent.Pause);
+        }
+
+        public void Resume()
+        {
+            if (State != RunState.Paused) return;
+            Time.timeScale = 1f;
+            SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.Resume);
+        }
+
+        public void RestartRun()
+        {
+            DestroyBoss();
+            dungeonBuilder?.Clear();
+            Time.timeScale = 1f;
+            StartRun(RandomSeed());
+        }
+
+        public void BackToHub()
+        {
+            DestroyBoss();
+            EnterHub();
+        }
+
+        public void EnterHub()
+        {
+            dungeonBuilder?.Clear();
+            DestroyBoss();
+            UsedEventIds.Clear();
+            currentRoom = null;
+            BoonChoices = new BoonDef[0];
+            EnsureFloorRecipes();
+            currentRecipe = floorRecipes[0];
+            var plan = BuildHubPlan();
+            Context.CurrentFloor = plan;
+            Context.FloorIndex = 0;
+            if (dungeonBuilder != null)
+            {
+                dungeonBuilder.Build(plan, currentRecipe);
+                DungeonPopulator.Populate(dungeonBuilder.Rooms, currentRecipe, Context.Seed, 0, UsedEventIds);
+            }
+            PlacePlayerAtSpawn();
+            Time.timeScale = 1f;
+            SetState(RunState.Hub);
+            audioManager?.HandleMusicEvent(MusicEvent.EnterHub);
+        }
+
+        private static FloorPlan BuildHubPlan()
+        {
+            var node = new RoomNode
+            {
+                Id = 0, Type = RoomType.Spawn, Cell = new Vector2Int(4, 4),
+                TemplateId = "HUB1", Depth = 0, OnMainPath = true
+            };
+            var plan = new FloorPlan { Seed = 0, FloorIndex = 0, Spawn = node, Exit = node };
+            plan.Rooms.Add(node);
+            return plan;
+        }
+
+        public void NotifyRoomEntered(RoomRuntime room)
+        {
+            if (room == null) return;
+            if (musicOverrideRoom != null && musicOverrideRoom != room)
+                NotifyRoomLeft(musicOverrideRoom);
+            if (room.Cleared) return;
+            if (room.Node.Type == RoomType.Combat || room.Node.Type == RoomType.Champion)
+            {
+                SetState(RunState.RoomCombat);
+                audioManager?.HandleMusicEvent(MusicEvent.CombatStarted, Context.FloorIndex);
+                room.Lock();
+            }
+            else if (room.Node.Type == RoomType.Shop)
+            {
+                audioManager?.HandleMusicEvent(MusicEvent.ShopEntered, Context.FloorIndex);
+                musicOverrideRoom = room;
+            }
+            else if (room.Node.Type == RoomType.Special)
+            {
+                audioManager?.HandleMusicEvent(MusicEvent.SpecialRoomEntered, Context.FloorIndex);
+                musicOverrideRoom = room;
+                ShowEventFlavor(room);
+            }
+            else if (room.Node.Type == RoomType.Boss)
+            {
+                SetState(RunState.BossIntro);
+                audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
+            }
+        }
+
+        private static void ShowEventFlavor(RoomRuntime room)
+        {
+            if (room == null || room.Node == null || string.IsNullOrEmpty(room.Node.EventId)) return;
+            var all = Resources.FindObjectsOfTypeAll<SpecialEventDef>();
+            foreach (var def in all)
+                if (def != null && def.id == room.Node.EventId && !string.IsNullOrEmpty(def.flavor))
+                {
+                    // §2.18: the event flavour line is shown on enter.
+                    Toasts.Show(def.flavor);
+                    return;
+                }
+        }
+
+        private void EnterCombat(RoomRuntime room)
+        {
+            EnsureWaveDirector();
+            if (waveDirector != null && currentRecipe != null)
+                waveDirector.Begin(room, currentRecipe, room.Node.Type == RoomType.Champion);
+        }
+
+        public void NotifyAmbush(RoomRuntime room)
+        {
+            if (room == null || room.Cleared) return;
+            EnsureWaveDirector();
+            SetState(RunState.RoomCombat);
+            audioManager?.HandleMusicEvent(MusicEvent.CombatStarted, Context.FloorIndex);
+            room.Lock();
+            if (waveDirector != null && currentRecipe != null)
+                waveDirector.BeginAmbush(room, currentRecipe);
+        }
+
+        private void EnterBossIntro(RoomRuntime room)
+        {
+            room.Lock();
+            pendingBossRoom = room;
+            PendingBoss = PickBoss();
+            bossIntroUntil = Time.time + 2.5f;
+        }
+
+        private BossDef PickBoss()
+        {
+            var all = Resources.FindObjectsOfTypeAll<BossDef>();
+            var bosses = new List<BossDef>();
+            foreach (var def in all)
+                if (def != null) bosses.Add(def);
+            if (bosses.Count == 0) return null;
+            bosses.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            // §2.15: one boss per run, chosen with Rng.Stream.Layout (50 / 50).
+            var random = Rng.For(Context.Seed, 3, RngStream.Layout, 55);
+            return bosses[random.Next(bosses.Count)];
+        }
+
+        private void BeginBossFight()
+        {
+            SetState(RunState.BossFight);
+            SpawnBoss();
+        }
+
+        private void SpawnBoss()
+        {
+            if (pendingBossRoom == null || activeBoss != null) return;
+            var chosen = PendingBoss ?? PickBoss();
+            if (chosen == null) return;
+            Context.ChosenBoss = chosen;
+
+            Vector3 position = pendingBossRoom.CentreAnchor != Vector3.zero
+                ? pendingBossRoom.CentreAnchor
+                : new Vector3(pendingBossRoom.Interior.center.x, 0f, pendingBossRoom.Interior.center.z);
+            position.y = 0f;
+            bool fallback = chosen.prefab == null;
+            activeBoss = fallback
+                ? GameObject.CreatePrimitive(PrimitiveType.Capsule)
+                : Instantiate(chosen.prefab, position, Quaternion.identity);
+            activeBoss.name = "Boss_" + chosen.id;
+            activeBoss.transform.position = position;
+            if (fallback) activeBoss.transform.localScale = Vector3.one * Mathf.Max(1f, chosen.modelScale);
+
+            BossBrain brain = activeBoss.GetComponent<BossBrain>();
+            if (brain == null)
+                brain = chosen.id.Contains("hexley")
+                    ? activeBoss.AddComponent<HexleyBrain>()
+                    : activeBoss.AddComponent<RattlebonesBrain>();
+            brain.Def = chosen;
+            audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex, chosen.musicKey);
+        }
+
+        private void DestroyBoss()
+        {
+            if (activeBoss != null)
+            {
+                if (Application.isPlaying) Destroy(activeBoss);
+                else DestroyImmediate(activeBoss);
+            }
+            activeBoss = null;
+            pendingBossRoom = null;
+            PendingBoss = null;
+        }
+
+        private void EnsureWaveDirector()
+        {
+            if (waveDirector != null) return;
+            waveDirector = FindFirstObjectByType<WaveDirector>();
+            if (waveDirector == null) waveDirector = gameObject.AddComponent<WaveDirector>();
+        }
+
+        public void NotifyRoomLeft(RoomRuntime room)
+        {
+            if (room == null || (room.Node.Type != RoomType.Shop && room.Node.Type != RoomType.Special)) return;
+            if (musicOverrideRoom == room) musicOverrideRoom = null;
+            audioManager?.HandleMusicEvent(MusicEvent.RoomLeft, Context.FloorIndex);
+        }
+
+        public void NotifyRoomCleared(RoomRuntime room)
+        {
+            room?.Unlock();
+            if (State == RunState.RoomCombat) SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.RoomCleared, Context.FloorIndex);
+        }
+
+        public void NotifyPortalUsed()
+        {
+            if (Context.FloorIndex >= 1 && Context.FloorIndex < 3)
+            {
+                Context.FloorIndex++;
+                GenerateBoonChoices(starter: false);
+                Time.timeScale = 0f;
+                SetState(RunState.BoonChoice);
+                audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, Context.FloorIndex);
+            }
+        }
+
+        public void NotifyBoonPicked(BoonDef boon)
+        {
+            if (boon != null)
+            {
+                var next = new BoonDef[Context.Boons.Length + 1];
+                Context.Boons.CopyTo(next, 0);
+                next[next.Length - 1] = boon;
+                Context.Boons = next;
+                var inventory = FindFirstObjectByType<Inventory>();
+                inventory?.ApplyBoon(boon);
+            }
+            Time.timeScale = 1f;
+            audioManager?.HandleMusicEvent(MusicEvent.BoonClosed, Context.FloorIndex);
+            SetState(RunState.FloorLoading);
+            BuildCurrentFloor();
+        }
+
+        private void GenerateBoonChoices(bool starter)
+        {
+            var all = Resources.FindObjectsOfTypeAll<BoonDef>();
+            var pool = new List<BoonDef>();
+            foreach (var boon in all)
+                if (boon != null) pool.Add(boon);
+            pool.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            int salt = starter ? 101 : 200 + Context.FloorIndex * 13;
+            var random = Rng.For(Context.Seed, Context.FloorIndex, RngStream.Ui, salt);
+            BoonChoices = BoonPool.DrawChoices(pool.ToArray(), Context.Boons, BoonPool.ChoiceCount, random, starter);
+            BoonIsStarter = starter;
+        }
+
+        public void NotifyBossDefeated()
+        {
+            SetState(RunState.Victory);
+            Context.Stats.victory = true;
+            Context.Stats.endTime = Time.unscaledTime;
+            audioManager?.HandleMusicEvent(MusicEvent.Victory, Context.FloorIndex);
+        }
+
+        public void NotifyPlayerDied()
+        {
+            SetState(RunState.Death);
+            Context.Stats.endTime = Time.unscaledTime;
+            audioManager?.HandleMusicEvent(MusicEvent.Death, Context.FloorIndex);
+        }
+
+        private void BuildCurrentFloor()
+        {
+            EnsureFloorRecipes();
+            var recipe = floorRecipes.Length >= Context.FloorIndex
+                ? floorRecipes[Context.FloorIndex - 1]
+                : null;
+            if (recipe == null)
+            {
+                Debug.LogError("[LHAN] Missing FloorRecipe for floor " + Context.FloorIndex);
+                SetState(RunState.Hub);
+                return;
+            }
+
+            currentRecipe = recipe;
+            currentRoom = null;
+            DestroyBoss();
+            musicOverrideRoom = null;
+            ApplyAtmosphere(recipe);
+            var plan = DungeonGraphGenerator.Generate(Context.Seed, Context.FloorIndex, recipe);
+            Context.CurrentFloor = plan;
+            Context.Stats.floorReached = Mathf.Max(Context.Stats.floorReached, Context.FloorIndex);
+            dungeonBuilder?.Build(plan, recipe);
+            if (dungeonBuilder != null)
+            {
+                DungeonPopulator.Populate(dungeonBuilder.Rooms, recipe, Context.Seed, Context.FloorIndex, UsedEventIds);
+                EnsureWaveDirector();
+                foreach (var room in dungeonBuilder.Rooms)
+                {
+                    if (room == null || room.Node == null) continue;
+                    if (room.Node.Type == RoomType.Combat || room.Node.Type == RoomType.Champion)
+                    {
+                        if (waveDirector != null && waveDirector.transform.parent == null) waveDirector.transform.SetParent(transform, false);
+                    }
+                }
+            }
+            PlacePlayerAtSpawn();
+            SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.FloorExplore, Context.FloorIndex);
+        }
+
+        private static void ApplyAtmosphere(FloorRecipe recipe)
+        {
+            RenderSettings.fog = true;
+            RenderSettings.fogMode = FogMode.ExponentialSquared;
+            RenderSettings.fogColor = recipe.fogColor;
+            RenderSettings.fogDensity = recipe.fogDensity;
+        }
+
+        private void PlacePlayerAtSpawn()
+        {
+            if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            var player = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            if (dungeonBuilder == null || player == null) return;
+            RoomRuntime spawn = null;
+            foreach (var room in dungeonBuilder.Rooms)
+                if (room != null && room.Node != null && room.Node.Type == RoomType.Spawn) { spawn = room; break; }
+            if (spawn == null) return;
+            Vector3 position = spawn.PlayerSpawn != Vector3.zero ? spawn.PlayerSpawn : new Vector3(spawn.Interior.center.x, 0f, spawn.Interior.center.z);
+            float yaw = 0f;
+            if (spawn.Node.Door[(int)Dir.North]) yaw = 0f;
+            else if (spawn.Node.Door[(int)Dir.East]) yaw = 90f;
+            else if (spawn.Node.Door[(int)Dir.South]) yaw = 180f;
+            else if (spawn.Node.Door[(int)Dir.West]) yaw = 270f;
+            player.Teleport(position, yaw);
+        }
+
+        private void EnsureFloorRecipes()
+        {
+            bool complete = floorRecipes != null && floorRecipes.Length >= 3;
+            if (complete)
+            {
+                for (int i = 0; i < 3; i++)
+                    if (floorRecipes[i] == null) { complete = false; break; }
+            }
+            if (complete) return;
+
+            floorRecipes = new FloorRecipe[3];
+            floorRecipes[0] = ScriptableObject.CreateInstance<FloorRecipe>();
+            floorRecipes[0].floorIndex = 1;
+            floorRecipes[0].displayName = "Bone Lobby";
+            floorRecipes[0].requiredCombat = 2;
+            floorRecipes[0].optionalCombat = new Vector2Int(0, 2);
+            floorRecipes[0].championChance = 0f;
+            floorRecipes[0].lootRoom = RoomType.Chest;
+            floorRecipes[0].exitRoom = RoomType.Portal;
+            floorRecipes[0].waveBudgets = new[] { 6, 8 };
+            floorRecipes[0].enemyHpScale = 1f;
+            floorRecipes[0].fogColor = new Color(0.043f, 0.051f, 0.071f);
+            floorRecipes[0].fogDensity = 0.030f;
+
+            floorRecipes[1] = ScriptableObject.CreateInstance<FloorRecipe>();
+            floorRecipes[1].floorIndex = 2;
+            floorRecipes[1].displayName = "The Rattling Halls";
+            floorRecipes[1].requiredCombat = 2;
+            floorRecipes[1].optionalCombat = new Vector2Int(1, 2);
+            floorRecipes[1].championChance = 0.35f;
+            floorRecipes[1].lootRoom = RoomType.Shop;
+            floorRecipes[1].exitRoom = RoomType.Portal;
+            floorRecipes[1].waveBudgets = new[] { 7, 9, 10 };
+            floorRecipes[1].enemyHpScale = 1.25f;
+            floorRecipes[1].fogColor = new Color(0.051f, 0.043f, 0.071f);
+            floorRecipes[1].fogDensity = 0.035f;
+
+            floorRecipes[2] = ScriptableObject.CreateInstance<FloorRecipe>();
+            floorRecipes[2].floorIndex = 3;
+            floorRecipes[2].displayName = "Relic Penthouse";
+            floorRecipes[2].requiredCombat = 3;
+            floorRecipes[2].optionalCombat = new Vector2Int(0, 1);
+            floorRecipes[2].championChance = 0.50f;
+            floorRecipes[2].lootRoom = RoomType.Shop;
+            floorRecipes[2].exitRoom = RoomType.Boss;
+            floorRecipes[2].waveBudgets = new[] { 9, 11, 12 };
+            floorRecipes[2].enemyHpScale = 1.5f;
+            floorRecipes[2].fogColor = new Color(0.071f, 0.043f, 0.043f);
+            floorRecipes[2].fogDensity = 0.040f;
+        }
+
+        private void SetState(RunState next)
+        {
+            var previous = State;
+            if (previous == next) return;
+            State = next;
+            Time.fixedDeltaTime = 0.02f;
+            GameEvents.RaiseRunStateChanged(previous, next);
+        }
+
+        private static int RandomSeed()
+            => unchecked(Environment.TickCount ^ (int)System.DateTime.UtcNow.Ticks);
+    }
+}

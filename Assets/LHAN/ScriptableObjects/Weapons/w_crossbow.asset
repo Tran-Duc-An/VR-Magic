@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000001, type: 3}
+  m_Name: w_crossbow
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
+  id: w_crossbow
+  displayName: Pocket Crossbow
+  flavor: Point. Click. Ouch.
+  kind: 1
+  rarity: 1
+  price: 25
+  heldPrefab: {fileID: 891210012419466169, guid: 674176884b2b744dfafb44cda851ee67, type: 3}
+  pickupPrefab: {fileID: 5312970909697635591, guid: 99ebd1833550d49e9a2daa56b6a33f59, type: 3}
+  iconPath: Assets/LHAN/Art/Icons/Weapons/w_crossbow.png
+  modelKey: Adventurers/crossbow_1handed
+  grip: R
+  dualWield: 0
+  damage: 5
+  projectilesPerShot: 1
+  rate: 2
+  energyCost: 1
+  range: 18
+  shape: 3
+  arcDegrees: 0
+  thrustBox: {x: 0, y: 0}
+  knockback: 0.5
+  critBonus: 0
+  projectile:
+    prefab: {fileID: 0}
+    speed: 30
+    radius: 0.12
+    gravity: 0
+    homingTurnRate: 0
+    explodeRadius: 0
+    lifetime: 0.6
+    pierce: 0
+  hasStatus: 0
+  statusKind: 0
+  alwaysStagger: 0
+  pierce: 0
+  returns: 0
+  animClip: Ranged_1H_Shoot
+  hitTime: 0.4
+  fireSfx: 4
+  hitSfx: 1

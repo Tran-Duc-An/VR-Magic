@@ -1,0 +1,26 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000006, type: 3}
+  m_Name: b_big_tank
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.BoonDef
+  id: b_big_tank
+  displayName: Big Juice Tank
+  flavor: More sparkles per sip.
+  iconKey: Currency/Crystal/Crystal Blue 64px
+  effectDescription: Max Energy +40 and refill energy.
+  rarity: 1
+  weight: 10
+  maxStacks: 2
+  effect: 2
+  value: 40
+  value2: 0
+  iconTint: {r: 1, g: 1, b: 1, a: 1}

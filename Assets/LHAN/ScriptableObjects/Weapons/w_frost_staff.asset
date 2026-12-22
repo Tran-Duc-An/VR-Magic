@@ -1,0 +1,54 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000001, type: 3}
+  m_Name: w_frost_staff
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
+  id: w_frost_staff
+  displayName: Brr Staff
+  flavor: Keeps your enemies fresh.
+  kind: 1
+  rarity: 2
+  price: 45
+  heldPrefab: {fileID: 3126663876252341664, guid: 5a323ebd305c043aa893b02a69ef0a5b, type: 3}
+  pickupPrefab: {fileID: 1318605798318247610, guid: d98a4a5c7b9fe4ecfb4aaffc3cf37d47, type: 3}
+  iconPath: Assets/LHAN/Art/Icons/Weapons/w_frost_staff.png
+  modelKey: FantasyWeapons/staff_B
+  grip: R
+  dualWield: 0
+  damage: 4
+  projectilesPerShot: 1
+  rate: 3
+  energyCost: 2
+  range: 15
+  shape: 3
+  arcDegrees: 0
+  thrustBox: {x: 0, y: 0}
+  knockback: 0.3
+  critBonus: 0
+  projectile:
+    prefab: {fileID: 0}
+    speed: 22
+    radius: 0.2
+    gravity: 0
+    homingTurnRate: 0
+    explodeRadius: 0
+    lifetime: 0.681818
+    pierce: 0
+  hasStatus: 1
+  statusKind: 1
+  alwaysStagger: 0
+  pierce: 0
+  returns: 0
+  animClip: Ranged_Magic_Shoot
+  hitTime: 0.4
+  fireSfx: 7
+  hitSfx: 1

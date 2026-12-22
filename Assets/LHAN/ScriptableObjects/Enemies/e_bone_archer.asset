@@ -1,0 +1,49 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000004, type: 3}
+  m_Name: e_bone_archer
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
+  id: e_bone_archer
+  displayName: Bone Archer
+  modelKey: Skeleton_Rogue
+  rightHandProp: Skeleton_Crossbow
+  leftHandProp: 
+  attackDescription: "Bolt at 14 m/s; keeps 8\u201312 m distance; 0.6 s red-laser
+    telegraph."
+  prefab: {fileID: 3736128203477829847, guid: 65a393b41f63c49ec8f9a4b77575e3d2, type: 3}
+  hp: 10
+  speed: 2.2
+  aggroRange: 30
+  scale: 1
+  championHpMultiplier: 2.5
+  championDamageBonus: 1
+  championTelegraphMultiplier: 0.85
+  championScale: 1.15
+  championTint: {r: 1, g: 0.84, b: 0.04, a: 0.6}
+  budget: 2
+  attack: 3
+  damage: 1
+  telegraph: 0.6
+  recovery: 1.4
+  staggerThreshold: 5
+  attackRange: 12
+  preferredMin: 8
+  preferredMax: 12
+  projectileSpeed: 14
+  projectileCount: 0
+  spreadDegrees: 0
+  hitbox: {x: 0.15, y: 0, z: 0}
+  dropGold: 60
+  dropOrb: 30
+  dropNone: 10
+  maxPerWave: 0
+  dropGoldMultiplier: 1

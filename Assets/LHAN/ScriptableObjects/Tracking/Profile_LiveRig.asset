@@ -1,0 +1,30 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9b909050f835a44f3809f5eef15425b1, type: 3}
+  m_Name: Profile_LiveRig
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Tracking.TrackingProfile
+  sources:
+  - kind: 0
+    channels: 14
+    priority: 20
+  - kind: 4
+    channels: 1
+    priority: 20
+  - kind: 3
+    channels: 15
+    priority: 0
+  ProfileName: Profile_LiveRig
+  videoPath: 
+  crankUrl: http://localhost:8765/latest
+  dataPort: 5070
+  controlPort: 5071
+  previewPort: 5072
