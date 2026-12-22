@@ -13,6 +13,8 @@ namespace LHAN.Core
         BossFight,
         Paused,
         Victory,
-        Death
+        Death,
+        Title,
+        AbilitySelect
     }
 }

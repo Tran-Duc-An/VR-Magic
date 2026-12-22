@@ -21,6 +21,7 @@ namespace LHAN.UI
             sprintArc = transform.Find("SprintArc")?.GetComponent<Image>();
             if (sprintArc != null)
             {
+                if (sprintArc.sprite == null) sprintArc.sprite = UiTheme.Ring();
                 sprintArc.type = Image.Type.Filled;
                 sprintArc.fillMethod = Image.FillMethod.Radial180;
                 sprintArc.fillOrigin = (int)Image.Origin180.Bottom;

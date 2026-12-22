@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1800000000000000000000000000000d, type: 3}
+  m_Name: big_stomp
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.HeroSkillDef
+  id: big_stomp
+  displayName: Big Stomp
+  trigger: Horns held
+  effectDescription: 12 damage around you. Staggers.
+  iconKey: Item/Shoe/Red Shoe 1st 64px
+  vfxKey: Golden ring
+  flavor: Downstairs has complained.
+  triggerHoldSeconds: 0.4
+  duration: 0
+  weaponRateMultiplier: 1
+  moveSpeedMultiplier: 1
+  cooldown: 12
+  refillDodgeCharges: 0
+  cooldownStartsAfterEffect: 1
+  damage: 12
+  count: 0
+  radius: 5
+  range: 0
+  knockback: 4
+  interval: 0
+  sfx: 21

@@ -105,6 +105,8 @@ namespace LHAN.Combat.Loot
                 var collider = go.GetComponent<Collider>();
                 if (collider != null) collider.isTrigger = true;
             }
+            // The coin and orb models have no collider, and LootPickup requires one.
+            if (go.GetComponent<Collider>() == null) go.AddComponent<SphereCollider>().isTrigger = true;
             var pickup = go.GetComponent<LootPickup>();
             if (pickup == null) pickup = go.AddComponent<LootPickup>();
             pickup.Set(roll);

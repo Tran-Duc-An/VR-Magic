@@ -92,7 +92,12 @@ namespace LHAN.Dungeon.Interactables
         public bool Buy(Inventory inventory)
         {
             int adjustedPrice = inventory != null ? inventory.AdjustShopPrice(price) : price;
-            if (sold || inventory == null || price < 0 || !inventory.SpendGold(adjustedPrice)) return false;
+            if (sold || inventory == null || price < 0) return false;
+            if (!inventory.SpendGold(adjustedPrice))
+            {
+                LHAN.UI.Toasts.Show(LHAN.UI.Strings.ShopBroke);
+                return false;
+            }
             if (weapon != null) inventory.Equip(weapon);
             else if (spell != null) inventory.SetSpell(spell);
             else if (potion != null) inventory.AddPotion(potion);

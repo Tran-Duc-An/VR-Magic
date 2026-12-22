@@ -20,6 +20,23 @@ namespace LHAN.Combat
         private readonly Dictionary<string, int> castsByFloor = new Dictionary<string, int>();
         private int currentFloor;
 
+        public float CooldownReady => Mathf.Clamp01(1f - (cooldownUntil - Time.time) / 1.5f);
+
+        public void Bind(Animator value, Transform cast)
+        {
+            animator = value;
+            castPoint = cast;
+        }
+
+        public void ResetForNewRun()
+        {
+            StopAllCoroutines();
+            CancelCharge();
+            cooldownUntil = 0f;
+            castsByFloor.Clear();
+            currentFloor = 0;
+        }
+
         public float ChargeNormalized => !charging ? 0f
             : Mathf.Clamp01((Time.time - chargeStarted - minimumCharge) / Mathf.Max(0.01f, maximumCharge - minimumCharge));
         public bool IsCharging => charging;
@@ -76,11 +93,11 @@ namespace LHAN.Combat
             var spell = inventory != null ? inventory.Spell : null;
             if (spell == null) return;
             if (spell.maxCastsPerFloor > 0 && GetCastCount(spell.id) >= spell.maxCastsPerFloor) return;
-            int cost = inventory.EffectiveEnergyCost(spell.energyCost);
+            int cost = spell.energyCost; // Spark Plug covers ranged weapons only (§2.16).
             if (!inventory.ConsumeEnergy(cost)) return;
             float p = Mathf.Lerp(1f, 1.5f, Mathf.Clamp01((held - minimumCharge) /
                 Mathf.Max(0.01f, maximumCharge - minimumCharge)));
-            cooldownUntil = Time.time + 1.5f;
+            cooldownUntil = Time.time + (inventory.FreeEnergy ? 0.5f : 1.5f);
             IncrementCastCount(spell.id);
             PlayCastAnimation(spell);
             AudioManager.Instance?.Play(ResolveCastSfx(spell), transform.position);

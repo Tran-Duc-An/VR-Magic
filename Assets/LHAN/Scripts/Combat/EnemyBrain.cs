@@ -34,6 +34,17 @@ namespace LHAN.Combat
         public event System.Action Died;
         public bool IsChampion => champion;
 
+        /// <summary>Smoke Break: enemies lose the player as a target. Bosses have their own brain and ignore it.</summary>
+        public static bool PlayerHidden;
+
+        public void ForceStagger()
+        {
+            if (!IsAlive) return;
+            attacks.CancelAttack();
+            ChangeState(State.Hurt);
+            stateUntil = Time.time + 0.5f;
+        }
+
         private void Awake()
         {
             if (health == null) health = GetComponent<Health>();
@@ -93,6 +104,7 @@ namespace LHAN.Combat
             }
             if (state == State.Telegraph)
             {
+                if (PlayerHidden) { attacks.CancelAttack(); ChangeState(State.Chase); return; }
                 if (Time.time >= stateUntil)
                 {
                     ChangeState(State.Attack);
@@ -108,6 +120,11 @@ namespace LHAN.Combat
                     attackReadyAt = Time.time + Mathf.Max(0f, Def.recovery);
                     ChangeState(State.Recover);
                 }
+                return;
+            }
+            if (PlayerHidden)
+            {
+                if (state == State.Chase && animator != null) animator.SetBool("Moving", false);
                 return;
             }
             if (state != State.Chase || playerTransform == null || playerDamageable == null

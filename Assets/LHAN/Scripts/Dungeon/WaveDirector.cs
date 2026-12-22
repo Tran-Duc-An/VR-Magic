@@ -95,8 +95,12 @@ namespace LHAN.Dungeon
             for (int index = 0; index < budgets.Length; index++)
             {
                 yield return SpawnWave(room, recipe, budgets[index], champion, index);
-                while (CountAlive(room) > 0) yield return new WaitForSeconds(0.1f);
-                if (index + 1 < budgets.Length) yield return new WaitForSeconds(0.75f);
+                bool last = index + 1 >= budgets.Length;
+                // §2.14: the next wave starts when one enemy is left or 20 s after spawning; the last must be cleared.
+                float deadline = Time.time + 20f;
+                while (CountAlive(room) > (last ? 0 : 1) && (last || Time.time < deadline))
+                    yield return new WaitForSeconds(0.1f);
+                if (!last) yield return new WaitForSeconds(0.75f);
             }
             room.Unlock();
             GrantClearReward(room);
@@ -112,11 +116,13 @@ namespace LHAN.Dungeon
             var random = Rng.For(runSeed, floorIndex, RngStream.Waves, room.Node != null ? room.Node.Id * 31 + waveIndex : waveIndex);
             int remaining = Mathf.Max(0, budget);
             int guard = 0;
+            var picked = new Dictionary<EnemyDef, int>();
             while (remaining > 0 && guard++ < budget * 4 + 8)
             {
                 while (CountGlobalAlive() >= maxAlive) yield return new WaitForSeconds(0.1f);
-                var def = ChooseEnemy(recipe.enemyPool, remaining, random);
+                var def = ChooseEnemy(recipe.enemyPool, remaining, random, picked);
                 if (def == null) break;
+                picked[def] = picked.TryGetValue(def, out int soFar) ? soFar + 1 : 1;
                 int cost = Mathf.Max(1, def.budget);
                 remaining = Mathf.Max(0, remaining - cost);
                 SpawnEnemy(def, recipe.enemyHpScale, champion && waveIndex == 0, room, random);
@@ -124,12 +130,14 @@ namespace LHAN.Dungeon
             }
         }
 
-        private EnemyDef ChooseEnemy(EnemyDef[] pool, int remaining, System.Random random)
+        private EnemyDef ChooseEnemy(EnemyDef[] pool, int remaining, System.Random random, Dictionary<EnemyDef, int> picked)
         {
             if (pool == null || pool.Length == 0) return null;
             var eligible = new List<EnemyDef>();
             foreach (var def in pool)
-                if (def != null && def.budget <= remaining) eligible.Add(def);
+                if (def != null && def.budget <= remaining &&
+                    (def.maxPerWave <= 0 || !picked.TryGetValue(def, out int count) || count < def.maxPerWave))
+                    eligible.Add(def);
             return eligible.Count == 0 ? null : eligible[random.Next(eligible.Count)];
         }
 

@@ -1,4 +1,5 @@
 using TMPro;
+using LHAN.Combat;
 using LHAN.Core;
 using LHAN.Player;
 using LHAN.Tracking;
@@ -23,6 +24,13 @@ namespace LHAN.UI
         private BoonChoiceScreen boon;
         private PauseMenu pause;
         private RunEndScreen runEnd;
+        private TitleScreen title;
+        private AbilitySelectScreen ability;
+        private HeroSkill heroSkill;
+        private SpellCaster spellCaster;
+        private Inventory inventory;
+        private bool skillSubscribed;
+        private bool lostToastArmed;
         private TMP_Text floorLabel;
         private TMP_Text goldLabel;
         private PlayerController player;
@@ -68,8 +76,42 @@ namespace LHAN.UI
             bossTitleName = bossTitleCard != null ? bossTitleCard.transform.Find("Name")?.GetComponent<TMP_Text>() : null;
             bossTitleQuip = bossTitleCard != null ? bossTitleCard.transform.Find("Quip")?.GetComponent<TMP_Text>() : null;
             helpOverlay = toasts != null ? toasts.Find("HelpOverlay")?.gameObject : null;
+            if (screens != null)
+            {
+                title = BuildScreen<TitleScreen>("TitleScreen");
+                ability = BuildScreen<AbilitySelectScreen>("AbilitySelectScreen");
+            }
             player = FindFirstObjectByType<PlayerController>();
             tracking = TrackingInputHub.Instance;
+        }
+
+        private T BuildScreen<T>(string name) where T : Component
+        {
+            var rect = UiFactory.Rect(screens, name, Vector2.zero, Vector2.zero, true);
+            rect.anchorMin = Vector2.zero;
+            rect.anchorMax = Vector2.one;
+            rect.offsetMin = rect.offsetMax = Vector2.zero;
+            rect.gameObject.SetActive(false);
+            return rect.gameObject.AddComponent<T>();
+        }
+
+        private void RefreshLoadout()
+        {
+            if (inventory == null) inventory = player.GetComponent<Inventory>();
+            if (spellCaster == null) spellCaster = player.GetComponent<SpellCaster>();
+            if (heroSkill == null) heroSkill = player.GetComponent<HeroSkill>();
+            if (heroSkill != null && !skillSubscribed)
+            {
+                skillSubscribed = true;
+                heroSkill.Ready += () => Toasts.Show(Strings.SkillReady);
+            }
+            if (inventory == null) return;
+            loadout?.SetLoadout(inventory.ActiveWeapon != null ? inventory.ActiveWeapon.displayName.ToUpperInvariant() : null,
+                inventory.FreeEnergy || inventory.Spell == null ? 0 : inventory.Spell.energyCost,
+                inventory.PotionCount,
+                spellCaster != null ? spellCaster.CooldownReady : 1f,
+                heroSkill != null ? heroSkill.ReadyFraction : 1f,
+                heroSkill != null && heroSkill.Def != null ? heroSkill.Def.displayName : null);
         }
 
         private void OnEnable()
@@ -110,7 +152,8 @@ namespace LHAN.UI
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame &&
                 RunManager.Instance != null && RunManager.Instance.State != RunState.Paused &&
                 RunManager.Instance.State != RunState.Hub && RunManager.Instance.State != RunState.BoonChoice &&
-                RunManager.Instance.State != RunState.Victory && RunManager.Instance.State != RunState.Death)
+                RunManager.Instance.State != RunState.Victory && RunManager.Instance.State != RunState.Death &&
+                RunManager.Instance.State != RunState.Title && RunManager.Instance.State != RunState.AbilitySelect)
                 RunManager.Instance.RequestPause();
         }
 
@@ -119,7 +162,7 @@ namespace LHAN.UI
             if (player == null) return;
             vitals?.SetValues(player.Hp, player.MaxHp, player.Armor, player.MaxArmor, player.Energy, player.MaxEnergy);
             crank?.SetReadings(player.Rpm, player.Speed, player.Rpm > 0.1f);
-            loadout?.SetLoadout();
+            RefreshLoadout();
             if (goldLabel != null && lastGold != player.Gold)
             {
                 goldLabel.SetText("{0:0}", player.Gold);
@@ -147,6 +190,13 @@ namespace LHAN.UI
                 return;
             }
             var frame = tracking.Current.Right;
+            // Camera tracking only: the keyboard hand expires by design after 2 s without a pose key.
+            if (frame.Valid) lostToastArmed = !(tracking.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource);
+            else if (lostToastArmed && Time.unscaledTime - handLostAt > 1.5f)
+            {
+                lostToastArmed = false;
+                Toasts.Show(Strings.TrackingLostHand);
+            }
             if (frame.Valid)
             {
                 currentHandPose = HandPoseChip.GuessPose(frame.Points);
@@ -155,8 +205,12 @@ namespace LHAN.UI
                 handPoints = frame.Points;
                 hand?.SetPose(currentHandPose, true, handConfidence, 0f, false, handPoints);
                 var head = tracking.Current.Head;
-                navigator?.FeedPose(head.Valid ? head.YawDeg : 0f, head.Valid ? head.PitchDeg : 0f,
-                    frame.Points[0], currentHandPose == Strings.HandPinch, false);
+                // The keyboard simulator moves head and hand on its own; let only the keys select.
+                bool simulated = tracking.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource;
+                navigator?.FeedPose(head.Valid && !simulated ? head.YawDeg : 0f,
+                    head.Valid && !simulated ? head.PitchDeg : 0f,
+                    simulated ? new Vector2(0.5f, 0.35f) : frame.Points[0],
+                    currentHandPose == Strings.HandPinch, false);
             }
             else
             {
@@ -282,23 +336,30 @@ namespace LHAN.UI
                 else
                     bossBar.SetBossHealth(Strings.BossChancellorHexley, 1, 1);
             }
+            if (UnityEngine.EventSystems.EventSystem.current != null)
+                UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
+            SetScreen("TitleScreen", state == RunState.Title);
+            SetScreen("AbilitySelectScreen", state == RunState.AbilitySelect);
             SetScreen("HubScreen", hubState);
             SetScreen("BoonChoiceScreen", boonState);
             SetScreen("PauseMenu", pauseState);
             SetScreen("RunEndScreen", endState);
-            hub?.BindNavigator(hubState ? navigator : null);
-            boon?.BindNavigator(boonState ? navigator : null);
-            pause?.BindNavigator(pauseState ? navigator : null);
-            runEnd?.BindNavigator(endState ? navigator : null);
+            // Unbind first, then bind the visible screen, so only it configures the navigator.
+            title?.BindNavigator(null);
+            ability?.BindNavigator(null);
+            boon?.BindNavigator(null);
+            pause?.BindNavigator(null);
+            runEnd?.BindNavigator(null);
+            navigator?.Configure(0, UiSelectionAxis.Horizontal);
+            if (state == RunState.Title) title?.BindNavigator(navigator);
+            if (state == RunState.AbilitySelect) ability?.BindNavigator(navigator);
+            if (boonState) boon?.BindNavigator(navigator);
+            if (pauseState) pause?.BindNavigator(navigator);
+            if (endState) runEnd?.BindNavigator(navigator);
             var worldOverlay = transform.Find("WorldOverlay");
             if (worldOverlay != null) worldOverlay.gameObject.SetActive(playState);
             if (hubState) hub?.Refresh();
             if (endState) runEnd?.Refresh(state == RunState.Victory);
-            if (hubState) navigator?.Configure(1, UiSelectionAxis.Horizontal);
-            else if (state == RunState.BoonChoice) navigator?.Configure(3, UiSelectionAxis.BoonYaw);
-            else if (pauseState) navigator?.Configure(4, UiSelectionAxis.PauseRows);
-            else if (endState) navigator?.Configure(2, UiSelectionAxis.RunEndYaw);
-            else navigator?.Configure(0, UiSelectionAxis.Horizontal);
             if (hand != null && navigator != null)
             {
                 navigator.HoldProgressChanged -= OnHoldProgress;
@@ -342,7 +403,10 @@ namespace LHAN.UI
         private static void SaveRunResult(bool victory)
         {
             var manager = RunManager.Instance;
-            if (manager == null || !victory) return;
+            if (manager == null) return;
+            PlayerPrefs.SetInt(SaveData.KeyRuns, PlayerPrefs.GetInt(SaveData.KeyRuns, 0) + 1);
+            PlayerPrefs.Save();
+            if (!victory) return;
             float duration = manager.Context.Stats.Duration;
             float best = PlayerPrefs.GetFloat("LHAN.Best.v1", 0f);
             if (best <= 0f || duration < best) PlayerPrefs.SetFloat("LHAN.Best.v1", duration);

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1800000000000000000000000000000d, type: 3}
+  m_Name: bone_blender
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.HeroSkillDef
+  id: bone_blender
+  displayName: Bone Blender
+  trigger: Horns held
+  effectDescription: 'Spin: 5 damage twice a second.'
+  iconKey: Main/Rebirth and Auto Open/Rebirth 1st 64px
+  vfxKey: Golden ring
+  flavor: Smoothie time.
+  triggerHoldSeconds: 0.4
+  duration: 3
+  weaponRateMultiplier: 1
+  moveSpeedMultiplier: 1
+  cooldown: 15
+  refillDodgeCharges: 0
+  cooldownStartsAfterEffect: 1
+  damage: 5
+  count: 0
+  radius: 2.6
+  range: 0
+  knockback: 1
+  interval: 0.5
+  sfx: 21

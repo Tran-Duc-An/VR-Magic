@@ -1,6 +1,6 @@
 # RELIC RUN — Game Design & Systems Architecture (LHAN)
 
-Version 1.1 · 2026-12-22 (adds title, hero select and ability select) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
+Version 1.2 · 2026-12-22 (1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
 
 This document is the **single source of truth** for the LHAN game. Implementation agents build from it ticket by ticket
 (§8). Every number, state, string, layout and file path here is final. If a value is wrong in play-testing, change it
@@ -19,11 +19,12 @@ This document is the **single source of truth** for the LHAN game. Implementatio
 | Vision coords | Normalised [0,1], origin **bottom-left**, +y up (Apple Vision convention). Converted once in `VisionBridgeSource`. |
 | Frame rate | Game 60 fps cap (`Application.targetFrameRate = 60`), physics 50 Hz, tracking bridge 30 Hz. |
 | Text | **English only** in game, HUD, debug and editor windows. All player-facing strings live in `Strings.cs` (§1.2). |
-| Workspace | Everything lives under `Assets/LHAN/`. Nothing outside it is created, moved or edited (one exception: none). |
+| Workspace | Everything lives under `Assets/LHAN/`. Nothing outside it is created, moved or edited, except the layer names (§5.7) and the build scene list (§5.1), which `SceneBuilder` writes to `ProjectSettings/`. |
 | Legacy | The current contents of `Assets/LHAN/` (Scripts/CrankKnight, Scripts/UI, Editor/LHANSetup.cs, Scenes/LHAN.unity, Art/, Resources/) are **not used** by this design. Ticket P0.1 moves them to `Assets/LHAN/Legacy/` with GUIDs preserved. New code never references them. |
 | Namespaces | `LHAN.Core`, `LHAN.Tracking`, `LHAN.Player`, `LHAN.Combat`, `LHAN.Dungeon`, `LHAN.UI`, `LHAN.Audio`, `LHAN.EditorTools`, `LHAN.Tests`. |
 | Wording in this doc | "must" = acceptance-tested. Tables are normative. Code blocks are exact signatures (bodies may be added, signatures may not change). |
 | "The knight" | Everywhere in this doc, "the knight" means the player's character, whichever hero (§2.20) is selected. "Crank Knight" means that one hero. |
+| Scenes | Four scenes: `Boot`, `Title`, `Hub`, `Dungeon` (§5.1). Never build the whole game in one scene. Only `SceneFlow` loads or unloads scenes. |
 | "Hub" | The Hub is the hero select room. Players see "Pick a Hero"; code, docs and `RunState` say `Hub`. |
 
 ---
@@ -135,7 +136,7 @@ Death at any point → Death screen → Hub (default) or Instant Restart
 - The loop is Hub → ability → run → end screen → Hub. The title screen is not shown again until the app is relaunched.
 - Total boons per run: 3 (starter + after F1 + after F2).
 - **Choose Hero** is the default button on the Run End screen and returns to the Hub, with the last hero still selected.
-- Instant restart (**Run it back**): from Run End screen, pinch-hold 0.8 s → new run with a new seed and the **same hero and ability**, starting at the Floor 1 **Starter Boon** with no Hub, under 1.0 s of loading (floors are generated in-scene, §3).
+- Instant restart (**Run it back**): from Run End screen, pinch-hold 0.8 s → new run with a new seed and the **same hero and ability**, starting at the Floor 1 **Starter Boon** with no Hub, under 1.0 s of loading (no scene load: the run restarts inside `Dungeon.unity`, §5.1).
 - No meta-progression. All 5 heroes and all 10 abilities are available from the first launch. The Hub shows best time and win count only, and the game remembers the last hero and ability (`PlayerPrefs`, §5.11).
 
 ### 1.4 Run duration & pacing targets
@@ -172,13 +173,13 @@ Pacing rules:
 ```mermaid
 stateDiagram-v2
     [*] --> Boot
-    Boot --> Title: services ready, Hub built behind the title
-    Title --> Hub: confirm (pinch-hold 0.8 s)
+    Boot --> Title: services ready, Title scene loaded
+    Title --> Hub: confirm (pinch-hold 0.8 s), Hub scene loaded
     Hub --> Calibrating: first face frame OR menu Recalibrate
     Calibrating --> Hub: 2.0 s stable capture
     Hub --> Hub: hero picked (swap in place)
     Hub --> AbilitySelect: start portal entered (pinch-hold 0.8 s)
-    AbilitySelect --> BoonChoice: ability picked (new run)
+    AbilitySelect --> BoonChoice: ability picked (new run), Dungeon scene loaded
     AbilitySelect --> Hub: Change Hero
     BoonChoice --> FloorLoading: boon picked
     FloorLoading --> FloorPlay: generation + spawn done
@@ -194,25 +195,25 @@ stateDiagram-v2
     RoomCombat --> Paused: pause input
     BossFight --> Paused: pause input
     Paused --> FloorPlay: resume (returns to previous state)
-    Victory --> Hub: Choose Hero (default)
-    Death --> Hub: Choose Hero (default)
+    Victory --> Hub: Choose Hero (default), Hub scene loaded
+    Death --> Hub: Choose Hero (default), Hub scene loaded
     Victory --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
     Death --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
     Paused --> BoonChoice: Restart Run (confirmed)
-    Paused --> Hub: Choose Hero
+    Paused --> Hub: Choose Hero, Hub scene loaded
 ```
 
-Transition table (normative):
+Transition table (normative). **Load X** means `SceneFlow.Load(X)` (§5.1): the state changes only when the new scene is ready, and input is ignored until then. Rows without it stay in the same scene.
 
 | From | To | Trigger | Actions on enter of target |
 |---|---|---|---|
-| Boot | Title | `GameRoot.Awake` finished, all services registered | Load last hero and ability (§5.11), build Hub area (§3.10), play `Music_Hub`, show the title screen over the Hub. The knight does not move. |
-| Title | Hub | Pinch-hold 0.8 s, Enter, or click | Hide the title, show the Hub UI. Music continues without a restart. |
+| Boot | Title | `GameRoot.Awake` finished, all services registered | Load last hero and ability (§5.11). **Load Title**, play `Music_Hub`, show the title screen. |
+| Title | Hub | Pinch-hold 0.8 s, Enter, or click | **Load Hub**: build the Hub area (§3.10), apply the last hero, show the Hub UI. Music continues without a restart. |
 | Hub | Calibrating | First valid `HeadPoseFrame`, or Pause ▸ Recalibrate | Show `HubCalibrate`; capture 2.0 s of head yaw/pitch/roll and gaze; store as neutral. Fails (variance yaw > 4°) → restart capture. |
 | Hub | Hub | Pinch-hold 0.8 s within 2.0 m of a hero | `RunManager.SelectHero(hero)`: the player takes that hero's model, stats and loadout, the previous hero takes the freed spot, and the hero is saved. The ability resets to the new hero's first one. |
 | Hub | AbilitySelect | Player in start portal trigger + pinch-hold 0.8 s | `Time.timeScale = 0`; show the selected hero's two skills, last used one preselected. |
 | AbilitySelect | Hub | "Change Hero" confirmed, or Esc | `Time.timeScale = 1`; player is placed at the Hub spawn. |
-| AbilitySelect | BoonChoice | Ability card confirmed | Save the ability; `RunContext.NewRun(seed)`; reset the player to the hero's start stats and loadout; floor = 1; boon kind = Starter. |
+| AbilitySelect | BoonChoice | Ability card confirmed | Save the ability; **Load Dungeon**; `RunContext.NewRun(seed)`; reset the player to the hero's start stats and loadout; floor = 1; boon kind = Starter. |
 | BoonChoice | FloorLoading | Boon card confirmed | Apply boon; `Time.timeScale` back to 1. |
 | FloorLoading | FloorPlay | `DungeonBuilder.Build(floorPlan)` complete | Teleport player to Spawn room centre facing the only door; play floor explore music. |
 | FloorPlay | RoomCombat | Player 2.5 m inside an uncleared Combat/Champion room | Lock doors, `WaveDirector.Begin(room)`, crossfade to combat music 0.75 s. |
@@ -224,8 +225,8 @@ Transition table (normative):
 | any combat state | Death | Player HP reaches 0 | Player `Death_A` anim 1.5 s, slow-mo 0.3× for 1.0 s, then Run End (death). Save stats. |
 | FloorPlay/RoomCombat/BossFight | Paused | Esc / P key, both-palms 1.0 s, or no face for 3.0 s | `Time.timeScale = 0`, show Pause menu. |
 | Paused | previous | Resume | `Time.timeScale = 1` after a 0.5 s "3-2-1" fade (unscaled). |
-| Victory/Death | Hub | "Choose Hero" (default button) | Clear dungeon, rebuild Hub with the last hero selected and at full health. |
-| Victory/Death/Paused | BoonChoice | "Run it back", or Pause ▸ Restart Run after its confirmation | `DungeonBuilder.Clear()`, `RunContext.NewRun(newSeed)`, reset the player to the hero's start stats and loadout. Hero and ability are kept. |
+| Victory/Death | Hub | "Choose Hero" (default button) | **Load Hub** (this removes the whole dungeon), with the last hero selected and at full health. |
+| Victory/Death/Paused | BoonChoice | "Run it back", or Pause ▸ Restart Run after its confirmation | No scene load. `DungeonBuilder.Clear()`, return all pooled objects, `RunContext.NewRun(newSeed)`, reset the player to the hero's start stats and loadout. Hero and ability are kept. |
 | Paused | Hub | "Choose Hero" button | Same as Victory/Death → Hub. The run is lost and no stats are saved. |
 
 `RunState` enum: `Boot, Title, Hub, Calibrating, AbilitySelect, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death`.
@@ -958,10 +959,11 @@ L . . . . . L
 | Render scale | URP asset render scale 0.8 on Retina; UI on Screen Space Overlay (native resolution) |
 | Max additional lights per object | 8 |
 
-Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never edited**. The scene uses the project's active URP asset plus the LHAN Volume profile `Assets/LHAN/Settings/LHAN_Volume.asset`. For render scale 0.8, `GameRoot.Awake` stores `QualitySettings.renderPipeline`, assigns an in-memory `Instantiate` copy of the active `UniversalRenderPipelineAsset` with `renderScale = 0.8f`, and restores the original in `GameRoot.OnDestroy` (also on play-mode exit). Nothing is saved to disk.
+Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never edited**. Every scene uses the project's active URP asset plus the LHAN Volume profile `Assets/LHAN/Settings/LHAN_Volume.asset`. For render scale 0.8, `GameRoot.Awake` stores `QualitySettings.renderPipeline`, assigns an in-memory `Instantiate` copy of the active `UniversalRenderPipelineAsset` with `renderScale = 0.8f`, and restores the original in `GameRoot.OnDestroy` (also on play-mode exit). Nothing is saved to disk.
 
 ### 3.10 Hub area (hero select)
 
+- Lives in its own scene, `Hub.unity` (§5.1).
 - Built from `HUB1` with the F1 materials and banners `banner_shield_red`.
 - The player is always one of the 5 heroes (§2.20): the last one played, or the Crank Knight on first launch. The other 4 stand on the `N` tiles (`Idle_A`/`Idle_B`, facing the centre), in §2.20 table order.
 - Within 2.0 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
@@ -1280,7 +1282,7 @@ Durations measured from WAV headers (all 44.1 kHz stereo). Imported tracks are c
 
 ## 5. Systems Architecture (clean slate)
 
-### 5.1 Folder structure, assemblies, scene
+### 5.1 Folder structure, assemblies, scenes
 
 ```
 Assets/LHAN/
@@ -1289,7 +1291,7 @@ Assets/LHAN/
 │  ├─ GAME_DESIGN_AND_ARCHITECTURE.md   (this file)
 │  └─ Skills/lhan-sprout-bigsur-ui/SKILL.md   (modded UI skill, §6.1)
 ├─ Scripts/                        asmdef LHAN.Runtime (Assets/LHAN/Scripts/LHAN.Runtime.asmdef)
-│  ├─ Core/        GameRoot, RunManager, RunContext, GameEvents, Rng, AssetKeys, SaveData, Services, Timers
+│  ├─ Core/        GameRoot, SceneFlow, SceneContext, RunManager, RunContext, GameEvents, Rng, AssetKeys, SaveData, Services, Timers
 │  ├─ Tracking/    ITrackingSource, frames, TrackingInputHub, sources, bridge protocol, BridgeProcess,
 │  │               Gestures/ (HandPoseClassifier, PoseDebouncer, GestureRecognizer, HeadGestureDetector, OneEuroFilter)
 │  ├─ Player/      PlayerController, CrankLocomotion, SteeringController, PlayerStateMachine, PlayerVitals,
@@ -1315,7 +1317,7 @@ Assets/LHAN/
 ├─ Animation/      CrankKnight.controller, Enemy.controller, Npc.controller, masks
 ├─ Art/            Icons/Weapons/ (baked), Materials/ (pack materials, decal, particle), Textures/ (none committed: procedural)
 ├─ Settings/       LHAN_Volume.asset
-├─ Scenes/         RelicRun.unity  (the only game scene)
+├─ Scenes/         Boot.unity, Title.unity, Hub.unity, Dungeon.unity  (see Scenes below)
 ├─ Imported/       Models/ (committed CC0), Resources/LHAN/ (ignored)
 ├─ Native~/        LHANVision/ (Swift bridge source; "~" folder is ignored by Unity)
 └─ Legacy/         (moved old LHAN content; not referenced)
@@ -1325,19 +1327,79 @@ Assembly references: `LHAN.Runtime` → `Unity.TextMeshPro`, `Unity.InputSystem`
 
 Required packages (verified in P0.2, not added by this project): `com.unity.inputsystem`, `com.unity.ugui` (includes TextMeshPro in Unity 6), `com.unity.render-pipelines.universal`, `com.unity.test-framework`. If one is missing, P0.2 stops and reports to the user (package manifest is outside the LHAN workspace).
 
-**Scene `RelicRun.unity`** (built by **LHAN ▸ Build ▸ Build Game Scene**, `SceneBuilder`):
+#### Scenes
+
+The game is split into four scenes. **Never put the whole game in one scene**: each scene owns only what it needs, can be
+opened and tested alone, and is removed completely when the player leaves it.
+
+| Scene | Build index | Loaded | Owns | Run states |
+|---|---|---|---|---|
+| `Boot.unity` | 0 | At launch, never unloaded | Services, tracking, audio, fader, toasts | `Boot` |
+| `Title.unity` | 1 | Once per launch | Title screen and its backdrop | `Title` |
+| `Hub.unity` | 2 | Each visit to hero select | Hub room, heroes, start portal, ability select | `Hub`, `Calibrating`, `AbilitySelect` |
+| `Dungeon.unity` | 3 | Each time a run starts from the Hub | Floors, enemies, boss, pools, HUD, boon, pause and run end screens | `BoonChoice` to `Death` |
+
+The three floors and the boss room share `Dungeon.unity`. They are generated from a seed and differ only by `FloorRecipe`, so
+a scene per floor would be three copies of the same empty scene.
+
 ```
-RelicRun
-├─ GameRoot              (GameRoot, RunManager, TrackingInputHub, AudioManager, MusicDirector)
-├─ Lighting              (Directional Light, Global Volume → LHAN_Volume)
-├─ CameraRig             (ThirdPersonCameraRig) → YawPivot → PitchPivot → Main Camera (URP, AudioListener)
-├─ Player                (CrankKnight.prefab instance)
-├─ DungeonRoot           (runtime-built rooms; cleared on restart)
-├─ HubRoot               (runtime-built hub)
-├─ Pools                 (ProjectilePool, PickupPool, VfxPool, DamageNumberPool)
-├─ UI                    (Canvas Screen Space Overlay + CanvasScaler, EventSystem with InputSystemUIInputModule)
-└─ Debug                 (TrackingDebugOverlay, hidden by default, F3 toggles)
+Boot                         (persistent)
+├─ GameRoot                  (GameRoot, SceneFlow, RunManager, TrackingInputHub, AudioManager, MusicDirector)
+├─ AudioListener             (the only listener; follows the content scene's camera, so music never cuts out)
+├─ BootCamera                (depth −100, clears to black, draws nothing; covers the gap between scenes)
+├─ UI                        (Canvas: Toasts, Fader; EventSystem with InputSystemUIInputModule; UiPoseNavigator)
+└─ Debug                     (TrackingDebugOverlay, hidden by default, F3 toggles)
+
+Title
+├─ SceneContext              (id = Title)
+└─ Content                   (saved inactive)
+   ├─ Lighting               (Directional Light, Global Volume → LHAN_Volume)
+   ├─ Main Camera            (fixed view, URP)
+   ├─ Backdrop               (static HUB1 dressing, no gameplay scripts)
+   └─ UI                     (Canvas: TitleScreen)
+
+Hub
+├─ SceneContext              (id = Hub; references to Player, CameraRig, DungeonBuilder)
+└─ Content                   (saved inactive)
+   ├─ Lighting
+   ├─ CameraRig              (ThirdPersonCameraRig) → YawPivot → PitchPivot → Main Camera (URP)
+   ├─ Player                 (CrankKnight.prefab instance)
+   ├─ HubRoot                (DungeonBuilder; HUB1 built at runtime, §3.10)
+   └─ UI                     (Canvas: HubScreen, AbilitySelectScreen, HandPoseChip, CrankGauge, WorldOverlay)
+
+Dungeon
+├─ SceneContext              (id = Dungeon; references to Player, CameraRig, DungeonBuilder, WaveDirector)
+└─ Content                   (saved inactive)
+   ├─ Lighting
+   ├─ CameraRig              (as in Hub)
+   ├─ Player                 (CrankKnight.prefab instance)
+   ├─ DungeonRoot            (DungeonBuilder, WaveDirector; rooms built at runtime, cleared between floors and on restart)
+   ├─ Pools                  (ProjectilePool, PickupPool, VfxPool, DamageNumberPool)
+   └─ UI                     (Canvas: HUD, WorldOverlay, BoonChoiceScreen, PauseMenu, RunEndScreen)
 ```
+
+**Scene change** (`SceneFlow.Load`, the only code allowed to load or unload a scene):
+
+1. Ignore the call and return `false` if a load is already running. Block all game and UI input until step 6.
+2. Fade to black, 0.2 s unscaled.
+3. Unload the current content scene, then `Resources.UnloadUnusedAssets`. At most one content scene is ever loaded.
+4. Load the new scene with `LoadSceneAsync(…, LoadSceneMode.Additive)` and make it the active scene, so its fog and ambient settings apply and new objects are created in it.
+5. Set `Time.timeScale = 1`, activate the scene's `Content`, then call `onReady`. `RunManager` applies the hero and changes `RunState` here, never earlier.
+6. Fade in, 0.2 s unscaled.
+
+A scene change takes under 1.5 s, both fades included. Run it back, Restart Run and moving between floors stay inside
+`Dungeon.unity` and load no scene.
+
+**Rules**
+
+- **What crosses scenes:** only `RunContext`, `SaveData` and the Boot services. The player object does not. Each scene has its own prefab instance, set up with `ApplyHero` from `RunContext.Hero` and `RunContext.Skill`.
+- **References:** never drag a reference from one scene to another. Boot services reach scene objects through `SceneFlow.Context`; scene objects reach services through `Instance` or `Services`. Boot code must handle `Context == null` during a load.
+- **Events:** scene objects unsubscribe from `GameEvents` in `OnDisable`, so an unloaded scene leaves no listeners.
+- **Persistence:** no `DontDestroyOnLoad`. Boot persists because it is never unloaded.
+- **Atmosphere:** fog and ambient settings are saved in each content scene. Per-floor fog (§3.2) is applied after `Dungeon` is active. `GameRoot` does not set them.
+- **Playing one scene in the Editor:** press Play in any content scene. Its `SceneContext` finds no `SceneFlow`, loads `Boot` additively, and Boot adopts the open scene instead of loading `Title`. `Hub` starts in `Hub`; `Dungeon` starts a run with the last hero and ability and seed 12345.
+- **Building:** **LHAN ▸ Build ▸ Build All Scenes** (`SceneBuilder`) builds all four; there is also one command per scene. Shared parts (lighting, camera rig, player) come from the same helper methods or prefabs, so they cannot drift apart. Re-running keeps each scene's GUID.
+- **Build list:** `SceneBuilder` puts the four scenes at indices 0–3 and keeps any other scene already in the list after them.
 
 ### 5.2 Core
 
@@ -1394,6 +1456,25 @@ namespace LHAN.Core
         public void NotifyBoonPicked(BoonDef boon);
     }
 
+    public enum GameSceneId { Title, Hub, Dungeon }   // Boot is not listed: it is never loaded or unloaded by SceneFlow
+
+    /// In Boot. The only class that loads or unloads scenes (§5.1).
+    public sealed class SceneFlow : MonoBehaviour
+    {
+        public static SceneFlow Instance { get; private set; }
+        public SceneContext Context { get; }          // the loaded content scene; null while loading
+        public bool IsLoading { get; }
+        public bool Load(GameSceneId id, Action onReady = null);   // false if a load is already running
+    }
+
+    /// One per content scene, on an always-active root. Holds that scene's references; unused ones are null.
+    public sealed class SceneContext : MonoBehaviour
+    {
+        public GameSceneId id; public GameObject content;
+        public PlayerController player; public ThirdPersonCameraRig cameraRig;
+        public DungeonBuilder dungeonBuilder; public WaveDirector waveDirector;
+    }
+
     /// Global typed event bus. Payloads are structs; subscribe in OnEnable, unsubscribe in OnDisable.
     public static class GameEvents
     {
@@ -1418,7 +1499,7 @@ namespace LHAN.Core
 }
 ```
 
-`GameRoot` (execution order −1000) creates/locates services in `Awake`, sets `Application.targetFrameRate = 60`, `QualitySettings.vSyncCount = 0`, `Time.fixedDeltaTime = 0.02`, and enters `RunState.Title`.
+`GameRoot` (execution order −1000) creates/locates services in `Awake`, sets `Application.targetFrameRate = 60`, `QualitySettings.vSyncCount = 0`, `Time.fixedDeltaTime = 0.02`, then asks `SceneFlow` to load `Title`; `RunState.Title` starts when that scene is ready.
 
 ### 5.3 Tracking & input abstraction
 
@@ -1848,6 +1929,12 @@ namespace LHAN.Dungeon
 
 ### 5.10 Audio
 
+> **Stage note (2026-12-22): music is disabled for this stage and will be added in a later one.** Sound effects stay on.
+> `AudioManager.MusicEnabled` (serialized, default `false`) stops every music track and sting from loading or playing, with no
+> missing-file warning. `MusicDirector` still receives events, so turning music on later needs no change in game code. While it is
+> off, the Pause menu hides the Music row and credits lines leave out the music credit. Every other mention of music in this
+> document describes the later stage.
+
 `AudioManager` owns: 2 music `AudioSource`s (A/B for crossfades, `ignoreListenerPause = true`), 1 sting source, a pool of 24 SFX sources (3D, spatialBlend 0.8, rolloff Linear 2–30 m) and 4 UI sources (2D). Master volumes in `PlayerPrefs` (`LHAN.Vol.Music` 0.5, `LHAN.Vol.Sfx` 0.8).
 
 **`MusicDirector`** event → track mapping and fades:
@@ -1925,10 +2012,19 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 ### 6.2 Technology choice & global setup (final)
 
 - **uGUI Canvas + TextMeshPro** (not UI Toolkit): 9-sliced pixel sprites, world-space reticles and damage numbers, and per-frame-animated meters are simplest and most reliable in uGUI.
-- One root Canvas: Screen Space – Overlay, **Pixel Perfect on**, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**. Sprout sprites at PPU 25 → 1 sprite pixel = 4 canvas units.
+- One root Canvas **per scene** (§5.1), all with the same settings: Screen Space – Overlay, **Pixel Perfect on**, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**. Sprout sprites at PPU 25 → 1 sprite pixel = 4 canvas units.
 - TMP font asset `LHAN_Pixel SDF`: generated by `ItchImporter` from `pixelFont-7-8x14-sproutLands.ttf` (sampling size 56, padding 4, atlas 512×512, render mode **RASTER_HINTED**, Point filter), saved to `Imported/Resources/LHAN/Fonts/`. Loaded by `UiTheme.Font` at runtime and assigned to every `TMP_Text` by `UiTheme.Apply(root)`.
 - `UiTheme` (static): sprites by key (`UiTheme.Sprite("panel_wide_l")`), colours (§6.1), sizes `Body 28, Number 42, Title 56, Hero 112`, spacing tokens.
-- Child canvases (each its own `Canvas` component to limit rebuilds): `HUD` (sort 0), `WorldOverlay` (reticles, prompts; sort 1), `Screens` (Title, Hub, Ability, Boon, Pause, RunEnd; sort 10), `Toasts` (sort 20), `Fader` (sort 100).
+- Child canvases (each its own `Canvas` component to limit rebuilds, with the same sort order in every scene):
+
+| Canvas | Sort | Scene |
+|---|---|---|
+| `HUD` | 0 | Dungeon. The Hub has only the hand chip and crank gauge, from the same prefabs. |
+| `WorldOverlay` (reticles, prompts) | 1 | Hub, Dungeon |
+| `Screens` | 10 | Title: Title · Hub: Hub, Ability · Dungeon: Boon, Pause, RunEnd |
+| `Toasts` | 20 | Boot |
+| `Fader` | 100 | Boot |
+
 - All buttons: `Navigation = None` (Big Sur §14 rule). Mouse works in every screen for development; gestures are the primary input.
 
 ### 6.3 HUD (working style) — layout in canvas units (1920 × 1080, origin top-left)
@@ -2008,7 +2104,7 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 
 ### 6.6 Title, Hub, Ability select and Run End (greeting style)
 
-**Title** — full-screen, over a still view of the Hub: `HubTitle` (112 px, y 320) · `HubSubtitle` (42 px, y 450) · primary `play_up` button 360×108 with hold ring (y 700) · `TitlePrompt` (28 px, y 840) · credits line (28 px, #6E6E73, y 1040). Nothing else: calibration and tracking status belong to the Hub.
+**Title** — full-screen, over the still backdrop of `Title.unity` (Hub dressing, no player or heroes): `HubTitle` (112 px, y 320) · `HubSubtitle` (42 px, y 450) · primary `play_up` button 360×108 with hold ring (y 700) · `TitlePrompt` (28 px, y 840) · credits line (28 px, #6E6E73, y 1040). Nothing else: calibration and tracking status belong to the Hub.
 
 **Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_wide_l` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
 
@@ -2125,7 +2221,8 @@ Time display comes from `LHS1` status (`time / duration`); the slider never figh
 | LHAN ▸ Assets ▸ Bake Weapon Icons | `IconBaker` | §4.8 |
 | LHAN ▸ Build ▸ Rebuild Data Assets | `DataAssetFactory` | §5.8 |
 | LHAN ▸ Build ▸ Rebuild Prefabs | `PrefabFactory` + `AnimatorFactory` + `UiPrefabBuilder` | §4.3, §4.4, §6.3 |
-| LHAN ▸ Build ▸ Build Game Scene | `SceneBuilder` | §5.1 |
+| LHAN ▸ Build ▸ Build All Scenes | `SceneBuilder` | Builds `Boot`, `Title`, `Hub` and `Dungeon` (§5.1). |
+| LHAN ▸ Build ▸ Scenes ▸ Boot / Title / Hub / Dungeon | `SceneBuilder` | Rebuilds that scene only. |
 | LHAN ▸ Dungeon ▸ Floor Preview | `FloorPreviewWindow` | Seed field + floor 1–3 + Generate; draws the grid graph (room type icons, edges, depth numbers, template id + rotation), "Build in Scene" button (Edit mode preview under a temporary root), "Random Seed", plan hash. |
 | LHAN ▸ Dungeon ▸ Validate Room Templates | `RoomTemplateValidator` | §3.5 rules; reports per template. |
 | LHAN ▸ Help ▸ Open Design Doc | — | Opens this file. |
@@ -2157,7 +2254,7 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 | P1.6 | Knight prefab & animator | `PrefabFactory` (player part), `AnimatorFactory` (CrankKnight.controller), `Player/CrankKnight.prefab` | P0.4 | Prefab has every component of §5.6; locomotion blend visibly walks/runs; upper-body layer plays an attack while legs run (screenshot by a subagent); no missing clips. |
 | P1.7 | Third-person camera | `Player/ThirdPersonCameraRig.cs` | P1.5 | Constants §5.6 present; camera never inside a wall in a scripted walk along all four walls of a test room (raycast check every frame); FOV changes on sprint. |
 | P1.8 | Arm mirroring | `Player/ArmMirror.cs`, `TwoBoneIK.cs` | P1.4, P1.6 | With the woman clip: right-arm IK weight reaches 1 when her right hand is up; knight's hand world position tracks image motion direction (raising hand in clip → hand bone y increases; correlation ≥ 0.8 over the clip); arm never hyper-extends (|T − shoulder| ≤ 0.98 L); pose glow colours per §5.6. |
-| P1.9 | Phase-1 sandbox scene flow | `SceneBuilder` (scene skeleton only), test room from `C01` | P1.5–P1.8 | Open `RelicRun.unity`, press Play with `Profile_KeyboardOnly`: W moves, A/D turn, Q/E/S dodge, mouse buttons swing/aim; with `Profile_VideoSim`: knight arm mirrors the clip. Console clean. |
+| P1.9 | Phase-1 sandbox scene flow (`RelicRun.unity` is replaced in Phase 6) | `SceneBuilder` (scene skeleton only), test room from `C01` | P1.5–P1.8 | Open `RelicRun.unity`, press Play with `Profile_KeyboardOnly`: W moves, A/D turn, Q/E/S dodge, mouse buttons swing/aim; with `Profile_VideoSim`: knight arm mirrors the clip. Console clean. |
 
 ### Phase 2 — Editor debug windows & video simulation
 
@@ -2194,7 +2291,7 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 | P4.6 | Bosses | `RattlebonesBrain.cs`, `HexleyBrain.cs`, boss prefabs | P4.5 | Phase thresholds trigger at 60 % / 25 %; each listed move runs; boss defeat → Victory. |
 | P4.7 | Loot, shop, events, boons | `Loot/*`, `Interactables/*`, boon application in `PlayerVitals`/`Inventory` | P4.4 | Chest/shop/event tables match §2.17–2.18 (statistical test, 10 000 rolls, each weight within ±2 %); every boon effect unit-tested. |
 | P4.8 | Run loop | `RunManager.cs` full state machine, Hub build | all above | A scripted bot run (keyboard source, god-mode off, auto-aim, fixed seed 12345) completes Hub → F1 → F2 → F3 → Victory; run duration 5–10 min of game time; Death path and instant restart (< 1.0 s) verified. |
-| P4.9 | Audio | `AudioManager.cs`, `MusicDirector.cs`, `ProcSfx.cs`, mixer | P4.8 | Every event in §5.10 plays its track/SFX with the listed fade (log assertions); missing OGG (not imported) → warning once, game continues silent. |
+| P4.9 | Audio (**music part deferred**, §5.10; sound effects now) | `AudioManager.cs`, `MusicDirector.cs`, `ProcSfx.cs`, mixer | P4.8 | Every event in §5.10 plays its track/SFX with the listed fade (log assertions); missing OGG (not imported) → warning once, game continues silent. |
 | P4.10 | Atmosphere & polish | Volume profile, lights, fog per floor, VFX (`VfxTextures`, particles), screen shake, damage numbers, hit flash | P4.8 | §3.9 values applied; ≥ 60 fps on an M-series Mac at 1920×1080 in the boss room with 12 enemies (Profiler capture by subagent); console clean during a full run. |
 
 ### Phase 5 — Title, hero select and ability select (added in v1.1)
@@ -2210,6 +2307,19 @@ Changes behaviour built in P1.6, P3.4, P4.1, P4.4 and P4.8. Where an earlier tic
 | P5.5 | Screens | `TitleScreen.cs`, `HubScreen.cs`, `AbilitySelectScreen.cs`, `RunEndScreen.cs`, `PauseMenu.cs`, `HudVitals.cs`, `UiPrefabBuilder` | P5.4 | Layouts per §6.6; each operable by gesture, keyboard and mouse; `UiLayoutTests` cover the new screens and an 11-heart row. |
 | P5.6 | Hub hero select | `Interactables/Npc.cs`, Hub build in `RunManager` | P5.2, P5.4 | The 4 unplayed heroes stand on the `N` tiles; pinch-hold swaps, pinch tap talks; no hero ever appears twice. |
 | P5.7 | Full loop check | — | P5.1–P5.6 | Bot run, once per hero, with `Profile_KeyboardOnly`: Title → Hub → Ability → F1 → F2 → F3 → Run End → Hub. A person also completes the §2.6 loop on keyboard and mouse with camera and crank unplugged. Console clean. |
+
+### Phase 6 — Split the single scene (added in v1.2)
+
+The code still builds one scene, `RelicRun.unity`, that holds the whole game. This phase replaces it with the four scenes of
+§5.1. Where an earlier ticket disagrees with this phase, this phase wins. `RelicRun.unity` stays playable until P6.5.
+
+| ID | Ticket | Files | Depends | Acceptance |
+|---|---|---|---|---|
+| P6.1 | Scene loading | `Core/SceneFlow.cs`, `Core/SceneContext.cs`, `GameRoot.cs` | P5.4 | Steps 1–6 of §5.1 run in order; a second `Load` during a load returns `false`; at most one content scene is loaded; `GameRoot` no longer uses `DontDestroyOnLoad` or sets fog and ambient. |
+| P6.2 | Scene builders | `SceneBuilder.cs`, `UiPrefabBuilder.cs`, `Scenes/{Boot,Title,Hub,Dungeon}.unity` | P6.1 | Each scene has exactly the objects of §5.1; re-running keeps GUIDs; the build list has the four scenes at 0–3 and keeps other entries; no cross-scene references. |
+| P6.3 | Run flow across scenes | `RunManager.cs`, UI screens, code that finds the player with `FindFirstObjectByType` | P6.2 | Every **Load** row of §1.6 changes scene, and no other row does; restart stays in `Dungeon` and takes < 1.0 s; scene changes take < 1.5 s. |
+| P6.4 | Play from any scene | `SceneContext.cs`, `SceneFlow.cs` | P6.3 | Play works from each of the four scenes with `Profile_KeyboardOnly`; each has one Boot, one `AudioListener` and one `EventSystem`; console clean. |
+| P6.5 | Remove the old scene | `Scenes/RelicRun.unity` | P6.4 | The P5.7 loop passes from `Boot`; 10 Hub ↔ Dungeon round trips leave no extra objects or `GameEvents` listeners; nothing references `RelicRun`; the scene is deleted. |
 
 ---
 
@@ -2229,5 +2339,6 @@ Changes behaviour built in P1.6, P3.4, P4.1, P4.4 and P4.8. Where an earlier tic
 | Head | dead 5° · full 25° · 140 °/s · roll flick 8°→18° in 0.25 s |
 | Eyes | gaze EMA 0.15 s · aim offset 20° · cone 30° · lock 0.5 s / break 1.0 s · long blink 0.35–0.90 s |
 | Gestures | enter 3 frames · leave 4 / 6 frames · conf 0.55 · pinch 0.28/0.40 · charge 0.25 / 0.60 / 1.50 / 4.00 s · swap 0.30 s · potion 0.50 s · skill 0.40 s · confirm 0.80 s |
+| Scenes | Boot (persistent) + one of Title / Hub / Dungeon · fade 0.2 s out, 0.2 s in · change < 1.5 s · restart < 1.0 s, no load |
 | Rooms | tile 4 m · pitch 40 m · rooms 5/7/9 tiles · grid 9×9 |
 | Bosses | Rattlebones 520 HP · Hexley 460 HP · phases 60 % / 25 % |

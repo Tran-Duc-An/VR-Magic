@@ -37,6 +37,91 @@ namespace LHAN.Core
         private GameObject activeBoss;
         private RunState stateBeforePause = RunState.FloorPlay;
 
+        public HeroDef SelectedHero { get; private set; }
+        public HeroSkillDef SelectedSkill { get; private set; }
+        private HeroDef[] heroes;
+        private int resumedFrame = -1, pausedFrame = -1;
+
+        /// <summary>All heroes in §2.20 order.</summary>
+        public HeroDef[] Heroes
+        {
+            get
+            {
+                if (heroes == null || heroes.Length == 0)
+                {
+                    var list = new List<HeroDef>();
+                    foreach (var hero in DataCatalog.FindAll<HeroDef>())
+                        if (hero != null) list.Add(hero);
+                    list.Sort((a, b) => a.order.CompareTo(b.order));
+                    heroes = list.ToArray();
+                }
+                return heroes;
+            }
+        }
+
+        private void LoadSelection()
+        {
+            var all = Heroes;
+            if (all.Length == 0) return;
+            string id = PlayerPrefs.GetString(SaveData.KeyHero, all[0].id);
+            SelectedHero = Array.Find(all, hero => hero.id == id) ?? all[0];
+            SelectedSkill = SelectedHero.SkillOrDefault(PlayerPrefs.GetString(SaveData.KeySkill, string.Empty));
+        }
+
+        private void SaveSelection()
+        {
+            if (SelectedHero == null) return;
+            PlayerPrefs.SetString(SaveData.KeyHero, SelectedHero.id);
+            PlayerPrefs.SetString(SaveData.KeySkill, SelectedSkill != null ? SelectedSkill.id : string.Empty);
+            PlayerPrefs.Save();
+        }
+
+        private void ApplyHeroToPlayer()
+            => FindFirstObjectByType<LHAN.Player.PlayerController>()?.ApplyHero(SelectedHero, SelectedSkill);
+
+        /// <summary>Hub swap: the chosen hero becomes the player, ability resets to its first.</summary>
+        public void SelectHero(HeroDef hero)
+        {
+            if (hero == null) return;
+            SelectedHero = hero;
+            SelectedSkill = hero.SkillOrDefault(null);
+            SaveSelection();
+            ApplyHeroToPlayer();
+        }
+
+        public void ConfirmTitle()
+        {
+            if (State == RunState.Title) SetState(RunState.Hub);
+        }
+
+        public void OpenAbilitySelect()
+        {
+            if (State != RunState.Hub) return;
+            // Without hero data there is nothing to choose.
+            if (SelectedHero == null) { StartRun(); return; }
+            Time.timeScale = 0f;
+            SetState(RunState.AbilitySelect);
+        }
+
+        public void CancelAbilitySelect()
+        {
+            if (State != RunState.AbilitySelect) return;
+            Time.timeScale = 1f;
+            PlacePlayerAtSpawn();
+            SetState(RunState.Hub);
+        }
+
+        public void ConfirmAbility(int index)
+        {
+            if (State != RunState.AbilitySelect || SelectedHero == null) return;
+            if (index < 0 || index >= SelectedHero.skills.Length) return;
+            SelectedSkill = SelectedHero.skills[index];
+            SaveSelection();
+            FindFirstObjectByType<HeroSkill>()?.SetSkill(SelectedSkill);
+            Time.timeScale = 1f;
+            StartRun();
+        }
+
         public void ConfigureFloorRecipes(FloorRecipe[] recipes)
         {
             floorRecipes = recipes;
@@ -52,7 +137,11 @@ namespace LHAN.Core
         {
             if (audioManager == null) audioManager = FindFirstObjectByType<AudioManager>();
             if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            LoadSelection();
+            ApplyHeroToPlayer();
             EnterHub();
+            // §1.6: the title screen shows once per app launch, over the Hub.
+            SetState(RunState.Title);
         }
 
         private void Update()
@@ -125,6 +214,9 @@ namespace LHAN.Core
         public void RequestPause()
         {
             if (State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossIntro && State != RunState.BossFight) return;
+            // One Esc press is seen by two listeners; do not undo the resume it just caused.
+            if (Application.isPlaying && resumedFrame == Time.frameCount) return;
+            pausedFrame = Time.frameCount;
             stateBeforePause = State;
             Time.timeScale = 0f;
             SetState(RunState.Paused);
@@ -134,6 +226,8 @@ namespace LHAN.Core
         public void Resume()
         {
             if (State != RunState.Paused) return;
+            if (Application.isPlaying && pausedFrame == Time.frameCount) return;
+            resumedFrame = Time.frameCount;
             Time.timeScale = 1f;
             // FR-RUN-07: return to exactly the state that was paused (combat, boss intro or boss fight included).
             SetState(stateBeforePause != RunState.Paused ? stateBeforePause : RunState.FloorPlay);
@@ -171,6 +265,8 @@ namespace LHAN.Core
                 dungeonBuilder.Build(plan, currentRecipe);
                 DungeonPopulator.Populate(dungeonBuilder.Rooms, currentRecipe, Context.Seed, 0, UsedEventIds);
             }
+            // A dead or wounded hero is restored on the way back.
+            FindFirstObjectByType<LHAN.Player.PlayerController>()?.ResetForNewRun();
             PlacePlayerAtSpawn();
             Time.timeScale = 1f;
             SetState(RunState.Hub);
@@ -200,6 +296,7 @@ namespace LHAN.Core
                 SetState(RunState.RoomCombat);
                 audioManager?.HandleMusicEvent(MusicEvent.CombatStarted, Context.FloorIndex);
                 room.Lock();
+                Toasts.Show(Strings.DoorsLocked);
             }
             else if (room.Node.Type == RoomType.Shop)
             {
@@ -248,6 +345,7 @@ namespace LHAN.Core
             SetState(RunState.RoomCombat);
             audioManager?.HandleMusicEvent(MusicEvent.CombatStarted, Context.FloorIndex);
             room.Lock();
+            Toasts.Show(Strings.DoorsLocked);
             if (waveDirector != null && currentRecipe != null)
                 waveDirector.BeginAmbush(room, currentRecipe);
         }
@@ -338,6 +436,7 @@ namespace LHAN.Core
             // Callers unlock the room first, so do not test room.Cleared here.
             if (room != null) Context.Stats.roomsCleared++;
             room?.Unlock();
+            Toasts.Show(Strings.RoomCleared);
             if (State == RunState.RoomCombat) SetState(RunState.FloorPlay);
             audioManager?.HandleMusicEvent(MusicEvent.RoomCleared, Context.FloorIndex);
         }

@@ -1,6 +1,7 @@
 using System;
 using LHAN.Combat;
 using LHAN.Core;
+using LHAN.Dungeon;
 using LHAN.Dungeon.Interactables;
 using LHAN.Tracking;
 using UnityEngine;
@@ -41,10 +42,18 @@ namespace LHAN.Player
         private void OnActionFired(GestureAction action)
         {
             var state = RunManager.Instance != null ? RunManager.Instance.State : RunState.FloorPlay;
-            var isMenu = state == RunState.Hub || state == RunState.BoonChoice || state == RunState.Paused ||
-                         state == RunState.Victory || state == RunState.Death;
+            if (state == RunState.Hub)
+            {
+                // §3.10: tap to chat, pinch-hold to swap hero or use the start portal.
+                if (action == GestureAction.InteractTap) Nearest<Npc>(2.5f)?.Talk();
+                else if (action == GestureAction.ConfirmHold) ConfirmInHub();
+                return;
+            }
+            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state == RunState.Title ||
+                         state == RunState.AbilitySelect || state == RunState.Victory || state == RunState.Death;
 
             if (isMenu) return;
+            if (heroSkill != null && heroSkill.BlocksActions && action != GestureAction.Pause) return;
 
             switch (action)
             {
@@ -75,7 +84,10 @@ namespace LHAN.Player
                     spellCaster?.CancelCharge();
                     break;
                 case GestureAction.InteractTap:
-                    InteractNearest();
+                    InteractNearest(false);
+                    break;
+                case GestureAction.ConfirmHold:
+                    InteractNearest(true);
                     break;
                 case GestureAction.SwapWeapon:
                     inventory?.SwapWeapons();
@@ -92,7 +104,27 @@ namespace LHAN.Player
             }
         }
 
-        private void InteractNearest()
+        private void ConfirmInHub()
+        {
+            var hero = Nearest<Npc>(2.0f);
+            var portal = Nearest<StartPortal>(2.5f);
+            if (hero != null && hero.Hero != null) DungeonPopulator.SwapHubHero(hero);
+            else if (portal != null) portal.Interact(inventory);
+        }
+
+        private T Nearest<T>(float range) where T : MonoBehaviour
+        {
+            T nearest = null;
+            foreach (var candidate in UnityEngine.Object.FindObjectsByType<T>(FindObjectsSortMode.None))
+            {
+                float distance = Vector3.Distance(transform.position, candidate.transform.position);
+                if (distance <= range) { range = distance; nearest = candidate; }
+            }
+            return nearest;
+        }
+
+        /// <summary>Shop slots buy on a pinch-hold (§2.17, within 2.0 m); everything else on a tap (2.5 m).</summary>
+        private void InteractNearest(bool hold)
         {
             var playerPos = transform.position;
             IInteractable nearest = null;
@@ -101,10 +133,10 @@ namespace LHAN.Player
             foreach (var behaviour in behaviours)
             {
                 if (!(behaviour is IInteractable interactable) || !interactable.CanInteract) continue;
-                var target = behaviour.transform;
-                // Shop slots trigger within 2.0 m (§2.17); other interactables use 2.5 m.
-                float range = behaviour is ShopPedestal ? 2f : 2.5f;
-                var d = Vector3.Distance(playerPos, target.position);
+                bool isShop = behaviour is ShopPedestal;
+                if (isShop != hold) continue;
+                float range = isShop ? 2f : 2.5f;
+                var d = Vector3.Distance(playerPos, behaviour.transform.position);
                 if (d < nearestDist && d <= range) { nearestDist = d; nearest = interactable; }
             }
             nearest?.Interact(inventory);

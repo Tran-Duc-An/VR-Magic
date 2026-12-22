@@ -20,6 +20,8 @@ namespace LHAN.UI
             transform.Find("Recalibrate")?.GetComponent<Button>()?.onClick.AddListener(() => Click(Recalibrate));
             transform.Find("Restart")?.GetComponent<Button>()?.onClick.AddListener(() => Click(ShowRestartConfirm));
             transform.Find("BackToHub")?.GetComponent<Button>()?.onClick.AddListener(() => Click(BackToHub));
+            var quit = transform.Find("BackToHub")?.GetComponentInChildren<TMP_Text>(true);
+            if (quit != null) quit.text = Strings.PauseQuit;
             confirmPanel = transform.Find("RestartConfirm")?.gameObject;
             restartConfirm = transform.Find("RestartConfirm/Confirm")?.GetComponent<Button>();
             cancelRestart = transform.Find("RestartConfirm/Cancel")?.GetComponent<Button>();

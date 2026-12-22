@@ -86,12 +86,32 @@ namespace LHAN.UI
             if (texture == null && key != "icons")
                 texture = Resources.Load<Texture2D>("SproutUI/icons");
             if (texture == null) return null;
+            // button_wide.png is a sheet of eight buttons; slice out the first one.
             var sprite = UnityEngine.Sprite.Create(texture,
                 new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f),
                 25f, 0, SpriteMeshType.FullRect, new Vector4(8f, 8f, 8f, 8f));
             sprite.name = "LHAN_" + key;
             sprites.Add(key, sprite);
             return sprite;
+        }
+
+        private static Sprite ring;
+
+        /// <summary>A generated thin circle for the reticle and the crank arc.</summary>
+        public static Sprite Ring()
+        {
+            if (ring != null) return ring;
+            const int size = 64;
+            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
+            for (int y = 0; y < size; y++)
+                for (int x = 0; x < size; x++)
+                {
+                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * size * 0.5f);
+                    texture.SetPixel(x, y, d <= 31f && d >= 25f ? Color.white : Color.clear);
+                }
+            texture.Apply();
+            ring = UnityEngine.Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
+            return ring;
         }
 
         public static bool HasSprite(string key) => Sprite(key) != null;

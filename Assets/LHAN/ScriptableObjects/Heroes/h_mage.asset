@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a3a688c80135401b8b4b729c3f91d80, type: 3}
+  m_Name: h_mage
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.HeroDef
+  id: h_mage
+  displayName: Mage
+  tagline: Glass cannon. Mostly glass.
+  order: 2
+  maxHp: 4
+  maxArmor: 3
+  maxEnergy: 240
+  activeWeapon: {fileID: 11400000, guid: 6cbddb1148dc248e3b1695cb3d223d92, type: 2}
+  secondaryWeapon: {fileID: 11400000, guid: e577072d551674c8bbbcbb5e87b0382a, type: 2}
+  spell: {fileID: 11400000, guid: 061cf09f482784f9fb84c53ccd9afe9b, type: 2}
+  skills:
+  - {fileID: 11400000, guid: 36027ec0f94c84be79255165c9cf150b, type: 2}
+  - {fileID: 11400000, guid: 0ea41add2abf141fa9cbec6dde98f121, type: 2}
+  lines:
+  - Open palm, hold, release. Magic is just patience.
+  - Point to shoot. Pointing is rude, but effective.
+  modelPrefab: {fileID: 392769155335996125, guid: 811746fe0795e4d26a83df06679b186f, type: 3}
+  hubController: {fileID: 9100000, guid: ed8ca15e92fe441e59c5838c63163fe1, type: 2}

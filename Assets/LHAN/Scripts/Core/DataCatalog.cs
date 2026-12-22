@@ -17,6 +17,8 @@ namespace LHAN.Core
         public EnemyDef[] enemies = new EnemyDef[0];
         public BossDef[] bosses = new BossDef[0];
         public SpecialEventDef[] events = new SpecialEventDef[0];
+        public HeroDef[] heroes = new HeroDef[0];
+        public HeroSkillDef[] skills = new HeroSkillDef[0];
 
         private static DataCatalog cached;
 
@@ -42,6 +44,8 @@ namespace LHAN.Core
                 AddDefs(list, catalog.enemies);
                 AddDefs(list, catalog.bosses);
                 AddDefs(list, catalog.events);
+                AddDefs(list, catalog.heroes);
+                AddDefs(list, catalog.skills);
             }
             foreach (T item in Resources.FindObjectsOfTypeAll<T>())
                 if (item != null && !list.Contains(item)) list.Add(item);

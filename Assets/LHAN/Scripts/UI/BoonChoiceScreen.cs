@@ -32,7 +32,8 @@ namespace LHAN.UI
                 if (cards[i] != null) cards[i].onClick.AddListener(() =>
                 {
                     Select(index);
-                    LHAN.Audio.AudioManager.Instance?.Play(SfxId.UiTick);
+                    LHAN.Audio.AudioManager.Instance?.Play(SfxId.UiConfirm);
+                    Confirm();
                 });
                 holdRings[i] = card != null && card.Find("HoldRing") != null ? card.Find("HoldRing").GetComponent<Image>() : null;
                 names[i] = FindText(card, "Name");
@@ -115,12 +116,12 @@ namespace LHAN.UI
             }
             navigator = value;
             if (navigator == null) return;
-            navigator.Configure(cards.Length, UiSelectionAxis.BoonYaw);
+            navigator.Configure(cards.Length, UiSelectionAxis.BoonYaw, 1);
             navigator.SelectionChanged += Select;
             navigator.Confirmed += Confirm;
             navigator.HoldProgressChanged += SetHoldProgress;
             RefreshCards();
-            Select(selected);
+            Select(1);
         }
 
         private void OnDestroy()

@@ -1,0 +1,32 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9a3a688c80135401b8b4b729c3f91d80, type: 3}
+  m_Name: h_ranger
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.HeroDef
+  id: h_ranger
+  displayName: Ranger
+  tagline: Would rather not be near you.
+  order: 3
+  maxHp: 5
+  maxArmor: 4
+  maxEnergy: 180
+  activeWeapon: {fileID: 11400000, guid: ad1b35ff14773427ca752d83cd655455, type: 2}
+  secondaryWeapon: {fileID: 11400000, guid: e577072d551674c8bbbcbb5e87b0382a, type: 2}
+  spell: {fileID: 11400000, guid: cf20d15edff2b4b40a3d621ddd75d204, type: 2}
+  skills:
+  - {fileID: 11400000, guid: 1a0d56ad682df4fb6a3a6825118794e8, type: 2}
+  - {fileID: 11400000, guid: ec72a64ae6a8248b389b9d90878d117b, type: 2}
+  lines:
+  - Tilt your head to dodge. Like a pigeon.
+  - Look at what you want to hit. Eyes are aim.
+  modelPrefab: {fileID: 8026174527259914659, guid: 7a9885f1afbc44b64b8aa370ff5d89b1, type: 3}
+  hubController: {fileID: 9100000, guid: ed8ca15e92fe441e59c5838c63163fe1, type: 2}

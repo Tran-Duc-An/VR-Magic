@@ -15,9 +15,10 @@ MonoBehaviour:
   id: rally_crank
   displayName: Rally Crank
   trigger: Horns held
-  effectDescription: Immediately refill dodge charges.
+  effectDescription: Weapon rate x1.6, move x1.2, dodges refilled.
   iconKey: Exclusive/Aura/Aura 1st 64px
   vfxKey: Golden ring under the knight; trail on weapon
+  flavor: Legs say no. Heart says go.
   triggerHoldSeconds: 0.4
   duration: 5
   weaponRateMultiplier: 1.6
@@ -25,4 +26,10 @@ MonoBehaviour:
   cooldown: 15
   refillDodgeCharges: 1
   cooldownStartsAfterEffect: 1
+  damage: 0
+  count: 0
+  radius: 0
+  range: 0
+  knockback: 0
+  interval: 0
   sfx: 21

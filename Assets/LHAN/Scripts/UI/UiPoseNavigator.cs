@@ -31,6 +31,7 @@ namespace LHAN.UI
         private float priorPitch;
         private Vector2 priorHand;
         private bool keyboardTarget;
+        private bool pinchReleased;
         private UiSelectionAxis axis;
 
         public int SelectedIndex => selected;
@@ -43,6 +44,18 @@ namespace LHAN.UI
             pending = selected;
             stableTime = 0f;
             keyboardInputTime = Time.unscaledTime;
+            // A pinch already held when a screen opens must be released before it can confirm.
+            pinchReleased = false;
+            pinchTime = 0f;
+        }
+
+        /// <summary>Configure with an explicit preselected entry.</summary>
+        public void Configure(int selectionCount, UiSelectionAxis selectionAxis, int initial)
+        {
+            Configure(selectionCount, selectionAxis);
+            selected = pending = Mathf.Clamp(initial, 0, Mathf.Max(0, count - 1));
+            keyboardTarget = false;
+            SelectionChanged?.Invoke(selected);
         }
 
         public void FeedPose(float yawDegrees, float pitchDegrees, Vector2 activeHandNormalized,
@@ -77,13 +90,15 @@ namespace LHAN.UI
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame)
+                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame ||
+                    keyboard.aKey.wasPressedThisFrame)
                 {
                     target = Wrap(selected - 1);
                     keyboardTarget = true;
                     keyboardInputTime = Time.unscaledTime;
                 }
-                if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame)
+                if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame ||
+                    keyboard.dKey.wasPressedThisFrame)
                 {
                     target = Wrap(selected + 1);
                     keyboardTarget = true;
@@ -119,12 +134,14 @@ namespace LHAN.UI
 
             bool poseFresh = lastPoseTime >= 0f && Time.unscaledTime - lastPoseTime <= 0.25f;
             if (!poseFresh) { pinch = false; bothPalms = false; }
-            if (pinch) pinchTime += Time.unscaledDeltaTime;
+            if (!pinch) pinchReleased = true;
+            if (pinch && pinchReleased) pinchTime += Time.unscaledDeltaTime;
             else pinchTime = 0f;
             HoldProgressChanged?.Invoke(Mathf.Clamp01(pinchTime / 0.8f));
             if (pinchTime >= 0.8f)
             {
                 pinchTime = 0f;
+                pinchReleased = false;
                 Confirmed?.Invoke();
                 LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiConfirm);
             }

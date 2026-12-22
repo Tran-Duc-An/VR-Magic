@@ -15,7 +15,7 @@ namespace LHAN.UI
         public const string PauseResume = "Resume";
         public const string PauseRecalibrate = "Recalibrate";
         public const string PauseRestart = "Restart Run";
-        public const string PauseQuit = "Back to Hub";
+        public const string PauseQuit = "Choose Hero";
         public const string AutoPauseNoFace = "Where did you go? Paused.";
         public const string TrackingLostHand = "Hand lost - show me your hand";
         public const string BuffTitle = "Pick a Boon";
@@ -29,7 +29,15 @@ namespace LHAN.UI
         public const string DoorsLocked = "Doors locked. Skeletons incoming.";
         public const string FloorLabel = "{0}-{1} · {2}";
         public const string LowEnergy = "Out of juice! Melee or find orbs.";
-        public const string SkillReady = "Rally ready!";
+        public const string SkillReady = "Skill ready!";
+        public const string TitlePrompt = "Pinch and hold to begin";
+        public const string HeroSelectTitle = "Pick a Hero";
+        public const string HeroPrompt = "Hold pinch: play as {0}";
+        public const string AbilityTitle = "Pick an Ability";
+        public const string AbilityHint = "Look or point at a card, pinch and hold";
+        public const string AbilityBack = "Change Hero";
+        public const string RunEndChooseHero = "Choose Hero";
+        public const string RunEndRunItBack = "Run it back";
         public const string NoCrank = "NO CRANK";
         public const string CameraOk = "Camera OK";
         public const string CrankOk = "Crank OK";
@@ -138,7 +146,7 @@ namespace LHAN.UI
 
         public const string VictoryTitle = "RELIC RETURNED";
         public const string DeathTitle = "YOU GOT BONKED";
-        public const string RestartPrompt = "Pinch and hold to run it back";
+        public const string RestartPrompt = "Look at a button, pinch and hold";
 
         public static readonly string[] VictoryQuips =
         {

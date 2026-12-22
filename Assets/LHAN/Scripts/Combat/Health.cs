@@ -22,6 +22,12 @@ namespace LHAN.Combat
         private int maxArmor = 4;
         private bool angelAvailable;
 
+        /// <summary>Returns true to block a hit (Iron Curtain).</summary>
+        public Func<DamageInfo, bool> DamageFilter { get; set; }
+
+        public void GrantInvulnerability(float seconds)
+            => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
+
         public int Max { get => max; set { max = Mathf.Max(1, value); Current = Mathf.Min(Current, max); RaiseVitals(); } }
         public int Current { get; private set; }
         public int Armor { get => armor; private set => armor = Mathf.Max(0, value); }
@@ -78,7 +84,7 @@ namespace LHAN.Combat
 
         public void AddArmor(int amount, bool canExceedMax = false)
         {
-            Armor = canExceedMax ? Armor + Mathf.Max(0, amount) : Mathf.Min(4, Armor + Mathf.Max(0, amount));
+            Armor = canExceedMax ? Armor + Mathf.Max(0, amount) : Mathf.Min(maxArmor, Armor + Mathf.Max(0, amount));
             RaiseVitals();
         }
 
@@ -138,6 +144,8 @@ namespace LHAN.Combat
             if (!IsAlive || info.Amount <= 0) return;
             if (usePlayerInvulnerability && Time.time < invulnerableUntil) return;
 
+            if (DamageFilter != null && DamageFilter(info)) return;
+
             lastDamageAt = Time.time;
             nextArmorRegenAt = lastDamageAt + armorRegenDelay;
             int remaining = info.Amount;
@@ -150,8 +158,11 @@ namespace LHAN.Combat
                 Current = Mathf.Min(Max, 2);
                 invulnerableUntil = Time.time + 2f;
             }
-            else Current = Mathf.Max(0, Current - remaining);
-            if (usePlayerInvulnerability) invulnerableUntil = Time.time + invulnerabilitySeconds;
+            else
+            {
+                Current = Mathf.Max(0, Current - remaining);
+                if (usePlayerInvulnerability) invulnerableUntil = Time.time + invulnerabilitySeconds;
+            }
 
             Damaged?.Invoke(info);
             GameEvents.RaiseDamageDealt(new DamageEvent { Target = this, Amount = info.Amount });

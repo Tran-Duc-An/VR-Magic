@@ -11,7 +11,8 @@ namespace LHAN.Combat
         [SerializeField] private Transform firePoint;
         [SerializeField] private ProjectilePool projectilePool;
         [SerializeField] private Animator animator;
-        private float nextFireAt;
+        private float nextFireAt, nextLowEnergyToast;
+        private readonly System.Random critRandom = LHAN.Core.Rng.For(System.Environment.TickCount, 0, LHAN.Core.RngStream.Ui, 71);
         private bool held, rangedHold;
         private float rallyRateMultiplier = 1f;
 
@@ -19,6 +20,33 @@ namespace LHAN.Combat
         {
             get => rallyRateMultiplier;
             set => rallyRateMultiplier = Mathf.Max(0.01f, value);
+        }
+
+        public int NextAttackMultiplier { get; set; } = 1;
+        public bool AlwaysCritRanged { get; set; }
+        public int BonusPierce { get; set; }
+
+        public void Bind(Animator value, Transform fire)
+        {
+            animator = value;
+            firePoint = fire;
+        }
+
+        public void LaunchSkillProjectile(Vector3 direction, int damage, float speed, float range)
+        {
+            Vector3 origin = transform.position + Vector3.up + direction * 0.5f;
+            var projectile = GetProjectile(null, origin, direction);
+            if (projectile == null) return;
+            projectile.Launch(new ProjectileSpec { speed = speed, radius = 0.15f, lifetime = range / speed },
+                origin, direction, null, Team.Player, damage, DamageKind.Projectile,
+                inventory != null && inventory.BurnOnHit ? StatusKind.Burn : null, 0f, SfxId.Swing);
+        }
+
+        private int ConsumeAttackMultiplier()
+        {
+            int multiplier = Mathf.Max(1, NextAttackMultiplier);
+            NextAttackMultiplier = 1;
+            return multiplier;
         }
 
         private void Awake()
@@ -61,7 +89,15 @@ namespace LHAN.Combat
             if (!spark && !shove && (rangedHold != (weapon.kind == WeaponKind.Ranged))) return;
             if (Time.time < nextFireAt) return;
             if (!spark && !shove && weapon.energyCost > 0 && (inventory == null
-                || !inventory.ConsumeEnergy(inventory.EffectiveEnergyCost(weapon.energyCost)))) return;
+                || !inventory.ConsumeEnergy(inventory.EffectiveEnergyCost(weapon.energyCost))))
+            {
+                if (Time.time >= nextLowEnergyToast)
+                {
+                    nextLowEnergyToast = Time.time + 5f;
+                    LHAN.UI.Toasts.Show(LHAN.UI.Strings.LowEnergy);
+                }
+                return;
+            }
             float rate = spark ? 2f : shove ? (1f / 0.6f) : weapon.rate * RateMultiplier;
             nextFireAt = Time.time + 1f / Mathf.Max(0.01f, rate);
             if (spark) { FireSpark(); return; }
@@ -83,9 +119,10 @@ namespace LHAN.Combat
         {
             yield return new WaitForSeconds(delay);
             if (weapon == null || !isActiveAndEnabled) yield break;
-            bool crit = Random.value < (inventory != null ? inventory.CritChance : 0.05f);
+            bool crit = critRandom.NextDouble() < (inventory != null ? inventory.CritChance : 0.05f);
             int damage = weapon.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Melee) : 0);
             if (crit) damage *= 2;
+            damage *= ConsumeAttackMultiplier();
             hitbox?.Strike(weapon, Team.Player, damage, crit, inventory != null && inventory.BurnOnHit
                 ? StatusKind.Burn : null);
             if (inventory != null && inventory.MeleeSpark)
@@ -98,14 +135,17 @@ namespace LHAN.Combat
             Vector3 direction = aimResolver != null ? aimResolver.DirectionTo(weapon.range, out var _) : transform.forward;
             IAimTarget target = aimResolver != null ? aimResolver.Resolve(weapon.range) : null;
             int count = Mathf.Max(1, weapon.projectilesPerShot);
+            int multiplier = ConsumeAttackMultiplier();
             for (int i = 0; i < count; i++)
             {
                 Projectile projectile = GetProjectile(weapon.projectile.prefab, origin, direction);
                 if (projectile == null) continue;
-                bool crit = Random.value < (inventory != null ? inventory.CritChance : 0.05f);
+                bool crit = AlwaysCritRanged || critRandom.NextDouble() < (inventory != null ? inventory.CritChance : 0.05f);
                 int damage = weapon.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Ranged) : 0);
                 if (crit) damage *= 2;
+                damage *= multiplier;
                 var spec = weapon.projectile;
+                spec.pierce += BonusPierce;
                 if (inventory != null) spec.speed *= inventory.ProjectileSpeedMultiplier;
                 if (spec.lifetime <= 0f)
                     spec.lifetime = weapon.range * (weapon.returns ? 2f : 1f) / Mathf.Max(1f, spec.speed);

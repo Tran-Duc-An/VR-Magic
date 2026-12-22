@@ -10,6 +10,7 @@ namespace LHAN.Dungeon.Interactables
         [SerializeField] private string[] lines;
         private int lastLine = -1;
         private Animator animator;
+        public LHAN.Combat.HeroDef Hero { get; set; }
         public string Quip => quip;
         public string Prompt => quip;
         public bool CanInteract => true;
@@ -25,6 +26,7 @@ namespace LHAN.Dungeon.Interactables
         {
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (animator != null) animator.SetTrigger("Waving");
+            if (lines != null && lines.Length == 0) lines = null;
             if (lines != null && lines.Length > 0)
             {
                 int pick = UnityEngine.Random.Range(0, lines.Length);

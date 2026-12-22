@@ -28,6 +28,13 @@ namespace LHAN.Player
             }
         }
 
+        public void Bind(Transform right, Transform left)
+        {
+            rightHandSlot = right;
+            leftHandSlot = left;
+            Refresh(inventory != null ? inventory.ActiveWeapon : null, inventory != null ? inventory.SecondaryWeapon : null);
+        }
+
         private void Start() => Refresh(inventory != null ? inventory.ActiveWeapon : null,
             inventory != null ? inventory.SecondaryWeapon : null);
 

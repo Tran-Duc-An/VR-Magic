@@ -543,6 +543,29 @@ namespace LHAN.EditorTools
             }
         }
 
+        [MenuItem("LHAN/Build/Crop Button Sprites")]
+        public static void CropButtonSprites()
+        {
+            foreach (var key in UiTheme.SpriteKeys)
+            {
+                string path = SpriteFolder + "/" + key + ".asset";
+                var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(path);
+                if (sprite != null) CropButtonSheet(sprite, path);
+            }
+            AssetDatabase.SaveAssets();
+        }
+
+        /// <summary>button_wide.png is a sheet of eight buttons; keep only the first one, under the same GUID.</summary>
+        private static void CropButtonSheet(Sprite sprite, string path)
+        {
+            if (sprite.texture == null || sprite.texture.name != "button_wide" || sprite.rect.height < 64f) return;
+            var cropped = Sprite.Create(sprite.texture, new Rect(11f, 103f, 26f, 19f), new Vector2(0.5f, 0.5f),
+                25f, 0, SpriteMeshType.FullRect, new Vector4(6f, 6f, 6f, 6f));
+            cropped.name = sprite.name;
+            EditorUtility.CopySerialized(cropped, sprite);
+            EditorUtility.SetDirty(sprite);
+        }
+
         private static void EnsureSproutSprites()
         {
             foreach (var key in UiTheme.SpriteKeys)
@@ -551,6 +574,7 @@ namespace LHAN.EditorTools
                 var existing = AssetDatabase.LoadAssetAtPath<Sprite>(spritePath);
                 if (existing != null)
                 {
+                    CropButtonSheet(existing, spritePath);
                     UiTheme.RegisterSprite(key, existing);
                     continue;
                 }
@@ -563,6 +587,7 @@ namespace LHAN.EditorTools
                     new Vector4(8f, 8f, 8f, 8f));
                 sprite.name = key;
                 AssetDatabase.CreateAsset(sprite, spritePath);
+                CropButtonSheet(sprite, spritePath);
                 UiTheme.RegisterSprite(key, sprite);
             }
             AssetDatabase.SaveAssets();

@@ -68,6 +68,7 @@ namespace LHAN.Player
         private float lastValidRpm;
         private double crankStaleSince = -1;
         private Coroutine dodgeRoutine;
+        private AimResolver aimResolver;
 
         private void Awake()
         {
@@ -85,8 +86,76 @@ namespace LHAN.Player
             BuildVisual();
         }
 
+        public HeroDef Hero { get; private set; }
+
+        private void OnFrostDodge(Vector3 position) => StartCoroutine(FrostPuddle(position));
+
+        /// <summary>Cold Feet (§2.16): a 2 m puddle that chills for 2 s.</summary>
+        private IEnumerator FrostPuddle(Vector3 position)
+        {
+            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            disc.name = "FrostPuddle";
+            Destroy(disc.GetComponent<Collider>());
+            disc.transform.position = new Vector3(position.x, 0.02f, position.z);
+            disc.transform.localScale = new Vector3(4f, 0.01f, 4f);
+            disc.GetComponent<Renderer>().material.color = new Color32(0x64, 0xD2, 0xFF, 0xFF);
+            Destroy(disc, 2f);
+            for (float until = Time.time + 2f; Time.time < until;)
+            {
+                foreach (var effects in FindObjectsByType<StatusEffects>(FindObjectsSortMode.None))
+                {
+                    var target = DamageUtility.Find(effects);
+                    if (target != null && target.Team == Team.Enemy &&
+                        Vector3.Distance(effects.transform.position, position) <= 2f)
+                        effects.Apply(StatusKind.Chill, Team.Player);
+                }
+                yield return new WaitForSeconds(0.25f);
+            }
+        }
+
+        /// <summary>GDD §2.20: take the hero's model, stats and loadout.</summary>
+        public void ApplyHero(HeroDef hero, HeroSkillDef skill)
+        {
+            if (hero == null) return;
+            bool newModel = Hero != hero;
+            Hero = hero;
+            if (vitals != null) vitals.SetBaseStats(hero.maxHp, hero.maxArmor, hero.maxEnergy);
+            if (inventory != null)
+                inventory.SetStartLoadout(hero.activeWeapon, hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
+            if (heroSkill != null) heroSkill.SetSkill(skill != null ? skill : hero.SkillOrDefault(null));
+            if (newModel) SwapModel(hero.modelPrefab);
+            ResetForNewRun();
+        }
+
+        private void SwapModel(GameObject prefab)
+        {
+            if (prefab == null || visual == null) return;
+            var model = Instantiate(prefab, visual, false);
+            model.name = "Model";
+            var next = model.GetComponentInChildren<Animator>();
+            var armMirror = GetComponent<ArmMirror>();
+            // Rebind first so the hand glows move off the old model before it is destroyed.
+            armMirror?.Bind(next, model.transform);
+            for (int i = visual.childCount - 1; i >= 0; i--)
+            {
+                var child = visual.GetChild(i);
+                if (child == model.transform || child.name == "Lantern") continue;
+                child.gameObject.SetActive(false);
+                child.SetParent(null, false);
+                Destroy(child.gameObject);
+            }
+            animator = next;
+            var right = HeroRig.Find(model.transform, "handslot.r");
+            var left = HeroRig.Find(model.transform, "handslot.l");
+            GetComponent<WeaponRunner>()?.Bind(next, right);
+            GetComponent<SpellCaster>()?.Bind(next, right);
+            GetComponent<WeaponVisual>()?.Bind(right, left);
+            LhanLayers.SetRecursive(model, LhanLayers.Player);
+        }
+
         private void Start()
         {
+            if (inventory != null) inventory.FrostDodgeRequested += OnFrostDodge;
             hub = TrackingInputHub.Instance;
             cameraRig = FindFirstObjectByType<ThirdPersonCameraRig>();
             if (hub != null)
@@ -177,13 +246,19 @@ namespace LHAN.Player
             if (State == PlayerState.Dead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
+            if (RunManager.Instance != null && RunManager.Instance.State == RunState.Title)
+            {
+                speed = 0f;
+                return;
+            }
+            ApplyGazeAim();
 
             float now = Time.time;
             for (int i = 0; i < dodgeReadyAt.Length; i++)
                 if (dodgeReadyAt[i] > 0f && now >= dodgeReadyAt[i]) dodgeReadyAt[i] = 0f;
 
             if (hub == null) hub = TrackingInputHub.Instance;
-            float rawRpm = ResolveRawRpm(now);
+            float rawRpm = ResolveRawRpm(TrackingInputHub.Now);
             rpm = Mathf.Lerp(rpm, rawRpm, 1f - Mathf.Exp(-dt / CrankEmaSeconds));
 
             float turnRate = hub != null ? hub.HeadGestures.SteeringTurnRate : 0f;
@@ -205,7 +280,7 @@ namespace LHAN.Player
             if (visual != null)
             {
                 if (animator == null) animator = GetComponentInChildren<Animator>();
-                bool realModel = visual.Find("Knight") != null && visual.Find("Knight").GetComponent<Animator>() != null;
+                bool realModel = animator != null;
                 if (realModel)
                 {
                     // Drive the imported animator's Speed blend (§4.4).
@@ -232,11 +307,21 @@ namespace LHAN.Player
                 speed = 0f;
         }
 
-        private float ResolveRawRpm(float now)
+        /// <summary>FR-INP-05: eye gaze (mouse X on keyboard) biases the aim by up to 20 degrees.</summary>
+        private void ApplyGazeAim()
+        {
+            if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
+            if (hub == null || aimResolver == null) return;
+            var eyes = hub.Current.Eyes;
+            aimResolver.SetAim(0f, eyes.Valid ? eyes.Gaze - hub.Calibration.Gaze0 : Vector2.zero);
+        }
+
+        // Crank timestamps are wall-clock (TrackingInputHub.Now), which drifts from Time.time after any pause.
+        private float ResolveRawRpm(double now)
         {
             if (hub == null) return 0f;
             LegCrankFrame crank = hub.Current.Crank;
-            if (crank.Valid && Mathf.Abs(now - (float)crank.Timestamp) < 1.0f)
+            if (crank.Valid && System.Math.Abs(now - crank.Timestamp) < 1.0)
             {
                 lastCrankTimestamp = crank.Timestamp;
                 lastValidRpm = Mathf.Max(0f, crank.Rpm);
@@ -307,6 +392,10 @@ namespace LHAN.Player
             if (dodgeRoutine != null) { StopCoroutine(dodgeRoutine); dodgeRoutine = null; }
             CancelInvoke(nameof(ResetFromHurt));
             if (vitals != null) vitals.ResetForNewRun();
+            GetComponent<HeroSkill>()?.ResetForNewRun();
+            GetComponent<PlayerStateMachine>()?.SetState(PlayerState.Idle);
+            GetComponent<SpellCaster>()?.ResetForNewRun();
+            GetComponent<WeaponRunner>()?.EndHold();
             // Boons from the previous run must not carry over: reset loadout, gold, boon effects first.
             if (inventory != null) inventory.ResetForNewRun();
             if (health != null)
@@ -332,6 +421,8 @@ namespace LHAN.Player
             State = PlayerState.Idle;
             if (animator != null)
             {
+                // Leave the death pose.
+                if (animator.isActiveAndEnabled) animator.Rebind();
                 animator.ResetTrigger("Dead");
                 animator.ResetTrigger("Hurt");
                 animator.SetFloat("Speed", 0f);
@@ -427,6 +518,7 @@ namespace LHAN.Player
                 animator.SetTrigger("Dodge");
             }
             dodgeRoutine = StartCoroutine(DodgeRoutine(direction));
+            health?.GrantInvulnerability(0.30f); // FR-CMB-03
             inventory?.NotifyDodge(transform.position);
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.Dodge, transform.position);
             return true;

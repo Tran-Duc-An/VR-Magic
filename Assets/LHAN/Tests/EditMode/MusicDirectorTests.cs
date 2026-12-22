@@ -39,6 +39,10 @@ namespace LHAN.Tests
         [Test]
         public void EnterHubDoesNotCreateFallbackAudioAndUsesOnlyOneMusicSource()
         {
+            bool musicWasEnabled = AudioManager.MusicEnabled;
+            AudioManager.MusicEnabled = true;
+            try
+            {
             var instanceField = typeof(AudioManager).GetField("<Instance>k__BackingField",
                 BindingFlags.Static | BindingFlags.NonPublic);
             var previousInstance = instanceField.GetValue(null);
@@ -80,6 +84,8 @@ namespace LHAN.Tests
                 UnityEngine.Object.DestroyImmediate(go);
                 instanceField.SetValue(null, previousInstance);
             }
+            }
+            finally { AudioManager.MusicEnabled = musicWasEnabled; }
         }
 
         private static void AssertDirective(MusicEvent eventType, string expectedTrack, float fadeOut, float fadeIn,

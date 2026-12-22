@@ -16,6 +16,7 @@ namespace LHAN.UI
             rect = transform.Find("Ring") as RectTransform;
             image = rect != null ? rect.GetComponent<Image>() : null;
             viewCamera = Camera.main;
+            if (image != null && image.sprite == null) image.sprite = UiTheme.Ring();
         }
 
         private void Update()

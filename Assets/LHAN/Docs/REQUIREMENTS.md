@@ -1,19 +1,20 @@
 # RELIC RUN — Functional & Non-Functional Requirements (LHAN)
 
-Version 0.2 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
+Version 0.4 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
 
 This document says **what** RELIC RUN must do and how well. The design doc,
 [GAME_DESIGN_AND_ARCHITECTURE.md](GAME_DESIGN_AND_ARCHITECTURE.md) ("GDD"), says **how**, and stays the single source of
 truth for exact values. If a number here disagrees with the GDD, the GDD wins and this file is corrected.
+[TEST_REQUIREMENTS.md](TEST_REQUIREMENTS.md) says **which automated tests to write**, case by case.
 
 ## 1. How to read this document
 
 | Item | Meaning |
 |---|---|
 | ID | `FR-` functional, `NFR-` non-functional, `CON-` constraint. IDs are permanent: never renumber or reuse one. |
-| Priority | **Must** = the game is not shippable without it. **Should** = expected, can slip one release. **Could** = polish. Priorities are proposed here; the GDD does not rank its features. |
+| Priority | **Must** = the game is not shippable without it. **Should** = expected, can slip one release. **Could** = polish. **Later** = deferred, do not build or test at this stage. Priorities are proposed here; the GDD does not rank its features. |
 | Source | GDD section, or **Proposed** when the GDD does not state it. Proposed items need the owner's approval. |
-| Verify | An existing EditMode test class in `Tests/EditMode/`, or the check still needed: *play test*, *profile*, *inspection*. A named test may cover only part of its requirement. |
+| Verify | An existing EditMode test class in `Tests/EditMode/`, a case ID (`T-…`) from [TEST_REQUIREMENTS.md](TEST_REQUIREMENTS.md), or the check still needed: *play test*, *profile*, *inspection*. A named test may cover only part of its requirement. |
 
 ## 2. Scope and context
 
@@ -33,6 +34,8 @@ ability, then plays three random floors ending in a boss. A run lasts about eigh
 
 **Out of scope:** multiplayer, VR headset play, meta-progression between runs, languages other than English, platforms
 other than macOS, saving a run in progress.
+
+**Deferred to a later stage:** music. It is disabled for now; sound effects stay on (GDD §5.10).
 
 ## 3. Functional requirements
 
@@ -126,8 +129,9 @@ other than macOS, saving a run in progress.
 | FR-UI-07 | The pause menu shall let the player change music volume, sound volume, dominant hand and input source. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
 | FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
-| FR-AUD-01 | Music shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Should | §5.10 | MusicDirectorTests |
+| FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |
 | FR-AUD-02 | Combat, pickup and UI actions shall play sound effects generated at startup. | Should | §5.10 | AudioRecipeTests |
+| FR-AUD-03 | At this stage music shall be disabled: no track or sting plays, and no missing-music warning is logged. Sound effects are not affected. | Must | §5.10 | T-RUN-14 |
 
 ### 3.7 Saved data
 
@@ -144,7 +148,7 @@ other than macOS, saving a run in progress.
 | FR-DEV-01 | Editor windows shall show live hand, head and eye tracking with the recognised results. | Should | §7.1, §7.2 | Inspection |
 | FR-DEV-02 | A video simulator shall drive the full tracking pipeline from a video file, with play, pause, step, seek, loop and rate. | Should | §7.3 | Inspection |
 | FR-DEV-03 | Tracking sessions shall be recordable to `.lhtrec` and replayable without a camera or the bridge. | Must | §5.4, §7.1 | GoldenRecordingTests |
-| FR-DEV-04 | Menu commands shall rebuild data assets, prefabs and the game scene, preview any floor by seed, and validate room templates. | Should | §7.4 | DataAssetFactoryTests; RoomTemplateTests |
+| FR-DEV-04 | Menu commands shall rebuild data assets, prefabs and the game scenes (all or one at a time), preview any floor by seed, and validate room templates. | Should | §7.4 | DataAssetFactoryTests; RoomTemplateTests |
 
 ## 4. Non-functional requirements
 
@@ -159,6 +163,7 @@ other than macOS, saving a run in progress.
 | NFR-PER-05 | Reading tracking data each frame shall not allocate memory. | Should | §5.3 | Profile |
 | NFR-PER-06 | No more than 12 enemies shall be alive at once. | Must | §2.14 | Test needed |
 | NFR-PER-07 | Time from a physical pose change to the game action shall be at most 200 ms at the 95th percentile. The 3-frame rule alone uses about 100 ms. | Must | Proposed | Measure with high-speed video |
+| NFR-PER-08 | Changing scene shall take under 1.5 s, fades included, with input ignored meanwhile. | Should | §5.1 | Profile |
 
 ### 4.2 Reliability and recovery
 
@@ -206,6 +211,9 @@ other than macOS, saving a run in progress.
 | NFR-MNT-04 | Input sources shall be swappable at runtime without reloading the scene. | Should | §5.3 | Test needed |
 | NFR-MNT-05 | Gesture recognition shall be covered by regression tests that run with no camera and no bridge. | Must | §8 P2.6 | GoldenRecordingTests |
 | NFR-MNT-06 | Rebuilding generated assets shall keep their GUIDs. | Must | §5.8 | DataAssetFactoryTests |
+| NFR-MNT-07 | The game shall be split into a persistent Boot scene and separate Title, Hub and Dungeon scenes, with at most one of those three loaded at a time. | Must | §5.1 | T-SCN-01, T-SCN-02 |
+| NFR-MNT-08 | Each scene shall be playable on its own from the Editor. | Should | §5.1 | T-SCN-04 |
+| NFR-MNT-09 | Leaving a scene shall remove all its objects and event listeners. | Must | §5.1 | T-SCN-03 |
 
 ### 4.6 Constraints
 
@@ -214,7 +222,7 @@ other than macOS, saving a run in progress.
 | CON-01 | Unity 6000.3, URP 17.3, macOS on Apple Silicon, in the Editor and as a standalone build. | GDD header |
 | CON-02 | All LHAN work stays inside `Assets/LHAN/`. The project's shared URP assets are never edited. | §0, §3.9 |
 | CON-03 | The Sprout Lands UI pack is non-commercial and may not be redistributed. It, the icon pack and the music stay out of git. A commercial release needs a different licence or different art. | §4.1 |
-| CON-04 | The run end screen must credit Clement Panchout for the music. | §4.1, §6.6 |
+| CON-04 | Once music is enabled, the run end screen must credit Clement Panchout for the music. | §4.1, §6.6 |
 | CON-05 | Eye tracking is an estimate from face landmarks, so no required action may depend on gaze alone. | Proposed (follows §2.4, §5.4) |
 
 ## 5. Known gaps in the current code
@@ -243,6 +251,14 @@ not run.** This is not a full audit: a requirement missing from this list has no
 | FR-UI-02 | Maximum HP, armor and energy are fixed at 6, 4 and 180 in the HUD. | `HudController.RefreshPlayer` |
 | NFR-SEC-03 | The bridge's control port and Unity's data port listen on all network interfaces. | `main.swift`, `VisionBridgeSource.Start` |
 | NFR-MNT-01 | The health orb drop uses `UnityEngine.Random`. | `EnemyBrain` |
+| NFR-MNT-01 | Critical hits and Hexley's positions also use `UnityEngine.Random`. | `WeaponRunner`, `HexleyBrain` |
+| FR-ECO-04 | Rally Plus makes the skill cooldown five times longer (75 s) instead of 10 s. | `b_rally_plus`, `Inventory.ApplyBoon` |
+| FR-ECO-04 | Gold Rush cuts shop prices by 75 % instead of 25 %. | `b_gold_rush`, `Inventory.ApplyBoon` |
+| FR-ECO-04 | Big Juice Tank raises maximum energy but does not refill it. | `b_big_tank` |
+| FR-ECO-04 | Angel Pedal gives 0.8 s of immunity instead of 2.0 s. | `Health.ApplyDamage` |
+| FR-ECO-04 | Spark Plug also makes spells cheaper; it should cover ranged weapons only. | `SpellCaster.ReleaseCharge` |
+| FR-CMB-03 | Two spent dodges recharge at the same time, not one after the other. | `PlayerVitals.TrySpendDodgeCharge` |
+| FR-CMB-10 | The per-wave limits on Bone Brutes and Barrel Buddies are never applied. | `WaveDirector.ChooseEnemy` |
 
 ### 5.3 Not connected yet
 
@@ -261,7 +277,7 @@ not run.** This is not a full audit: a requirement missing from this list has no
 | NFR-REL-04 | The no-face signal is raised, but nothing pauses the game. | `HeadGestureDetector.AutoPauseNoFace` |
 | NFR-REL-05 | The player is not told when the bridge fails. | `TrackingInputHub.SourceFailed` |
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |
-| CON-04 | The credit line shows a joke or the stretch reminder, not the music credit. | `RunEndScreen.Refresh` |
+| CON-04 | **Deferred with music.** The credit line shows a joke or the stretch reminder, not the music credit. | `RunEndScreen.Refresh` |
 
 ### 5.4 Specified on 2026-12-22, not built yet
 
@@ -271,7 +287,9 @@ not run.** This is not a full audit: a requirement missing from this list has no
 | FR-RUN-10, FR-CMB-13 | There is one playable hero. The other four are Hub NPCs that only talk, and there are no hero assets. | `PlayerController`, `Npc` |
 | FR-RUN-11, FR-CMB-14 | There is no ability select. Rally Crank is the only skill, and its effect is written into the code. | `HeroSkill` |
 | FR-RUN-12, FR-RUN-05 | The end screen's first button is restart, the second is "Back to Hub", and hero and ability are not shown. | `RunEndScreen` |
+| FR-AUD-03 | There is no switch to turn music off: tracks play whenever their files are imported. | `AudioManager` |
 | FR-INP-14 | The full loop cannot be tested until the screens above exist. | GDD §8, Phase 5 |
+| NFR-MNT-07, NFR-MNT-08, NFR-MNT-09, NFR-PER-08 | The whole game is one scene, `RelicRun.unity`. Title, Hub, floors and end screen are states inside it, and nothing loads scenes. | `SceneBuilder`, `RunManager`, `GameRoot`; GDD §8, Phase 6 |
 
 ## 6. Open questions for the owner
 
@@ -285,5 +303,6 @@ not run.** This is not a full audit: a requirement missing from this list has no
 ## 7. Keeping this current
 
 - Change a value in the GDD first, then here if it is quoted.
+- *Test needed* or *play test* here may already have a case in TEST_REQUIREMENTS.md: check there first (§4, §5, §7).
 - When a gap is fixed, delete its row in the same commit and name the test that proves it in the Verify column.
 - Add new requirements at the end of their group with the next free number.

@@ -1,0 +1,35 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 1800000000000000000000000000000d, type: 3}
+  m_Name: knife_party
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.HeroSkillDef
+  id: knife_party
+  displayName: Knife Party
+  trigger: Horns held
+  effectDescription: 12 knives in a full circle.
+  iconKey: Item/Sword/Sword 1st 64px
+  vfxKey: Golden ring
+  flavor: Everyone is invited.
+  triggerHoldSeconds: 0.4
+  duration: 0
+  weaponRateMultiplier: 1
+  moveSpeedMultiplier: 1
+  cooldown: 12
+  refillDodgeCharges: 0
+  cooldownStartsAfterEffect: 1
+  damage: 5
+  count: 12
+  radius: 0
+  range: 10
+  knockback: 0
+  interval: 0
+  sfx: 21

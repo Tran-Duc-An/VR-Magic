@@ -35,6 +35,24 @@ namespace LHAN.Player
         private double glowStartRight, glowStartLeft;
 
         public float RightIkWeight => rightIkWeight;
+
+        /// <summary>Rebinds to a swapped hero model (same Rig_Medium bone names).</summary>
+        public void Bind(Animator value, Transform model)
+        {
+            animator = value;
+            rightUpperarm = rightShoulder = HeroRig.Find(model, "upperarm.r");
+            rightLowerarm = HeroRig.Find(model, "lowerarm.r");
+            rightWrist = HeroRig.Find(model, "wrist.r");
+            rightHand = HeroRig.Find(model, "hand.r");
+            rightHandSlot = HeroRig.Find(model, "handslot.r");
+            leftUpperarm = leftShoulder = HeroRig.Find(model, "upperarm.l");
+            leftLowerarm = HeroRig.Find(model, "lowerarm.l");
+            leftWrist = HeroRig.Find(model, "wrist.l");
+            leftHand = HeroRig.Find(model, "hand.l");
+            leftHandSlot = HeroRig.Find(model, "handslot.l");
+            if (handGlowRight != null && rightHandSlot != null) handGlowRight.SetParent(rightHandSlot, false);
+            if (handGlowLeft != null && leftHandSlot != null) handGlowLeft.SetParent(leftHandSlot, false);
+        }
         public float LeftIkWeight => leftIkWeight;
 
         private void LateUpdate()
@@ -71,7 +89,7 @@ namespace LHAN.Player
                 return;
             }
 
-            if (!frame.Valid || frame.Points == null) return;
+            if (!frame.Valid || frame.Points == null || upperarm == null || wrist == null) return;
             var face = GetFaceCentre(handedness);
             var fw = GetFaceWidth(handedness);
             var wristPt = frame.Points[0];

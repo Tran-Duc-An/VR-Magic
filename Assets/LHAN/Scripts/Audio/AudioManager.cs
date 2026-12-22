@@ -135,8 +135,12 @@ namespace LHAN.Audio
         public void HandleMusicEvent(MusicEvent musicEvent, int floorIndex = 1, string bossTrackKey = null)
             => musicDirector?.Handle(musicEvent, floorIndex, bossTrackKey);
 
+        /// <summary>GDD §5.10: music is deferred (FR-AUD-03); sound effects stay on.</summary>
+        public static bool MusicEnabled;
+
         internal AudioClip LoadMusic(string key)
         {
+            if (!MusicEnabled) return null;
             if (string.IsNullOrEmpty(key)) return null;
             var clip = Resources.Load<AudioClip>(MusicResourcesPrefix + key);
             if (clip == null && missingMusicWarnings.Add(key))

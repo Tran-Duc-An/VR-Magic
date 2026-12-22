@@ -37,6 +37,7 @@ namespace LHAN.EditorTools
             BuildWeaponPrefabs();
             BuildPickupPrefabs();
             BuildNpcPrefabs();
+            BuildHeroPrefabs();
             BuildInteractablePrefabs();
             BuildEventPrefabs();
             BuildWorldPrefabsAsset();
@@ -371,6 +372,33 @@ namespace LHAN.EditorTools
             }
         }
 
+        /// <summary>GDD §4.3: one model-only prefab per hero, swapped under the player's Visual and used in the Hub.</summary>
+        [MenuItem("LHAN/Build/Rebuild Heroes")]
+        public static void RebuildHeroes()
+        {
+            BuildHeroPrefabs();
+            BuildDataCatalog();
+            AssetDatabase.SaveAssets();
+            Debug.Log("[LHAN] Rebuilt hero prefabs.");
+        }
+
+        private static void BuildHeroPrefabs()
+        {
+            EnsureFolder(PrefabRoot + "/Heroes");
+            foreach (HeroDef hero in LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes"))
+            {
+                string character = hero.id == "h_knight" ? "Knight" : char.ToUpperInvariant(hero.id[2]) + hero.id.Substring(3);
+                var root = new GameObject(hero.id);
+                string modelPath = ModelRoot + "Characters/" + character + ".fbx";
+                GameObject model = InstantiateModel(modelPath, root.transform, "Rig");
+                if (model != null) AttachAnimator(model, AnimatorFactory.PlayerControllerPath);
+                hero.modelPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabRoot + "/Heroes/" + hero.id + ".prefab");
+                hero.hubController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorFactory.NpcControllerPath);
+                EditorUtility.SetDirty(hero);
+                UnityEngine.Object.DestroyImmediate(root);
+            }
+        }
+
         private static void BuildInteractablePrefabs()
         {
             EnsureFolder(PrefabRoot + "/Interactables");
@@ -526,6 +554,8 @@ namespace LHAN.EditorTools
             catalog.enemies = LoadAllAssets<EnemyDef>("Assets/LHAN/ScriptableObjects/Enemies").ToArray();
             catalog.bosses = LoadAllAssets<BossDef>("Assets/LHAN/ScriptableObjects/Bosses").ToArray();
             catalog.events = LoadAllAssets<SpecialEventDef>("Assets/LHAN/ScriptableObjects/Events").ToArray();
+            catalog.heroes = LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes").ToArray();
+            catalog.skills = LoadAllAssets<HeroSkillDef>("Assets/LHAN/ScriptableObjects/Skills").ToArray();
             EditorUtility.SetDirty(catalog);
             DataCatalog.ResetCache();
         }

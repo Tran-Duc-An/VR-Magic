@@ -28,15 +28,38 @@ namespace LHAN.Player
             get
             {
                 int ready = 0;
-                for (int i = 0; i < chargeTimes.Length; i++)
+                for (int i = 0; i < ChargeCount; i++)
                     if (chargeTimes[i] <= Time.time) ready++;
-                return Mathf.Min(ready, dodgeCharges);
+                return ready;
             }
         }
         public bool IsInCombat { get; private set; }
         public float EnergyRegenPerSecond => IsInCombat ? 0f : energyRegenOutOfCombat;
 
-        private readonly float[] chargeTimes = new float[2];
+        private readonly float[] chargeTimes = new float[4];
+        private Inventory inventory;
+        /// <summary>Base charges plus Second Wind.</summary>
+        public int ChargeCount
+        {
+            get
+            {
+                if (inventory == null) inventory = GetComponent<Inventory>();
+                return Mathf.Clamp(dodgeCharges + (inventory != null ? inventory.DodgeChargeBonus : 0), 0, chargeTimes.Length);
+            }
+        }
+
+        public void SetBaseStats(int hp, int armor, int energy)
+        {
+            maxHp = Mathf.Max(1, hp);
+            maxArmor = Mathf.Max(0, armor);
+            maxEnergy = Mathf.Max(0, energy);
+        }
+
+        public void RefillDodgeCharges()
+        {
+            Array.Fill(chargeTimes, 0f);
+            DodgeChargesChanged?.Invoke(DodgeChargesAvailable, ChargeCount);
+        }
         private float lastDamageTime;
         private bool invulnerable;
         private float energyRegenAccumulator;
@@ -107,21 +130,22 @@ namespace LHAN.Player
                 if (chargeTimes[i] != 0f)
                 {
                     chargeTimes[i] = 0f;
-                    DodgeChargesChanged?.Invoke(DodgeChargesAvailable, dodgeCharges);
+                    DodgeChargesChanged?.Invoke(DodgeChargesAvailable, ChargeCount);
                 }
             }
         }
 
         public bool TrySpendDodgeCharge()
         {
-            for (int i = 0; i < chargeTimes.Length; i++)
+            // Charges recharge one at a time (GDD §2.7): a new one starts after the latest pending one.
+            float latest = Time.time;
+            for (int i = 0; i < ChargeCount; i++) latest = Mathf.Max(latest, chargeTimes[i]);
+            for (int i = 0; i < ChargeCount; i++)
             {
-                if (chargeTimes[i] <= Time.time)
-                {
-                    chargeTimes[i] = Time.time + dodgeRechargeSeconds;
-                    DodgeChargesChanged?.Invoke(DodgeChargesAvailable, dodgeCharges);
-                    return true;
-                }
+                if (chargeTimes[i] > Time.time) continue;
+                chargeTimes[i] = latest + dodgeRechargeSeconds;
+                DodgeChargesChanged?.Invoke(DodgeChargesAvailable, ChargeCount);
+                return true;
             }
             return false;
         }

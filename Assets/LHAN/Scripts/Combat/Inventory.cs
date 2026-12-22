@@ -60,6 +60,20 @@ namespace LHAN.Combat
         private ConsumableDef startPotion;
         private int startPotionCount, startGold;
 
+        private int baseArmor = 4, baseEnergy = 180;
+        /// <summary>Free Refill: energy costs are zero while set.</summary>
+        public bool FreeEnergy { get; set; }
+
+        /// <summary>The selected hero's start loadout (GDD §2.20); applied by ResetForNewRun.</summary>
+        public void SetStartLoadout(WeaponDef active, WeaponDef secondary, SpellDef startingSpell, int armor, int energy)
+        {
+            startActive = active;
+            startSecondary = secondary;
+            startSpell = startingSpell;
+            baseArmor = armor;
+            baseEnergy = energy;
+        }
+
         private void Awake()
         {
             // Inspector values are the starting loadout; remember them for ResetForNewRun.
@@ -81,8 +95,9 @@ namespace LHAN.Combat
             potionCount = startPotionCount;
             gold = startGold;
 
-            armorMax = 4;
-            energyMax = 180;
+            armorMax = baseArmor;
+            energyMax = baseEnergy;
+            FreeEnergy = false;
             moveMultiplier = 1f;
             meleeDamageBonus = 0f;
             rangedDamageBonus = 0f;
@@ -167,7 +182,7 @@ namespace LHAN.Combat
         public int EnergyCostDown => energyCostReduction;
 
         public bool ConsumeEnergy(int amount)
-            => Vitals != null && Vitals.SpendEnergy(Mathf.Max(0, amount));
+            => FreeEnergy || (Vitals != null && Vitals.SpendEnergy(Mathf.Max(0, amount)));
 
         public void RestoreEnergy(int amount) => Vitals?.RestoreEnergy(Mathf.Max(0, amount));
 

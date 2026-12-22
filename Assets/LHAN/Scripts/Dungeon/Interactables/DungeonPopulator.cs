@@ -53,36 +53,60 @@ namespace LHAN.Dungeon.Interactables
         public static void PopulateHub(RoomRuntime room)
         {
             CreatePortal(room, "StartPortal", false);
-            WorldPrefabs library = WorldPrefabs.Load();
-            for (int i = 0; i < room.NpcPoints.Count; i++)
+            var manager = RunManager.Instance;
+            var heroes = new System.Collections.Generic.List<HeroDef>();
+            foreach (var hero in DataCatalog.FindAll<HeroDef>())
+                if (hero != null) heroes.Add(hero);
+            heroes.Sort((x, y) => x.order.CompareTo(y.order));
+            HeroDef played = manager != null && manager.SelectedHero != null ? manager.SelectedHero
+                : heroes.Count > 0 ? heroes[0] : null;
+            int point = 0;
+            foreach (var hero in heroes)
             {
-                Vector3 point = room.NpcPoints[i];
-                GameObject npcPrefab = library != null && library.hubNpcs != null && library.hubNpcs.Length > 0
-                    ? library.hubNpcs[i % library.hubNpcs.Length] : null;
-                GameObject go = npcPrefab != null ? UnityEngine.Object.Instantiate(npcPrefab, room.transform) : new GameObject("Npc_" + i);
-                go.name = "Npc_" + i;
-                if (npcPrefab == null)
-                {
-                    go.transform.SetParent(room.transform, false);
-                    go.transform.localPosition = room.transform.InverseTransformPoint(point) + new Vector3(0f, 0.9f, 0f);
-                    var body = CreateCubeChild(go.transform, "Body", new Vector3(0f, -0.85f, 0f), new Vector3(0.7f, 1.7f, 0.7f), new Color(0.35f, 0.32f, 0.45f));
-                    if (body != null) body.transform.localRotation = Quaternion.identity;
-                }
-                else
-                {
-                    go.transform.position = point;
-                }
-                var npc = go.GetComponent<Npc>();
-                if (npc == null) npc = go.AddComponent<Npc>();
-                string[] quips = HubNpcQuips[i % HubNpcQuips.Length];
-                npc.ConfigureLines(quips);
-                Vector3 toCentre = (room.transform.position + Vector3.up * 1f) - go.transform.position;
-                toCentre.y = 0f;
-                if (toCentre.sqrMagnitude > 0.001f) go.transform.rotation = Quaternion.LookRotation(toCentre);
+                if (hero == played || point >= room.NpcPoints.Count) continue;
+                SpawnHubHero(hero, room.NpcPoints[point++], CenterOf(room), room.transform);
             }
             // §3.10: stone plaque with best time and win count (world-space TMP text).
             Vector3 centre = CenterOf(room);
             LHAN.UI.HubPlaque.Create(room.transform, centre + new Vector3(-6f, 0f, 2.5f), centre);
+        }
+
+        /// <summary>§3.10: an unplayed hero standing on an N tile.</summary>
+        public static Npc SpawnHubHero(HeroDef hero, Vector3 position, Vector3 centre, Transform parent)
+        {
+            var go = new GameObject("Hero_" + hero.id);
+            go.transform.SetParent(parent, false);
+            go.transform.position = position;
+            if (hero.modelPrefab != null)
+            {
+                var model = UnityEngine.Object.Instantiate(hero.modelPrefab, go.transform, false);
+                var animator = model.GetComponentInChildren<Animator>();
+                if (animator != null && hero.hubController != null) animator.runtimeAnimatorController = hero.hubController;
+            }
+            var npc = go.AddComponent<Npc>();
+            npc.Hero = hero;
+            npc.ConfigureLines(hero.lines);
+            Vector3 toCentre = centre - position;
+            toCentre.y = 0f;
+            if (toCentre.sqrMagnitude > 0.001f) go.transform.rotation = Quaternion.LookRotation(toCentre);
+            return npc;
+        }
+
+        /// <summary>Swaps the player with a hub hero; the previous hero takes the freed tile.</summary>
+        public static void SwapHubHero(Npc npc)
+        {
+            var manager = RunManager.Instance;
+            if (manager == null || npc == null || npc.Hero == null) return;
+            HeroDef previous = manager.SelectedHero;
+            HeroDef next = npc.Hero;
+            Vector3 position = npc.transform.position;
+            Transform parent = npc.transform.parent;
+            Vector3 centre = parent != null ? parent.position : Vector3.zero;
+            npc.gameObject.SetActive(false);
+            UnityEngine.Object.Destroy(npc.gameObject);
+            manager.SelectHero(next);
+            if (previous != null) SpawnHubHero(previous, position, centre, parent);
+            LHAN.Audio.AudioManager.Instance?.Play(SfxId.UiConfirm);
         }
 
         public static Chest CreateChest(Vector3 position, ChestType type, Transform parent = null)

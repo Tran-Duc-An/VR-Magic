@@ -26,7 +26,7 @@ namespace LHAN.Tests
 
             AssertTypedAssets<WeaponDef>("Weapons", 12);
             AssertTypedAssets<SpellDef>("Spells", 6);
-            AssertTypedAssets<HeroSkillDef>("Skills", 1);
+            AssertTypedAssets<HeroSkillDef>("Skills", 10);
             AssertTypedAssets<ConsumableDef>("Consumables", 3);
             AssertTypedAssets<EnemyDef>("Enemies", 7);
             AssertTypedAssets<BossDef>("Bosses", 2);
