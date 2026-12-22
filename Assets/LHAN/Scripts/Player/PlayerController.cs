@@ -40,6 +40,10 @@ namespace LHAN.Player
         public int Hp => health != null ? health.Current : hp;
         public int Armor => health != null ? health.Armor : armor;
         public int Energy => health != null ? health.Energy : energy;
+        // Current maxima, including boon increases (Health holds the live values).
+        public int MaxHp => health != null ? health.Max : hp;
+        public int MaxArmor => health != null ? health.MaxArmor : armor;
+        public int MaxEnergy => health != null ? health.MaxEnergy : energy;
         public int Gold => inventory != null ? inventory.Gold : gold;
 
         public static float SteeringTurnRate(float yawRelativeDegrees)
@@ -303,12 +307,20 @@ namespace LHAN.Player
             if (dodgeRoutine != null) { StopCoroutine(dodgeRoutine); dodgeRoutine = null; }
             CancelInvoke(nameof(ResetFromHurt));
             if (vitals != null) vitals.ResetForNewRun();
+            // Boons from the previous run must not carry over: reset loadout, gold, boon effects first.
+            if (inventory != null) inventory.ResetForNewRun();
             if (health != null)
             {
-                int maxHp = vitals != null ? vitals.MaxHp : hp;
-                int maxArmor = vitals != null ? vitals.MaxArmor : armor;
-                int maxEnergy = vitals != null ? vitals.MaxEnergy : energy;
-                health.Configure(LHAN.Combat.Team.Player, maxHp, maxArmor, maxEnergy);
+                int baseHp = vitals != null ? vitals.MaxHp : hp;
+                int baseArmor = vitals != null ? vitals.MaxArmor : armor;
+                int baseEnergy = vitals != null ? vitals.MaxEnergy : energy;
+                health.Configure(LHAN.Combat.Team.Player, baseHp, baseArmor, baseEnergy);
+                // Health keeps boon-raised maxima, so put them back to the base values.
+                health.SetArmorMaximum(baseArmor);
+                health.MaxEnergy = baseEnergy;
+                health.SetArmorRegeneration(
+                    inventory != null ? inventory.ArmorRegenDelay : 2.5f,
+                    inventory != null ? inventory.ArmorRegenInterval : 0.8f);
             }
             else
             {
@@ -368,7 +380,7 @@ namespace LHAN.Player
             GameEvents.RaiseVitalsChanged(new VitalsSnapshot
             {
                 Hp = hp,
-                MaxHp = 6,
+                MaxHp = health != null ? health.Max : hp,
                 Armor = armor,
                 Energy = energy
             });

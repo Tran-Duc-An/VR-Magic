@@ -335,6 +335,8 @@ namespace LHAN.Core
 
         public void NotifyRoomCleared(RoomRuntime room)
         {
+            // Callers unlock the room first, so do not test room.Cleared here.
+            if (room != null) Context.Stats.roomsCleared++;
             room?.Unlock();
             if (State == RunState.RoomCombat) SetState(RunState.FloorPlay);
             audioManager?.HandleMusicEvent(MusicEvent.RoomCleared, Context.FloorIndex);

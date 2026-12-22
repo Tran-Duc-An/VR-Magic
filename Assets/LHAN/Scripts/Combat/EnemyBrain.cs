@@ -279,12 +279,17 @@ namespace LHAN.Combat
             var drop = LHAN.Combat.Loot.LootResolver.RollEnemyDrop(Def,
                 LHAN.Combat.Loot.LootResolver.CurrentRunLootRandom(GetInstanceID()));
             if (drop.Amount > 0) LHAN.Combat.Loot.LootPickup.Spawn(drop, transform.position + Vector3.up * 0.25f);
-            if (UnityEngine.Random.value < 0.03f)
+            // NFR-MNT-01: gameplay randomness goes through Rng, keyed by the run seed and the enemy's position.
+            int runSeed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;
+            int runFloor = RunManager.Instance != null ? RunManager.Instance.Context.FloorIndex : 0;
+            int orbSalt = Mathf.RoundToInt(transform.position.x * 10f) * 31 + Mathf.RoundToInt(transform.position.z * 10f);
+            if (Rng.For(runSeed, runFloor, RngStream.Loot, orbSalt).NextDouble() < 0.03)
                 LHAN.Combat.Loot.LootPickup.Spawn(new LHAN.Combat.Loot.LootRoll
                 {
                     Kind = LootKind.HealthOrb, Amount = 1
                 }, transform.position + Vector3.up * 0.35f);
             int goldDrop = drop.Kind == LootKind.Gold ? drop.Amount * (Def != null && Def.id == "e_bone_brute" ? 3 : 1) : 0;
+            if (RunManager.Instance != null) RunManager.Instance.Context.Stats.kills++;
             GameEvents.RaiseEnemyKilled(new EnemyKilledEvent { Enemy = this, Gold = goldDrop });
             Died?.Invoke();
             StartCoroutine(DespawnAfterDeath());

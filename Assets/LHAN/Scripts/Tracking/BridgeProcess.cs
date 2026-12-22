@@ -107,7 +107,7 @@ namespace LHAN.Tracking
         {
             try
             {
-                using (var udp = new UdpClient())
+                using (var udp = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0)))
                 {
                     udp.Client.ReceiveTimeout = 150;
                     var ping = BridgeProtocol.Build(new BridgeControlPacket { Command = BridgeCommand.Ping });

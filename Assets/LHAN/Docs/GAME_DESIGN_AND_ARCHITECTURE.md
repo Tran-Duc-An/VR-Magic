@@ -1,6 +1,6 @@
 # RELIC RUN — Game Design & Systems Architecture (LHAN)
 
-Version 1.0 · 2026-12-20 · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
+Version 1.1 · 2026-12-22 (adds title, hero select and ability select) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
 
 This document is the **single source of truth** for the LHAN game. Implementation agents build from it ticket by ticket
 (§8). Every number, state, string, layout and file path here is final. If a value is wrong in play-testing, change it
@@ -23,6 +23,8 @@ This document is the **single source of truth** for the LHAN game. Implementatio
 | Legacy | The current contents of `Assets/LHAN/` (Scripts/CrankKnight, Scripts/UI, Editor/LHANSetup.cs, Scenes/LHAN.unity, Art/, Resources/) are **not used** by this design. Ticket P0.1 moves them to `Assets/LHAN/Legacy/` with GUIDs preserved. New code never references them. |
 | Namespaces | `LHAN.Core`, `LHAN.Tracking`, `LHAN.Player`, `LHAN.Combat`, `LHAN.Dungeon`, `LHAN.UI`, `LHAN.Audio`, `LHAN.EditorTools`, `LHAN.Tests`. |
 | Wording in this doc | "must" = acceptance-tested. Tables are normative. Code blocks are exact signatures (bodies may be added, signatures may not change). |
+| "The knight" | Everywhere in this doc, "the knight" means the player's character, whichever hero (§2.20) is selected. "Crank Knight" means that one hero. |
+| "Hub" | The Hub is the hero select room. Players see "Pick a Hero"; code, docs and `RunState` say `Hub`. |
 
 ---
 
@@ -30,7 +32,7 @@ This document is the **single source of truth** for the LHAN game. Implementatio
 
 ### 1.1 Premise (shown on the Hub loading card)
 
-> The Gloomkeep, a very rude castle, swallowed the Ember Relic and now refuses to give it back. You are the Crank Knight:
+> The Gloomkeep, a very rude castle, swallowed the Ember Relic and now refuses to give it back. Pick a hero,
 > strap into your pedal-powered rig, pump those legs, wave your hands to sling spells, and clear three floors of random
 > rooms full of skeletons who have opinions. Grab shinies. Bonk the boss. Lose? Run it back. It takes eight minutes.
 
@@ -44,8 +46,14 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 
 | ID | Text | Max |
 |---|---|---|
-| `HubTitle` | RELIC RUN | 12 |
-| `HubSubtitle` | A Crank Knight Situation | 28 |
+| `HubTitle` | RELIC RUN (title screen) | 12 |
+| `HubSubtitle` | A Crank Knight Situation (title screen) | 28 |
+| `TitlePrompt` | Pinch and hold to begin | 40 |
+| `HeroSelectTitle` | Pick a Hero | 16 |
+| `HeroPrompt` | Hold pinch: play as {0} | 32 |
+| `AbilityTitle` | Pick an Ability | 16 |
+| `AbilityHint` | Look or point at a card, pinch and hold | 44 |
+| `AbilityBack` | Change Hero | 12 |
 | `HubPrompt` | Pinch and hold to start pedalling | 40 |
 | `HubCalibrate` | Look at the relic and sit still... | 40 |
 | `HubCalibrated` | Calibrated. Your face is lovely. | 40 |
@@ -57,7 +65,7 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 | `PauseResume` | Resume | 12 |
 | `PauseRecalibrate` | Recalibrate | 12 |
 | `PauseRestart` | Restart Run | 12 |
-| `PauseQuit` | Back to Hub | 12 |
+| `PauseQuit` | Choose Hero | 12 |
 | `AutoPauseNoFace` | Where did you go? Paused. | 32 |
 | `TrackingLostHand` | Hand lost - show me your hand | 32 |
 | `BuffTitle` | Pick a Boon | 16 |
@@ -71,7 +79,7 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 | `DoorsLocked` | Doors locked. Skeletons incoming. | 36 |
 | `FloorLabel` | {0}-{1} · {2} | 32 |
 | `LowEnergy` | Out of juice! Melee or find orbs. | 36 |
-| `SkillReady` | Rally ready! | 16 |
+| `SkillReady` | Skill ready! | 16 |
 
 **Floor names** (`FloorName1..3`): `Bone Lobby`, `The Rattling Halls`, `Relic Penthouse`.
 
@@ -92,7 +100,7 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 | 3 | Boss bonked. Pedals smoking. | The floor was lava. It was skeletons. |
 | 4 | Ember Relic: 1, Gloomkeep: 0. | Your rig needs a nap. Run it back! |
 
-Run end titles: `VictoryTitle` = `RELIC RETURNED`, `DeathTitle` = `YOU GOT BONKED`. Restart prompt `RestartPrompt` = `Pinch and hold to run it back`.
+Run end titles: `VictoryTitle` = `RELIC RETURNED`, `DeathTitle` = `YOU GOT BONKED`. Run end buttons: `RunEndChooseHero` = `Choose Hero`, `RunEndRestart` = `Run it back`. Prompt `RestartPrompt` = `Look at a button, pinch and hold`.
 
 **Room name tags** (shown 1.5 s top-centre when entering a room, picked per room type with `Rng.Stream.Ui`)
 
@@ -106,31 +114,35 @@ Run end titles: `VictoryTitle` = `RELIC RETURNED`, `DeathTitle` = `YOU GOT BONKE
 | Portal | Exit, Probably |
 | Boss | Relic Penthouse |
 
-Weapon, spell, buff and event flavour lines are in their tables (§2.10–§2.18) and go into each asset's `flavor` field.
+Weapon, spell, skill, buff, event and hero lines are in their tables (§2.10–§2.18, §2.20) and go into each asset's `flavor` field.
 
 ### 1.3 Run flow (start to end)
 
 ```
-Hub (calibrate, NPC quips, start portal)
- └─ Starter Boon: pick 1 of 3
-     └─ Floor 1 "Bone Lobby"       : Spawn → Combat ×2 (+0–2 optional) / Chest / Special (!) → Portal
-         └─ Boon: pick 1 of 3
-             └─ Floor 2 "The Rattling Halls": Spawn → Combat ×2 (+1–2 optional) / Shop / Special (!) → Portal
+Title screen (app launch only)
+ └─ Hub = hero select (calibrate, walk up to a hero to play as them, start portal)
+     └─ Ability select: pick 1 of the hero's 2 skills
+         └─ Starter Boon: pick 1 of 3
+             └─ Floor 1 "Bone Lobby"       : Spawn → Combat ×2 (+0–2 optional) / Chest / Special (!) → Portal
                  └─ Boon: pick 1 of 3
-                     └─ Floor 3 "Relic Penthouse": Spawn → Combat ×3 (+0–1 optional) / Shop / Special (!) → Boss
-                         └─ Victory screen → Instant Restart (new seed) or Hub
-Death at any point → Death screen → Instant Restart (new seed) or Hub
+                     └─ Floor 2 "The Rattling Halls": Spawn → Combat ×2 (+1–2 optional) / Shop / Special (!) → Portal
+                         └─ Boon: pick 1 of 3
+                             └─ Floor 3 "Relic Penthouse": Spawn → Combat ×3 (+0–1 optional) / Shop / Special (!) → Boss
+                                 └─ Victory screen → Hub (default) or Instant Restart
+Death at any point → Death screen → Hub (default) or Instant Restart
 ```
 
+- The loop is Hub → ability → run → end screen → Hub. The title screen is not shown again until the app is relaunched.
 - Total boons per run: 3 (starter + after F1 + after F2).
-- Instant restart: from Run End screen, pinch-hold 0.8 s → new run starts at Floor 1 **Starter Boon** with no Hub, under 1.0 s of loading (floors are generated in-scene, §3).
-- No meta-progression. The Hub shows best time and win count only (`PlayerPrefs`, §5.11).
+- **Choose Hero** is the default button on the Run End screen and returns to the Hub, with the last hero still selected.
+- Instant restart (**Run it back**): from Run End screen, pinch-hold 0.8 s → new run with a new seed and the **same hero and ability**, starting at the Floor 1 **Starter Boon** with no Hub, under 1.0 s of loading (floors are generated in-scene, §3).
+- No meta-progression. All 5 heroes and all 10 abilities are available from the first launch. The Hub shows best time and win count only, and the game remembers the last hero and ability (`PlayerPrefs`, §5.11).
 
 ### 1.4 Run duration & pacing targets
 
 | Segment | Target time | Rule that enforces it |
 |---|---|---|
-| Hub → first boon | 0:20 | Calibration 2.0 s; start portal 8 m from spawn. |
+| Hub → first boon | 0:20 keeping the same hero, 0:40 changing hero | Calibration 2.0 s; start portal 8 m from spawn; last hero and ability are preselected. |
 | Floor 1 | 2:00 | 2–4 combat rooms × 2 waves; room 28 m. |
 | Floor 2 | 2:30 | 3–4 combat rooms × 3 waves. |
 | Floor 3 incl. boss | 3:00 | 3–4 combat rooms × 3 waves + boss ≈ 1:30. |
@@ -149,7 +161,7 @@ Pacing rules:
 | Combat rooms never require movement to progress waves; the player can fight standing still. | — | Enemies come to the player (§2.14). |
 | Max continuous combat per room | ≤ 60 s typical; wave timer forces next wave at 20 s so rooms never stall. | `WaveDirector` |
 | Rest beat between rooms | Cleared rooms: +3 energy/s regen, no enemies; doors open. | `PlayerVitals` |
-| Boon screen | Game time frozen; crank input ignored. Natural leg rest of 5–15 s. | `RunManager.BoonChoice` |
+| Boon and ability screens | Game time frozen; crank input ignored. Natural leg rest of 5–15 s. | `RunManager` (`BoonChoice`, `AbilitySelect`) |
 | Gesture rest | Melee and ranged are **hold** gestures (Fist, Point) — no repeated flicking. Any hand can be the active hand (§2.3); the other arm rests. | `GestureRouter` |
 | Long-hold cap | Open-palm charge auto-releases at 4.0 s so the arm is never held up indefinitely. | `SpellCaster` |
 | Fatigue nudge | If average cadence over last 60 s < 25 RPM during combat, show toast "Legs tired? Keys work too." once per run. | `HudToasts` |
@@ -160,10 +172,14 @@ Pacing rules:
 ```mermaid
 stateDiagram-v2
     [*] --> Boot
-    Boot --> Hub: services ready
+    Boot --> Title: services ready, Hub built behind the title
+    Title --> Hub: confirm (pinch-hold 0.8 s)
     Hub --> Calibrating: first face frame OR menu Recalibrate
     Calibrating --> Hub: 2.0 s stable capture
-    Hub --> BoonChoice: start portal entered (pinch-hold 0.8 s)
+    Hub --> Hub: hero picked (swap in place)
+    Hub --> AbilitySelect: start portal entered (pinch-hold 0.8 s)
+    AbilitySelect --> BoonChoice: ability picked (new run)
+    AbilitySelect --> Hub: Change Hero
     BoonChoice --> FloorLoading: boon picked
     FloorLoading --> FloorPlay: generation + spawn done
     FloorPlay --> RoomCombat: player enters uncleared combat room
@@ -178,20 +194,25 @@ stateDiagram-v2
     RoomCombat --> Paused: pause input
     BossFight --> Paused: pause input
     Paused --> FloorPlay: resume (returns to previous state)
-    Victory --> BoonChoice: instant restart (new seed, floor 1)
-    Death --> BoonChoice: instant restart (new seed, floor 1)
-    Victory --> Hub: Back to Hub
-    Death --> Hub: Back to Hub
-    Paused --> Hub: Back to Hub
+    Victory --> Hub: Choose Hero (default)
+    Death --> Hub: Choose Hero (default)
+    Victory --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
+    Death --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
+    Paused --> BoonChoice: Restart Run (confirmed)
+    Paused --> Hub: Choose Hero
 ```
 
 Transition table (normative):
 
 | From | To | Trigger | Actions on enter of target |
 |---|---|---|---|
-| Boot | Hub | `GameRoot.Awake` finished, all services registered | Build Hub area (§3.10), play `Music.Hub`, show Hub UI. |
+| Boot | Title | `GameRoot.Awake` finished, all services registered | Load last hero and ability (§5.11), build Hub area (§3.10), play `Music_Hub`, show the title screen over the Hub. The knight does not move. |
+| Title | Hub | Pinch-hold 0.8 s, Enter, or click | Hide the title, show the Hub UI. Music continues without a restart. |
 | Hub | Calibrating | First valid `HeadPoseFrame`, or Pause ▸ Recalibrate | Show `HubCalibrate`; capture 2.0 s of head yaw/pitch/roll and gaze; store as neutral. Fails (variance yaw > 4°) → restart capture. |
-| Hub | BoonChoice | Player in start portal trigger + pinch-hold 0.8 s | `RunContext.NewRun(seed)`; floor = 1; boon kind = Starter. |
+| Hub | Hub | Pinch-hold 0.8 s within 2.0 m of a hero | `RunManager.SelectHero(hero)`: the player takes that hero's model, stats and loadout, the previous hero takes the freed spot, and the hero is saved. The ability resets to the new hero's first one. |
+| Hub | AbilitySelect | Player in start portal trigger + pinch-hold 0.8 s | `Time.timeScale = 0`; show the selected hero's two skills, last used one preselected. |
+| AbilitySelect | Hub | "Change Hero" confirmed, or Esc | `Time.timeScale = 1`; player is placed at the Hub spawn. |
+| AbilitySelect | BoonChoice | Ability card confirmed | Save the ability; `RunContext.NewRun(seed)`; reset the player to the hero's start stats and loadout; floor = 1; boon kind = Starter. |
 | BoonChoice | FloorLoading | Boon card confirmed | Apply boon; `Time.timeScale` back to 1. |
 | FloorLoading | FloorPlay | `DungeonBuilder.Build(floorPlan)` complete | Teleport player to Spawn room centre facing the only door; play floor explore music. |
 | FloorPlay | RoomCombat | Player 2.5 m inside an uncleared Combat/Champion room | Lock doors, `WaveDirector.Begin(room)`, crossfade to combat music 0.75 s. |
@@ -203,10 +224,11 @@ Transition table (normative):
 | any combat state | Death | Player HP reaches 0 | Player `Death_A` anim 1.5 s, slow-mo 0.3× for 1.0 s, then Run End (death). Save stats. |
 | FloorPlay/RoomCombat/BossFight | Paused | Esc / P key, both-palms 1.0 s, or no face for 3.0 s | `Time.timeScale = 0`, show Pause menu. |
 | Paused | previous | Resume | `Time.timeScale = 1` after a 0.5 s "3-2-1" fade (unscaled). |
-| Victory/Death | BoonChoice | Pinch-hold 0.8 s on Restart | `DungeonBuilder.Clear()`, `RunContext.NewRun(newSeed)`. |
-| Victory/Death/Paused | Hub | Back to Hub button | Clear dungeon, rebuild Hub. |
+| Victory/Death | Hub | "Choose Hero" (default button) | Clear dungeon, rebuild Hub with the last hero selected and at full health. |
+| Victory/Death/Paused | BoonChoice | "Run it back", or Pause ▸ Restart Run after its confirmation | `DungeonBuilder.Clear()`, `RunContext.NewRun(newSeed)`, reset the player to the hero's start stats and loadout. Hero and ability are kept. |
+| Paused | Hub | "Choose Hero" button | Same as Victory/Death → Hub. The run is lost and no stats are saved. |
 
-`RunState` enum: `Boot, Hub, Calibrating, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death`.
+`RunState` enum: `Boot, Title, Hub, Calibrating, AbilitySelect, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death`.
 
 ### 1.7 Player state machine (`LHAN.Player.PlayerStateMachine`)
 
@@ -319,17 +341,17 @@ Rules, evaluated in this priority order (first match wins); `score` = the rule's
 | `Point` | **Hold** | Fires immediately, repeats at weapon cadence while held | Ranged attack with active weapon if ranged; if melee weapon active, fires the hero's **Spark** (dmg 2, 0 energy, 2.0/s, 16 m) | Weapon cadence; no fire if energy < cost (toast `LowEnergy`, once per 5 s) | Arm aims at target. |
 | `OpenPalm` | **Hold → release** | Charge starts after 0.25 s held. Release (pose change or hand lost > 0.25 s) with charge ≥ 0.60 s casts. Charge caps at 1.50 s. Auto-release at 4.00 s held. | Cast equipped spell; power = 1.0 at 0.60 s → 1.5 at 1.50 s, linear | Spell cooldown 1.5 s after a cast; energy paid on release | Release < 0.60 s = fizzle, no cost, no cooldown. |
 | `Pinch` | **Tap** | Stable for 0.10–0.70 s, then released | Interact with nearest interactable in 2.0 m (chest, pickup, portal, NPC, special-room object) | 0.4 s | Tap does nothing if no interactable. |
-| `Pinch` | **Hold** | Stable ≥ 0.80 s (radial fill shown from 0.10 s) | Confirm: shop purchase, swap weapon from floor when both slots full, UI confirm (boon card, menu button, restart) | 0.6 s | Prevents accidental buys. |
+| `Pinch` | **Hold** | Stable ≥ 0.80 s (radial fill shown from 0.10 s) | Confirm: shop purchase, swap weapon from floor when both slots full, play as a hero (Hub), UI confirm (title, ability or boon card, menu button, restart) | 0.6 s | Prevents accidental buys. |
 | `Victory` | **Hold** | Stable ≥ 0.30 s | Swap active ↔ secondary weapon | 0.8 s, and pose must be released before the next swap | Plays `Use_Item` (upper body). |
 | `ThumbsUp` | **Hold** | Stable ≥ 0.50 s | Drink potion from potion slot | 1.0 s | No effect if slot empty (toast "No potions."). |
-| `Horns` | **Hold** | Stable ≥ 0.40 s | Hero skill **Rally Crank** (§2.12) if ready | Skill cooldown 15 s | Plays `Ranged_Magic_Raise`. |
+| `Horns` | **Hold** | Stable ≥ 0.40 s | The hero skill picked at ability select (§2.12), if ready | Per skill (§2.12) | Plays `Ranged_Magic_Raise`. |
 | both `OpenPalm` | **Hold** | Both hands stable OpenPalm ≥ 1.00 s simultaneously | Pause | — | Only when two hands tracked. Cancels any charge without cost. |
 | `None` | — | — | Rest. Arm returns to animation after 0.3 s. | — | — |
 
 Global action rules:
 1. Only one hand-driven action category runs at a time (attack, charge, interact, swap, potion, skill). A new stable pose ends the previous category.
 2. During `Dodging` (0.25 s) no attack fires; held Fist/Point resume after the dodge without re-gesturing.
-3. During `BoonChoice`, `Paused`, `Victory`, `Death`, `Hub` the router sends poses to the UI (§6.7) instead of combat.
+3. During `Title`, `AbilitySelect`, `BoonChoice`, `Paused`, `Victory`, `Death` the router sends poses to the UI (§6.7) instead of combat. During `Hub` only pinch works, and it goes to the world (heroes, start portal).
 
 ### 2.4 Tracking loss fallback (normative)
 
@@ -395,20 +417,40 @@ All three dodges consume a dodge charge (§2.7). Without a charge, the trigger i
 | R (hold) | OpenPalm |
 | F | Pinch (tap / hold) |
 | 1 | Victory · 2 ThumbsUp · 3 Horns |
-| Esc / P | Pause |
+| ← / → / ↑ / ↓ (or A / D for cards and buttons) | Move the selection on any screen |
+| Enter | Confirm the selection at once (no hold) |
+| Mouse Left (click, on a screen) | Select and confirm the clicked card or button |
+| Esc / P | Pause; Esc on Ability select = Change Hero |
 | C | Recalibrate |
 | F1 | Help overlay listing every key (Big Sur rule: every key is listed) |
+
+**The whole game must be playable with keyboard and mouse only**, with no camera, crank or calibration. This is how the game is tested day to day. One full loop on keys:
+
+| Step | Keys |
+|---|---|
+| Title | Enter, or click |
+| Hub: change hero (optional) | W and A / D to walk up to a hero, hold F 0.8 s |
+| Hub: start | W and A / D into the start portal, hold F 0.8 s |
+| Ability select, boon choice | ← / → then Enter, or click a card |
+| Floors and boss | W move, A / D turn, Q / E / S / Space dodge, mouse aim, Left melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
+| Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
+
+- Keys work in every tracking profile at any time, with no mode switch.
+- Calibration is skipped when there is no face, and never blocks the start portal.
+- A missing camera or crank shows `HubNoCamera` / `HubNoCrank` once and never pauses the game.
 
 Keyboard input uses the Input System (`Keyboard.current`, `Mouse.current`), never `UnityEngine.Input`.
 
 ### 2.7 Player stats
 
+Max HP, Armor, Energy and the start loadout come from the selected hero (§2.20). Every other row is the same for all heroes.
+
 | Stat | Value |
 |---|---|
-| Max HP | 6 (integer pips) |
-| Max Armor (shield) | 4 pips. Damage hits Armor first, then HP. |
+| Max HP | Per hero, 4–8 integer pips (Crank Knight 6) |
+| Max Armor (shield) | Per hero, 2–4 pips (Crank Knight 4). Damage hits Armor first, then HP. |
 | Armor regen | Starts 2.5 s after last damage; +1 pip every 0.8 s. |
-| Max Energy (mana) | 180 |
+| Max Energy (mana) | Per hero, 140–240 (Crank Knight 180) |
 | Energy regen | 0 in combat; +3/s when the current room has no live enemies. |
 | Energy orbs | +8 energy each (drop table §2.19). |
 | Hit invulnerability | 0.8 s after any damage (knight blinks at 10 Hz). |
@@ -421,7 +463,7 @@ Keyboard input uses the Input System (`Keyboard.current`, `Mouse.current`), neve
 | Weapon slots | 2 (active + secondary). Picking a third swaps it with active (pinch-hold) and drops the old one. |
 | Spell slots | 1 |
 | Potion slot | 1 type, stack max 3. Picking another type replaces (drops old stack). |
-| Start loadout | Rusty Sword (active), Apprentice Wand (secondary), spell Ember Burst, 1 Red Potion, 0 gold. |
+| Start loadout | Two weapons and a spell per hero (§2.20), plus 1 Red Potion and 0 gold for everyone. |
 
 ### 2.8 Crank locomotion curve (`CrankLocomotion`)
 
@@ -496,15 +538,30 @@ Power `p` ∈ [1.0, 1.5] from charge (§2.3). Values marked ×p scale with power
 
 All spells: cast animation `Ranged_Magic_Spellcasting` 0.45 s, then 1.5 s cooldown. Charge VFX: orb at `handslot` bone, scale 0.10 m → 0.25 m with power.
 
-### 2.12 Hero skill — Rally Crank
+### 2.12 Hero skills (`HeroSkillDef`, `ScriptableObjects/Skills/`)
 
-| Field | Value |
-|---|---|
-| Trigger | `Horns` held 0.40 s |
-| Effect | 5.0 s: weapon rate ×1.6, move speed ×1.2, dodge charges refilled instantly |
-| Cooldown | 15 s (starts when effect ends); HUD icon `Exclusive/Aura/Aura 1st 64px` |
-| VFX | Golden ring under the knight, trail on weapon; SFX `skill_rally` |
-| Toast when ready | `SkillReady` |
+Each hero has two skills. The player picks one at ability select and keeps it for the whole run.
+
+Common rules:
+- Trigger: `Horns` held 0.40 s. No energy cost.
+- Cooldown starts when the effect ends (instant skills: on use). Toast `SkillReady` when ready.
+- Skill damage is not raised by weapon boons and cannot crit unless the row says so. It counts as player damage for kills and drops.
+- VFX: golden ring under the knight for the duration (instant skills: 0.5 s). SFX `SkillRally` for all skills.
+
+| id | Name | Hero | Effect (exact) | Duration (s) | Cooldown (s) | Icon (Free Icon Pack) | Flavor |
+|---|---|---|---|---|---|---|---|
+| `rally_crank` | Rally Crank | Crank Knight | Weapon rate ×1.6, move speed ×1.2, dodge charges refilled instantly | 5.0 | 15 | Exclusive/Aura/Aura 1st 64px | Legs say no. Heart says go. |
+| `iron_curtain` | Iron Curtain | Crank Knight | Blocks all damage from the front 120° arc; move speed ×0.7; attacks still work | 3.0 | 15 | Item/Shield/Shield 2nd 64px | Talk to the shield. |
+| `bone_blender` | Bone Blender | Barbarian | Spin: 5 dmg every 0.5 s to all enemies within 2.6 m, knockback 1.0 m; other hand actions are blocked | 3.0 | 15 | Main/Rebirth and Auto Open/Rebirth 1st 64px | Smoothie time. |
+| `big_stomp` | Big Stomp | Barbarian | 12 dmg to all enemies within 5.0 m, knockback 4.0 m, always staggers | Instant | 12 | Item/Shoe/Red Shoe 1st 64px | Downstairs has complained. |
+| `free_refill` | Free Refill | Mage | Weapons and spells cost 0 energy; spell cooldown 1.5 → 0.5 s | 5.0 | 18 | Currency/Crystal/Crystal Blue 64px | Bottomless sparkles. |
+| `static_field` | Static Field | Mage | Every 1.0 s (first at 0 s, 5 pulses) hits the 3 nearest enemies within 8.0 m for 5 dmg + Shock | 5.0 | 15 | Nature/Thunderstorm/Thunderstorm 1st 64px | Do not touch the wizard. |
+| `arrow_forecast` | Arrow Forecast | Ranger | After 0.5 s, arrows rain on the aim target's position (no target: 8 m ahead): 4 dmg every 0.5 s, r 3.5 m, range 18 m | 2.0 | 15 | Item/Target/Target 1st 64px | Cloudy, chance of ouch. |
+| `eagle_eye` | Eagle Eye | Ranger | Ranged weapon attacks always crit and pierce 1 extra enemy | 5.0 | 18 | Main/Star/Golden Star 1st 64px | Saw that. Shot that. |
+| `smoke_break` | Smoke Break | Rogue | Enemies stop attacking and lose the knight as a target; the next weapon attack deals ×3 dmg and ends the effect. Bosses ignore it, but the ×3 still applies | 3.0 | 15 | Nature/Cloud/Cloud 2nd 64px | Back in five. |
+| `knife_party` | Knife Party | Rogue | 12 knives in a full circle, 30° apart: 5 dmg each, 26 m/s, range 10 m | Instant | 12 | Item/Sword/Sword 1st 64px | Everyone is invited. |
+
+All icons are already in the import list (§4.5).
 
 ### 2.13 Consumables (`ConsumableDef`, `ScriptableObjects/Consumables/`)
 
@@ -577,7 +634,7 @@ Choice rules: draw 3 distinct boons by weight from those not yet owned (stackabl
 | `b_quick_charge` | Quick Charge | Rare | 10 | Spell min charge 0.60 → 0.35 s, max charge 1.50 → 1.00 s | ×1 | Item/Clock/Clock 1st 64px | Instant noodles, but magic. |
 | `b_vampire` | Snack Vampire | Rare | 8 | Every 25th kill heals 1 HP | ×1 | Main/Broken Heart/Broken Heart 1st 64px | Kills are snacks. |
 | `b_armor_regen` | Fast Patch | Rare | 8 | Armor regen delay 2.5 → 1.5 s, interval 0.8 → 0.5 s | ×1 | Main/Upgrade/Green Upgrade 1st 64px | Duct tape speedrun. |
-| `b_rally_plus` | Rally Plus | Rare | 6 | Rally Crank cooldown 15 → 10 s | ×1 | Exclusive/Aura/Blue Aura 1st 64px | Hype on tap. |
+| `b_rally_plus` | Rally Plus | Rare | 6 | Hero skill cooldown ×0.67 (15 → 10 s) | ×1 | Exclusive/Aura/Blue Aura 1st 64px | Hype on tap. |
 | `b_double_cast` | Echo Spell | Legendary | 10 | Spells cast twice (second cast 0.3 s later, 60 % damage) | ×1 | Item/Book/Purple Book 1st 64px | Say it again, louder. |
 | `b_angel` | Angel Pedal | Legendary | 10 | Once per run: lethal damage instead sets HP to 2 and grants 2 s invulnerability | ×1 | Exclusive/Angel Heart/Angel Heart 1st 64px | Death, but politely declined. |
 | `b_dual_wield` | Two Hands Two Swords | Legendary | 8 | Melee attacks also fire a Spark bolt (dmg 2) toward the target | ×1 | Player/Arm/Red Arm 1st 64px | Why choose? |
@@ -630,6 +687,23 @@ One event per Special room, weighted draw with `Rng.Stream.Layout`; no event rep
 | Expected gold per run | F1 ≈ 35, F2 ≈ 50, F3 ≈ 60 (enough for 1 Rare + 2 potions across the two shops) |
 
 Gold coin mesh: Dungeon / `coin` (×1.5 scale, spinning 360°/s). Energy orb: procedural sphere r 0.12, emissive #0A84FF. HP orb: emissive #FF453A.
+
+### 2.20 Heroes (`HeroDef`, `ScriptableObjects/Heroes/`)
+
+| id | Name | Model (Adventurers) | HP | Armor | Energy | Active weapon | Secondary weapon | Spell | Skills (first = default) | Tagline |
+|---|---|---|---|---|---|---|---|---|---|---|
+| `h_knight` | Crank Knight | Knight | 6 | 4 | 180 | `w_rusty_sword` | `w_appr_wand` | `s_ember_burst` | `rally_crank`, `iron_curtain` | Good at everything. Ask anyone. |
+| `h_barbarian` | Barbarian | Barbarian | 8 | 2 | 140 | `w_rusty_sword` | `w_throw_axes` | `s_ember_burst` | `bone_blender`, `big_stomp` | Armor is for people who miss. |
+| `h_mage` | Mage | Mage | 4 | 3 | 240 | `w_appr_wand` | `w_rusty_sword` | `s_chain_zap` | `free_refill`, `static_field` | Glass cannon. Mostly glass. |
+| `h_ranger` | Ranger | Ranger | 5 | 4 | 180 | `w_crossbow` | `w_rusty_sword` | `s_ember_burst` | `arrow_forecast`, `eagle_eye` | Would rather not be near you. |
+| `h_rogue` | Rogue | Rogue | 5 | 3 | 160 | `w_twin_daggers` | `w_appr_wand` | `s_ember_burst` | `smoke_break`, `knife_party` | Was never here. |
+
+Rules:
+- Every hero starts with one melee and one ranged weapon, so both `Fist` and `Point` work fully. Starting weapons are Starter or Common only, so chests stay worth opening.
+- Heroes differ only in the columns above. Speed, steering, dodges, regeneration and gestures are identical, so a player never has to relearn the body controls.
+- Weapons are not locked to heroes: any hero can pick up any weapon, spell or potion.
+- Boons add to the hero's own maximums (Barbarian with Thick Bones ×3 = 11 HP).
+- Default hero on first launch: `h_knight`.
 
 ---
 
@@ -851,7 +925,7 @@ L . . . . . L
 . N . O . N .
 L . . . . . L
 ```
-`@` = player spawn, facing north. `O` = start portal (same build as PO1 `@`) at tile (3,5), 8 m south of the spawn; the player turns around (head yaw) and pedals in: a natural tutorial for steering + crank. `N` = NPCs (§3.10).
+`@` = player spawn, facing north. `O` = start portal (same build as PO1 `@`) at tile (3,5), 8 m south of the spawn; the player turns around (head yaw) and pedals in: a natural tutorial for steering + crank. `N` = the four heroes not being played (§3.10).
 
 ### 3.7 Transform rules
 
@@ -886,15 +960,19 @@ L . . . . . L
 
 Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never edited**. The scene uses the project's active URP asset plus the LHAN Volume profile `Assets/LHAN/Settings/LHAN_Volume.asset`. For render scale 0.8, `GameRoot.Awake` stores `QualitySettings.renderPipeline`, assigns an in-memory `Instantiate` copy of the active `UniversalRenderPipelineAsset` with `renderScale = 0.8f`, and restores the original in `GameRoot.OnDestroy` (also on play-mode exit). Nothing is saved to disk.
 
-### 3.10 Hub area
+### 3.10 Hub area (hero select)
 
 - Built from `HUB1` with the F1 materials and banners `banner_shield_red`.
-- NPCs (Adventurers pack, `Idle_A`/`Idle_B`, each on an `N` tile, facing the centre). Pinch tap near one shows a speech bubble (Sprout `speech_bubble_grey`) with one random line:
-  - Barbarian: "Pedal harder. Then pedal more." / "I bench-pressed a skeleton once."
-  - Mage: "Open palm, hold, release. Magic is just patience." / "Point to shoot. Pointing is rude, but effective."
-  - Ranger: "Tilt your head to dodge. Like a pigeon." / "Look at what you want to hit. Eyes are aim."
-  - Rogue: "Shops take gold. Skeletons drop gold. Circle of life." / "Thumbs up drinks a potion. Very positive."
-- Start portal at `O`. Entering it: `HubPrompt` + pinch-hold 0.8 s → Starter Boon.
+- The player is always one of the 5 heroes (§2.20): the last one played, or the Crank Knight on first launch. The other 4 stand on the `N` tiles (`Idle_A`/`Idle_B`, facing the centre), in §2.20 table order.
+- Within 2.0 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
+  - **Pinch-hold 0.8 s** = play as that hero. The two swap: the player's model, stats and loadout change on the spot, and the previous hero appears on that `N` tile. Plays `UiConfirm`; the new hero plays `Cheering` once.
+  - **Pinch tap** = speech bubble (Sprout `speech_bubble_grey`) with one random line:
+    - Crank Knight: "I was here first. Technically." / "Pedals are just stairs that gave up."
+    - Barbarian: "Pedal harder. Then pedal more." / "I bench-pressed a skeleton once."
+    - Mage: "Open palm, hold, release. Magic is just patience." / "Point to shoot. Pointing is rude, but effective."
+    - Ranger: "Tilt your head to dodge. Like a pigeon." / "Look at what you want to hit. Eyes are aim."
+    - Rogue: "Shops take gold. Skeletons drop gold. Circle of life." / "Thumbs up drinks a potion. Very positive."
+- Start portal at `O`. Entering it: `HubPrompt` + pinch-hold 0.8 s → Ability select. A player happy with their hero can go straight there.
 - Hub shows a stone plaque (Halloween / `plaque_candles`) with best time and win count (world-space TMP text).
 
 ---
@@ -947,7 +1025,7 @@ Rules:
 | 9 | `fantasy-weapons-bits/KayKit_FantasyWeaponsBits_1.0_FREE.zip` | Player weapons (§2.10). | 7 files + texture |
 | 10 | `resource-bits/KayKit_ResourceBits_1.0_FREE.zip` | `Gold_Nuggets` as gold-chest burst decor, `Stone_Chunks_Small` as rubble debris on boss slam. | 2 files + texture |
 | 11 | `kaykit-forest/KayKit_Forest_Nature_Pack_1.0_FREE.zip` | Not used: outdoor nature style clashes with the dungeon. | No |
-| 12 | `kaykit-adventurers/KayKit_Adventurers_2.0_FREE.zip` | Player (Knight), Hub NPCs (Barbarian, Mage, Ranger, Rogue), shopkeeper (Rogue_Hooded), player weapons. | 6 characters + 8 props + textures |
+| 12 | `kaykit-adventurers/KayKit_Adventurers_2.0_FREE.zip` | Playable heroes (Knight, Barbarian, Mage, Ranger, Rogue), shopkeeper (Rogue_Hooded), player weapons. | 6 characters + 8 props + textures |
 | 13 | `kaykit-dungeon-pack/KayKit_Dungeon_Pack_1.1_FREE.zip` | Every room tile, wall, door, prop, chest, coin, torch, banner. | 43 files + texture |
 | 14 | `kaykit-character-animations/KayKit_Character_Animations_1.1.zip` | All `Rig_Medium` clip FBX (8 sets). `Rig_Large` sets not used (no Large characters in the free packs). Mannequins not used. | 8 files |
 | 15 | `universal-animation-library-2/...zip` | Not used (different skeleton). | No |
@@ -979,8 +1057,8 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 
 | Files | Use |
 |---|---|
-| `Knight.fbx` | **Player** (the Crank Knight). Meshes: Knight_Body, Knight_Head, Knight_Helmet, Knight_HelmetVisor, Knight_Cape, Knight_ArmLeft/Right, Knight_LegLeft/Right. |
-| `Barbarian.fbx`, `Mage.fbx`, `Ranger.fbx`, `Rogue.fbx` | Hub NPCs. |
+| `Knight.fbx` | Hero `h_knight` (default player). Meshes: Knight_Body, Knight_Head, Knight_Helmet, Knight_HelmetVisor, Knight_Cape, Knight_ArmLeft/Right, Knight_LegLeft/Right. |
+| `Barbarian.fbx`, `Mage.fbx`, `Ranger.fbx`, `Rogue.fbx` | Heroes `h_barbarian`, `h_mage`, `h_ranger`, `h_rogue` (player model, and standing in the Hub). |
 | `Rogue_Hooded.fbx` | Shopkeeper. |
 | `sword_1handed`, `axe_2handed`, `axe_1handed`, `wand`, `crossbow_1handed`, `spellbook_open`, `sword_2handed`, `shield_round_color` | Player weapons; boss A sword; the knight's back shield (decor on `chest` bone). |
 
@@ -997,7 +1075,7 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 
 **Holiday** (`Assets/fbx(unity)/` → `Imported/Models/Holiday/`): `present_A_red`, `present_B_green`, `present_C_blue`. **Board Game** (`Assets/fbx(unity)/` → `Imported/Models/BoardGame/`): `D20`. **Resource** (`Assets/fbx(unity)/` → `Imported/Models/Resource/`): `Gold_Nuggets`, `Stone_Chunks_Small`.
 
-**Prefabs** (built by **LHAN ▸ Build ▸ Rebuild Prefabs**, `PrefabFactory`, into `Assets/LHAN/Prefabs/`): `Player/CrankKnight.prefab`, `Enemies/<id>.prefab` (7), `Bosses/<id>.prefab` (2), `Weapons/<id>.prefab` (12, world pickups + held versions), `Props/<template char>.prefab` (one per legend char), `Rooms/Tiles/{Floor,Wall,Doorway,Pillar,Torch}.prefab`, `Pickups/{Coin,EnergyOrb,HpOrb,Potion_<id>}.prefab`, `Interactables/{Chest,GoldChest,Portal,ShopPedestal,EventAltar...}.prefab`, `NPC/<name>.prefab`.
+**Prefabs** (built by **LHAN ▸ Build ▸ Rebuild Prefabs**, `PrefabFactory`, into `Assets/LHAN/Prefabs/`): `Player/CrankKnight.prefab` (all player logic, model in child `Model`), `Heroes/<id>.prefab` (5, model only: swapped into `Model`, and used for the Hub heroes), `Enemies/<id>.prefab` (7), `Bosses/<id>.prefab` (2), `Weapons/<id>.prefab` (12, world pickups + held versions), `Props/<template char>.prefab` (one per legend char), `Rooms/Tiles/{Floor,Wall,Doorway,Pillar,Torch}.prefab`, `Pickups/{Coin,EnergyOrb,HpOrb,Potion_<id>}.prefab`, `Interactables/{Chest,GoldChest,Portal,ShopPedestal,EventAltar...}.prefab`, `NPC/<name>.prefab`.
 
 ### 4.4 Animation mapping (`Rig_Medium`, Generic, shared Knight avatar)
 
@@ -1036,7 +1114,7 @@ Clip FBX: `KayKit_Character_Animations_1.1/Animations/fbx/Rig_Medium/Rig_Medium_
 | Taunt (bosses, phase change) | Skeletons_Taunt_Longer | |
 | Boss special | Melee_2H_Attack_Spinning (Spin), Melee_Block_Attack (Shield Charge), Ranged_Magic_Summon (summons), Ranged_Magic_Spellcasting_Long (spiral) | |
 
-**NPC Animator** (`Npc.controller`): Idle_A / Idle_B alternate; on pinch-talk play `Waving`.
+**NPC Animator** (`Npc.controller`, shopkeeper and unplayed Hub heroes): Idle_A / Idle_B alternate; on pinch-talk play `Waving`. A hero being played uses the Player Animator.
 
 ### 4.5 Icon mapping (Free Icon Pack → `Imported/Resources/LHAN/Icons/<Category>/<File>`)
 
@@ -1056,7 +1134,7 @@ Only the 64 px PNGs named in this document are imported (52 files, all verified 
 | HUD gold | Currency/Coin/Golden Coin 1st 64px |
 | HUD energy | Currency/Crystal/Crystal Blue 64px |
 | HUD armor | Item/Shield/Shield 1st 64px |
-| HUD skill | Exclusive/Aura/Aura 1st 64px |
+| HUD skill | the picked skill's icon (§2.12) |
 | HUD crank | Main/Wheel/Wheel 1st 64px |
 | Locked door toast | Item/Lock/Lock 1st 64px |
 | Run end: victory | Item/Trophy/Golden Trophy 1st 64px |
@@ -1065,7 +1143,7 @@ Only the 64 px PNGs named in this document are imported (52 files, all verified 
 | Pause: settings | Main/Settings/Settings 1 1st 64px |
 | Pause: recalibrate | Main/Rebirth and Auto Open/Rebirth 1st 64px |
 | Hand pose chip: lost | UI/Question Mark/Question Mark 1st 64px |
-| Spells, consumables, boons | as named in §2.11, §2.13, §2.16 |
+| Spells, skills, consumables, boons | as named in §2.11, §2.12, §2.13, §2.16 |
 | Key prompt (pinch) | Item/Key/Golden Key 1st 64px |
 | Toast: upgrade | Main/Upgrade/Golden Upgrade 1st 64px |
 | Toast: thunder (Chain Zap ready) | Nature/Thunderstorm/Thunderstorm 1st 64px |
@@ -1093,7 +1171,7 @@ Pixel rects below are measured from the PNGs (alpha bounding boxes), **top-left 
 | 11 | `…/buttons/Square Buttons 26x19.png` | 96×128 | Text buttons (menu rows) | `btn_wide_up_0..3`: [11,6+32k,26,19] · 6,7,6,5; `btn_wide_down_0..3`: [59,7+32k,26,18] · 6,6,6,5 | Yes |
 | 12 | `…/buttons/Square Buttons 19x26.png` | — | Not used | — | No |
 | 13 | `…/buttons/Small Square Buttons.png` | 32×128 | Checkbox / toggle (Options) | `btn_small_0..3`: [17,2+32k,14,14] · 4,4,4,4 | Yes |
-| 14 | `Sprite sheets/UI Big Play Button.png` | 192×64 | Hub start button, Restart button | `play_up`: [3,2,90,27] · 10,10,10,10; `play_down`: [3,34,90,27]; `play_alt_up`: [99,4,90,25]; `play_alt_down`: [99,36,90,25] | Yes |
+| 14 | `Sprite sheets/UI Big Play Button.png` | 192×64 | Title start button, Choose Hero button | `play_up`: [3,2,90,27] · 10,10,10,10; `play_down`: [3,34,90,27]; `play_alt_up`: [99,4,90,25]; `play_alt_down`: [99,36,90,25] | Yes |
 | 15 | `Sprite sheets/UI Settings Buttons.png` | 128×240 | Slider parts (volume), arrows | `slider_track`: [11,20,58,4] · 2,0,2,0; `slider_knob`: [1,213,14,21]; `arrow_l`: [7,54,18,19]; `arrow_r`: [71,54,18,19]; `toggle_off`: [2,121,28,14]; `toggle_on`: [34,121,28,14]; `digit_0..9`: [2+5n,194,4,12] (n = 0..9) | Yes |
 | 16 | `Sprite sheets/Setting menu.png` | 256×144 | Pause menu panel | `menu_panel`: [11,12,106,122] · 12,12,12,16; `menu_panel_alt`: [139,12,106,122] | Yes |
 | 17 | `Sprite sheets/Sprite sheet for Basic Pack.png` | 896×240 | Master sheet (duplicates of 10–16) | Not sliced; not used (individual sheets cover it). | No |
@@ -1221,7 +1299,7 @@ Assets/LHAN/
 │  ├─ Dungeon/     DungeonGraphGenerator, FloorPlan, RoomBuilder, CorridorBuilder, DoorController, WaveDirector,
 │  │               RoomFlowField, RoomRuntime, Interactables/ (Chest, Portal, ShopPedestal, EventObject, Npc)
 │  ├─ UI/          Strings, UiTheme, HudController, Minimap, CrankGauge, HandPoseChip, BoonChoiceScreen, PauseMenu,
-│  │               RunEndScreen, HubScreen, Toasts, Prompt, DamageNumbers, WorldReticle, UiPoseNavigator
+│  │               RunEndScreen, TitleScreen, HubScreen, AbilitySelectScreen, Toasts, Prompt, DamageNumbers, WorldReticle, UiPoseNavigator
 │  └─ Audio/       AudioManager, MusicDirector, ProcSfx, SfxRecipe, SfxId
 ├─ Editor/                         asmdef LHAN.Editor (Editor only, refs LHAN.Runtime)
 │  ├─ Import/      ItchImporter, ImportManifest.json, LHANImportPostprocessor
@@ -1232,7 +1310,7 @@ Assets/LHAN/
 ├─ Tests/
 │  ├─ EditMode/    asmdef LHAN.Tests.EditMode (refs LHAN.Runtime, LHAN.Editor, nunit)
 │  └─ Recordings/  woman_1080p.lhtrec, man_suit_1080p.lhtrec  (golden tracking recordings, §7.3)
-├─ ScriptableObjects/  Weapons/ Spells/ Consumables/ Enemies/ Bosses/ Boons/ Events/ Floors/ Rooms/ Tracking/ Audio/
+├─ ScriptableObjects/  Heroes/ Skills/ Weapons/ Spells/ Consumables/ Enemies/ Bosses/ Boons/ Events/ Floors/ Rooms/ Tracking/ Audio/
 ├─ Prefabs/        (generated, §4.3)
 ├─ Animation/      CrankKnight.controller, Enemy.controller, Npc.controller, masks
 ├─ Art/            Icons/Weapons/ (baked), Materials/ (pack materials, decal, particle), Textures/ (none committed: procedural)
@@ -1281,12 +1359,14 @@ namespace LHAN.Core
     public sealed class RunContext
     {
         public int Seed { get; private set; }
+        public HeroDef Hero;                   // set in the Hub; kept by NewRun
+        public HeroSkillDef Skill;             // set at ability select; kept by NewRun
         public int FloorIndex;                 // 1..3
         public RunStats Stats = new RunStats();
         public List<BoonDef> Boons = new List<BoonDef>();
         public FloorPlan CurrentFloor;
         public BossDef ChosenBoss;
-        public void NewRun(int seed);          // resets all fields, Stats.startTime = Time.unscaledTime
+        public void NewRun(int seed);          // resets all fields except Hero and Skill, Stats.startTime = Time.unscaledTime
     }
 
     [System.Serializable] public sealed class RunStats
@@ -1295,13 +1375,18 @@ namespace LHAN.Core
         public float Duration => endTime - startTime;
     }
 
-    public enum RunState { Boot, Hub, Calibrating, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death }
+    public enum RunState { Boot, Title, Hub, Calibrating, AbilitySelect, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death }
 
     public sealed class RunManager : MonoBehaviour
     {
         public static RunManager Instance { get; private set; }
         public RunState State { get; private set; }
         public RunContext Context { get; } = new RunContext();
+        public void LeaveTitle();                    // Title → Hub
+        public void SelectHero(HeroDef hero);        // Hub only; applies and saves the hero, resets Skill to hero.skills[0]
+        public void OpenAbilitySelect();             // Hub → AbilitySelect (start portal)
+        public void CancelAbilitySelect();           // AbilitySelect → Hub
+        public void SelectSkill(HeroSkillDef skill); // AbilitySelect; saves the skill, then StartRun()
         public void StartRun(int? seed = null);   // seed null → Environment.TickCount
         public void RequestPause(); public void Resume(); public void RestartRun(); public void BackToHub();
         public void NotifyRoomEntered(RoomRuntime room); public void NotifyRoomCleared(RoomRuntime room);
@@ -1319,6 +1404,7 @@ namespace LHAN.Core
         public static event Action<VitalsSnapshot> VitalsChanged;
         public static event Action<WeaponDef, WeaponDef> WeaponsChanged;           // (active, secondary)
         public static event Action<SpellDef> SpellChanged;
+        public static event Action<HeroDef, HeroSkillDef> HeroChanged;             // hero or skill changed
         public static event Action<HandPose, float> GestureStarted;                // (pose, time)
         public static event Action<GestureAction> GestureActionFired;
         public static event Action<RoomRuntime> RoomEntered;
@@ -1332,7 +1418,7 @@ namespace LHAN.Core
 }
 ```
 
-`GameRoot` (execution order −1000) creates/locates services in `Awake`, sets `Application.targetFrameRate = 60`, `QualitySettings.vSyncCount = 0`, `Time.fixedDeltaTime = 0.02`, and enters `RunState.Hub`.
+`GameRoot` (execution order −1000) creates/locates services in `Awake`, sets `Application.targetFrameRate = 60`, `QualitySettings.vSyncCount = 0`, `Time.fixedDeltaTime = 0.02`, and enters `RunState.Title`.
 
 ### 5.3 Tracking & input abstraction
 
@@ -1562,6 +1648,8 @@ public sealed class PlayerController : MonoBehaviour, IDamageable
 {
     public float Speed { get; }  public float Yaw { get; }  public Vector3 Forward { get; }
     public void Teleport(Vector3 position, float yawDeg);
+    public void ApplyHero(HeroDef hero);         // swaps child `Model`, rebinds Animator, hand slots and arm bones, then ResetForNewRun()
+    public void ResetForNewRun();                // hero's max stats and start loadout, 0 gold, no boon effects, alive
     public bool TryDodge(DodgeDirection dir);    // consumes a charge, 3.5 m over 0.25 s, i-frames 0.30 s
     public void ApplyDamage(in DamageInfo info);
 }
@@ -1684,6 +1772,22 @@ public sealed class SpellDef : ScriptableObject {
     public SfxId castSfx;
 }
 
+public sealed class HeroDef : ScriptableObject {
+    public string id, displayName, tagline; public GameObject modelPrefab; public int maxHp, maxArmor, maxEnergy;
+    public WeaponDef activeWeapon, secondaryWeapon; public SpellDef spell; public HeroSkillDef[] skills;  // exactly 2, first = default
+    public string[] quips;                                                     // exactly 2
+}
+
+public enum HeroSkillKind { Rally, FrontBlock, Spin, Stomp, FreeEnergy, ShockPulse, ArrowRain, EagleEye, Vanish, KnifeRing }
+public sealed class HeroSkillDef : ScriptableObject {
+    public string id, displayName, flavor, effectDescription, iconKey; public HeroSkillKind kind;
+    public float triggerHoldSeconds = 0.4f, duration, cooldown;                // duration 0 = instant
+    public float weaponRateMultiplier = 1f, moveSpeedMultiplier = 1f; public bool refillDodgeCharges;
+    public int damage; public float tickInterval, radius, range, knockback, arcDegrees, delay, projectileSpeed;
+    public int count; public float damageMultiplier = 1f; public float spellCooldown; public StatusKind? status;
+    public SfxId sfx;
+}
+
 public sealed class ConsumableDef : ScriptableObject { public string id, displayName, flavor, iconKey; public int price; public int heal, energy, armorFill, tempArmor; public float tempDuration; public GameObject pickupPrefab; }
 
 public sealed class EnemyDef : ScriptableObject {
@@ -1715,7 +1819,7 @@ public sealed class RoomTemplate : ScriptableObject { public string id; public R
 public sealed class LootTable : ScriptableObject { [System.Serializable] public struct Entry { public LootKind kind; public int weight; public int min, max; } public Entry[] entries; }
 ```
 
-Assets are generated by **LHAN ▸ Build ▸ Rebuild Data Assets** (`DataAssetFactory`) from `Assets/LHAN/Editor/Import/lhan_data_manifest.json`. The manifest is the import source for §2.10–§2.18 and §3.2; generated assets are persistent, GUID-stable on re-run, and checked for a loadable `m_Script` binding. ScriptableObject types live in same-name `.cs` files so Unity can bind each asset to its concrete MonoScript. Serialized status values use `hasStatus`/`statusKind` backing fields while retaining the nullable `status` API for gameplay code.
+Assets are generated by **LHAN ▸ Build ▸ Rebuild Data Assets** (`DataAssetFactory`) from `Assets/LHAN/Editor/Import/lhan_data_manifest.json`. The manifest is the import source for §2.10–§2.18, §2.20 and §3.2; generated assets are persistent, GUID-stable on re-run, and checked for a loadable `m_Script` binding. ScriptableObject types live in same-name `.cs` files so Unity can bind each asset to its concrete MonoScript. Serialized status values use `hasStatus`/`statusKind` backing fields while retaining the nullable `status` API for gameplay code.
 
 ### 5.9 Dungeon runtime
 
@@ -1750,8 +1854,8 @@ namespace LHAN.Dungeon
 
 | Event | Track | Fade |
 |---|---|---|
-| Enter Hub | `Music_Hub` | 1.5 s crossfade |
-| Boon screen | `Music_Boon` | 0.8 s crossfade; previous track resumes from its position after (for floor tracks) |
+| Enter Title or Hub | `Music_Hub` | 1.5 s crossfade; keeps playing if already on |
+| Ability or boon screen | `Music_Boon` | 0.8 s crossfade, continuous from ability select into the starter boon; previous track resumes from its position after (for floor tracks) |
 | Floor N explore | `Music_F{N}_Explore` | 1.5 s crossfade on floor start |
 | Combat starts | `Music_F{N}_Combat` | 0.75 s crossfade. Floor 1 combat layer starts at the explore track's current `timeSamples` (beat-synced layers). |
 | Room cleared | back to explore | 2.0 s crossfade |
@@ -1794,7 +1898,7 @@ Mixer: `Assets/LHAN/Settings/LHAN_Mixer.mixer` with groups Master → Music, Sfx
 
 ### 5.11 Persistence
 
-`PlayerPrefs` only (no files): `LHAN.Calib.v1` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
+`PlayerPrefs` only (no files): `LHAN.Calib.v1` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
 
 ---
 
@@ -1809,9 +1913,9 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 |---|---|---|
 | §0 medium, §9 "every key listed", §10–12 layering, windows, logging | Kept for **editor windows** (§7) | — |
 | §1–2 window/sidebar/traffic lights | Kept for editor windows | Not used in the game UI (a game has no windows). |
-| §3 typography | Scale ratios kept | Game font = Sprout pixel TTF at integer multiples only: 28 (body), 42 (numbers, headers), 56 (titles), 112 (Hub title). Never 13 px. Fallback TMP font LiberationSans SDF for glyphs the pixel font lacks (`·`, `…`). |
+| §3 typography | Scale ratios kept | Game font = Sprout pixel TTF at integer multiples only: 28 (body), 42 (numbers, headers), 56 (titles), 112 (game title). Never 13 px. Fallback TMP font LiberationSans SDF for glyphs the pixel font lacks (`·`, `…`). |
 | §4 colour | "Colour means something", one accent, darker status variants for text | Surfaces = Sprout cream/brown art. Text on Sprout panels #4B2E22. One accent: ember orange #FF9500 (selection outline, primary button tint, progress fills). Status: HP red #FF453A, armor grey #98989D, energy blue #0A84FF, gold #FFD60A; status **text** uses #D70015 / #248A3D / #C93400. |
-| §5 controls (compact vs greeting) | Kept, decided per screen | HUD = working (compact). Hub, Boon choice, Run End = greeting (one big action, centred column, 112/56 px titles). |
+| §5 controls (compact vs greeting) | Kept, decided per screen | HUD = working (compact). Title, Hub, Ability select, Boon choice, Run End = greeting (one big action, centred column, 112/56 px titles). |
 | §6 spacing | 4 px grid idea | Canvas spacing tokens = multiples of one Sprout pixel (4 canvas units): 8 · 16 · 24 · 32 · 48. Screen edge inset 24. |
 | §6 radii, §7 shadows/blur | — | Replaced: Sprout 9-slice frames give edges; no blur, no shadows except a 4-unit hard drop shadow (#000000 35 %) under text on the 3D view. |
 | §8 motion | 150–250 ms ease-out | Kept. Panels slide/fade 200 ms; boon cards pop 1.0 → 1.06 scale on hover in 150 ms. |
@@ -1824,7 +1928,7 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 - One root Canvas: Screen Space – Overlay, **Pixel Perfect on**, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**. Sprout sprites at PPU 25 → 1 sprite pixel = 4 canvas units.
 - TMP font asset `LHAN_Pixel SDF`: generated by `ItchImporter` from `pixelFont-7-8x14-sproutLands.ttf` (sampling size 56, padding 4, atlas 512×512, render mode **RASTER_HINTED**, Point filter), saved to `Imported/Resources/LHAN/Fonts/`. Loaded by `UiTheme.Font` at runtime and assigned to every `TMP_Text` by `UiTheme.Apply(root)`.
 - `UiTheme` (static): sprites by key (`UiTheme.Sprite("panel_wide_l")`), colours (§6.1), sizes `Body 28, Number 42, Title 56, Hero 112`, spacing tokens.
-- Child canvases (each its own `Canvas` component to limit rebuilds): `HUD` (sort 0), `WorldOverlay` (reticles, prompts; sort 1), `Screens` (Hub, Boon, Pause, RunEnd; sort 10), `Toasts` (sort 20), `Fader` (sort 100).
+- Child canvases (each its own `Canvas` component to limit rebuilds): `HUD` (sort 0), `WorldOverlay` (reticles, prompts; sort 1), `Screens` (Title, Hub, Ability, Boon, Pause, RunEnd; sort 10), `Toasts` (sort 20), `Fader` (sort 100).
 - All buttons: `Navigation = None` (Big Sur §14 rule). Mouse works in every screen for development; gestures are the primary input.
 
 ### 6.3 HUD (working style) — layout in canvas units (1920 × 1080, origin top-left)
@@ -1849,7 +1953,7 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 
 | Element | Prefab path (`Assets/LHAN/Prefabs/UI/`) | Sprites | Content & behaviour |
 |---|---|---|---|
-| Vitals | `HUD_Vitals.prefab` | `panel_wide_l` (9-slice) | Hearts row: `heart_full/half/empty` (60×56). Armor bar: `bar_frame` + fill image #98989D, text `4/4`. Energy bar: `bar_frame` + fill #0A84FF, text `142/180` (42 px, tabular). Damage flash: hearts shake ±6 units 0.2 s. |
+| Vitals | `HUD_Vitals.prefab` | `panel_wide_l` (9-slice) | Hearts row, one heart per max HP: `heart_full/half/empty` (60×56, gap 8). Above 6 hearts they shrink to stay on one row: gap 4, width = min(60, floor((424 − 4 × (n − 1)) / n)), height in proportion. Armor bar: `bar_frame` + fill image #98989D, text `4/4` (current / hero max). Energy bar: `bar_frame` + fill #0A84FF, text `142/180` (42 px, tabular). Damage flash: hearts shake ±6 units 0.2 s. |
 | Gold | `HUD_Gold.prefab` | icon Golden Coin 48×48 | `37` (42 px). Pops 1.2× for 0.15 s on change. |
 | Floor label | `HUD_FloorLabel.prefab` | `panel_wide_s` | `Strings.FloorLabel`; room name tag replaces it for 1.5 s on room entry, then fades back. |
 | Minimap | `HUD_Minimap.prefab` | `menu_panel` frame, room icons (§4.5) | Rooms = 40×40 squares (filled #4B2E22 at 60 % for visited, outline only for revealed-unvisited), 56-unit pitch, corridors 8-unit lines; icon 32×32 centred on each revealed room; player marker = Location Pin 32×32 + facing wedge. Revealed = visited or graph-adjacent to a visited room. Centred on the current room; max 5×5 rooms shown. Boss/Portal room icon shown once revealed. |
@@ -1871,8 +1975,8 @@ No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840
            │  Catching Breath                                   (56 px)   │
            │  [ Resume        ]   btn_wide 480×72                          │
            │  [ Recalibrate   ]                                             │
-           │  [ Restart Run   ]   (asks: "Restart? This run is lost." —     │
-           │  [ Back to Hub   ]    safe default = Cancel; Big Sur §11)      │
+           │  [ Restart Run   ]   (both ask: "This run is lost." —            │
+           │  [ Choose Hero   ]    safe default = Cancel; Big Sur §11)      │
            │  ─────────────                                                │
            │  Music  ◀ ▓▓▓▓▓░░ ▶    slider_track + slider_knob             │
            │  Sound  ◀ ▓▓▓▓▓▓▓░ ▶                                          │
@@ -1902,20 +2006,39 @@ Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand 
 ```
 Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left to right, 120 ms apart.
 
-### 6.6 Run End (greeting style) and Hub Start (greeting style)
+### 6.6 Title, Hub, Ability select and Run End (greeting style)
 
-**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_wide_l`, rows 28 px, tabular numbers: Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · primary `play_up` button 360×108 "Run it back" with hold ring · secondary text button "Back to Hub" · credits line (28 px, #6E6E73) at y 1040.
+**Title** — full-screen, over a still view of the Hub: `HubTitle` (112 px, y 320) · `HubSubtitle` (42 px, y 450) · primary `play_up` button 360×108 with hold ring (y 700) · `TitlePrompt` (28 px, y 840) · credits line (28 px, #6E6E73, y 1040). Nothing else: calibration and tracking status belong to the Hub.
 
-**Hub Start** — the Hub is a 3D room; the overlay shows: top-centre `HubTitle` (112 px) and `HubSubtitle` (42 px); bottom-centre status card (`panel_wide_l` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera ✓ · Crank ✓" rendered as "Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
+**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_wide_l` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
+
+*Hero card* (`panel_wide_l` 440×560, left edge x 48, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
+
+**Ability select** — same layout, sizes and animation as Boon choice (§6.5), title `AbilityTitle`, hint `AbilityHint`. Three cards:
+
+| Card | Content |
+|---|---|
+| Left | Skill 1: icon, name, `15 s cooldown`, effect line, flavor |
+| Middle | Skill 2: same |
+| Right | `AbilityBack`: the hero's portrait-style name card, returns to the Hub |
+
+The last used skill is selected on open. The right card is never selected on open.
+
+**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_wide_l`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary `play_up` 360×108 "Choose Hero"; right, secondary `btn_wide` 360×72 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
 
 ### 6.7 Gesture navigation in screens (`UiPoseNavigator`)
 
 | Screen | Select | Confirm | Back |
 |---|---|---|---|
-| Boon choice | Head yaw zones: < −8° left card, −8..8 middle, > 8° right card; **or** active-hand x (mirrored) thirds of the frame — the input that changed last wins | Pinch-hold 0.8 s | — |
+| Title | — (one button) | Pinch-hold 0.8 s | — |
+| Boon choice, Ability select | Head yaw zones: < −8° left card, −8..8 middle, > 8° right card; **or** active-hand x (mirrored) thirds of the frame — the input that changed last wins | Pinch-hold 0.8 s | — |
 | Pause | Head pitch zones (rows) or active-hand y position (rows spread over 0.25–0.85 of frame height) | Pinch-hold 0.8 s | both palms 1.0 s = Resume |
-| Run End | Two buttons: left (Run it back) / right (Back to Hub) by head yaw or hand x | Pinch-hold 0.8 s | — |
-| Hub | — (world interaction) | Pinch-hold in start portal | — |
+| Run End | Two buttons: left (Choose Hero, default) / right (Run it back) by head yaw or hand x | Pinch-hold 0.8 s | — |
+| Hub | Walk within 2.0 m of a hero, or into the start portal | Pinch-hold 0.8 s | — |
+
+Keyboard and mouse work on every screen (§2.6). Hold timers and selection use unscaled time, because several screens freeze the game.
+
+When a screen opens, its default selection stays until the head or hand has moved to another zone; a pinch already held when it opens does not count until released.
 
 Selection changes play `UiTick`; confirm plays `UiConfirm`. A selection must be stable for 0.2 s before it moves (prevents jitter).
 
@@ -2074,6 +2197,20 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 | P4.9 | Audio | `AudioManager.cs`, `MusicDirector.cs`, `ProcSfx.cs`, mixer | P4.8 | Every event in §5.10 plays its track/SFX with the listed fade (log assertions); missing OGG (not imported) → warning once, game continues silent. |
 | P4.10 | Atmosphere & polish | Volume profile, lights, fog per floor, VFX (`VfxTextures`, particles), screen shake, damage numbers, hit flash | P4.8 | §3.9 values applied; ≥ 60 fps on an M-series Mac at 1920×1080 in the boss room with 12 enemies (Profiler capture by subagent); console clean during a full run. |
 
+### Phase 5 — Title, hero select and ability select (added in v1.1)
+
+Changes behaviour built in P1.6, P3.4, P4.1, P4.4 and P4.8. Where an earlier ticket disagrees with this phase, this phase wins.
+
+| ID | Ticket | Files | Depends | Acceptance |
+|---|---|---|---|---|
+| P5.1 | Hero and skill data | `Combat/HeroDef.cs`, `HeroSkillDef.cs`, `DataAssetFactory`, `ScriptableObjects/{Heroes,Skills}/` | P4.1 | 5 hero and 10 skill assets match §2.12 and §2.20; every hero has 2 skills, one melee and one ranged weapon; `rally_crank` keeps its GUID. |
+| P5.2 | Hero models | `PrefabFactory`, `Prefabs/Heroes/*`, `PlayerController.ApplyHero` | P5.1 | Each hero walks, attacks, casts and mirrors arms with no missing clips or detached weapons (subagent screenshot per hero); swapping 20 times leaks no objects. |
+| P5.3 | Hero skills | `Combat/HeroSkill.cs` | P5.1 | Each of the 10 skills has a test for effect, duration and cooldown; Rally Plus shortens every skill's cooldown. |
+| P5.4 | Flow states | `RunState.cs`, `RunManager.cs`, `RunContext.cs`, `SaveData.cs` | P5.1 | Every §1.6 transition is tested; Run it back keeps hero and ability; Choose Hero returns to the Hub; last hero and ability survive a relaunch. |
+| P5.5 | Screens | `TitleScreen.cs`, `HubScreen.cs`, `AbilitySelectScreen.cs`, `RunEndScreen.cs`, `PauseMenu.cs`, `HudVitals.cs`, `UiPrefabBuilder` | P5.4 | Layouts per §6.6; each operable by gesture, keyboard and mouse; `UiLayoutTests` cover the new screens and an 11-heart row. |
+| P5.6 | Hub hero select | `Interactables/Npc.cs`, Hub build in `RunManager` | P5.2, P5.4 | The 4 unplayed heroes stand on the `N` tiles; pinch-hold swaps, pinch tap talks; no hero ever appears twice. |
+| P5.7 | Full loop check | — | P5.1–P5.6 | Bot run, once per hero, with `Profile_KeyboardOnly`: Title → Hub → Ability → F1 → F2 → F3 → Run End → Hub. A person also completes the §2.6 loop on keyboard and mouse with camera and crank unplugged. Console clean. |
+
 ---
 
 ## Appendix A — Acceptance glossary
@@ -2086,7 +2223,8 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 
 | System | Key numbers |
 |---|---|
-| Player | HP 6 · Armor 4 (regen 2.5 s / 0.8 s) · Energy 180 (+3/s out of combat, orb +8) · i-frames 0.8 s · 2 dodges, 2.0 s recharge, 3.5 m / 0.25 s |
+| Heroes (HP / Armor / Energy) | Crank Knight 6/4/180 · Barbarian 8/2/140 · Mage 4/3/240 · Ranger 5/4/180 · Rogue 5/3/160 · 2 skills each |
+| Player | Armor regen 2.5 s / 0.8 s · Energy (+3/s out of combat, orb +8) · i-frames 0.8 s · 2 dodges, 2.0 s recharge, 3.5 m / 0.25 s |
 | Crank | dead 12 RPM · walk max 4.8 m/s at 90 · sprint ≥ 100 RPM for 0.6 s · cap 6.5 m/s at 120 · EMA 0.30 s · accel 9 / brake 10 / coast 7 m/s² |
 | Head | dead 5° · full 25° · 140 °/s · roll flick 8°→18° in 0.25 s |
 | Eyes | gaze EMA 0.15 s · aim offset 20° · cone 30° · lock 0.5 s / break 1.0 s · long blink 0.35–0.90 s |

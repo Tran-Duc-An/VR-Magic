@@ -1,6 +1,6 @@
 # RELIC RUN — Functional & Non-Functional Requirements (LHAN)
 
-Version 0.1 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
+Version 0.2 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
 
 This document says **what** RELIC RUN must do and how well. The design doc,
 [GAME_DESIGN_AND_ARCHITECTURE.md](GAME_DESIGN_AND_ARCHITECTURE.md) ("GDD"), says **how**, and stays the single source of
@@ -18,13 +18,15 @@ truth for exact values. If a number here disagrees with the GDD, the GDD wins an
 ## 2. Scope and context
 
 **Product.** A third-person dungeon roguelike for one player. The player pedals a crank to move, turns their head to steer,
-and makes hand poses to attack and cast. A run is three random floors ending in a boss, and lasts about eight minutes.
+and makes hand poses to attack and cast. The player picks a hero and an
+ability, then plays three random floors ending in a boss. A run lasts about eight minutes and leads back to hero select.
 
 **Actors**
 
 | Actor | Role |
 |---|---|
-| Player | Plays with crank and camera, or with keyboard and mouse. |
+| Player | Plays with crank and camera, or with keyboard and mouse only. |
+| Tester | Plays the whole game on keyboard and mouse, with no camera or crank. |
 | Developer | Uses the editor windows to inspect tracking, replay videos and preview floors. |
 | Mac camera + `LHANVision` bridge | Supplies hand, head and eye data over local UDP. |
 | CrankLink feed | Supplies cadence over local HTTP (`http://localhost:8765/latest`). |
@@ -38,14 +40,18 @@ other than macOS, saving a run in progress.
 
 | ID | Requirement | Priority | Source | Verify |
 |---|---|---|---|---|
-| FR-RUN-01 | The game shall start in a Hub where the player can calibrate, talk to NPCs, see best time and wins, and start a run. | Must | §1.3, §3.10 | RunFlowTests; play test |
+| FR-RUN-01 | The Hub shall be the hero select room, where the player can calibrate, pick a hero, talk to the other heroes, see best time and wins, and start a run. | Must | §1.3, §3.10 | RunFlowTests; play test |
 | FR-RUN-02 | A run shall be three floors in order: Bone Lobby, The Rattling Halls, Relic Penthouse. | Must | §1.3 | Play test |
 | FR-RUN-03 | The player shall choose 1 of 3 boons at run start and after floors 1 and 2 (three choices per run). | Must | §1.3, §2.16 | RunFlowTests |
 | FR-RUN-04 | Defeating the floor 3 boss shall end the run in victory; reaching 0 HP at any point shall end it in defeat. | Must | §1.6 | Play test |
-| FR-RUN-05 | The run end screen shall show time, floor, rooms, kills, gold, seed and boons, and offer restart and return to Hub. | Must | §6.6 | Play test |
-| FR-RUN-06 | Restart shall begin a new run with a new seed at the starter boon, without visiting the Hub, and with player health, loadout, gold and boons reset. | Must | §1.3, §2.7 | Play test |
+| FR-RUN-05 | The run end screen shall show hero, ability, time, floor, rooms, kills, gold, seed and boons, and offer Choose Hero (default) and Run it back. | Must | §6.6 | Play test |
+| FR-RUN-06 | Restart shall begin a new run with a new seed at the starter boon, without visiting the Hub, with the same hero and ability, and with health, loadout, gold and boons reset to that hero's start values. | Must | §1.3, §2.7, §2.20 | Play test |
 | FR-RUN-07 | The player shall be able to pause during play, and resume to exactly the state that was paused. | Must | §1.6 | Play test |
-| FR-RUN-08 | Restarting from the pause menu shall ask for confirmation, with Cancel as the default. | Should | §6.4 | Play test |
+| FR-RUN-08 | Restarting or choosing a hero from the pause menu shall ask for confirmation, with Cancel as the default. | Should | §6.4 | Play test |
+| FR-RUN-09 | The game shall open on a title screen, shown once per launch, that leads to hero select. | Must | §1.3, §6.6 | Test needed |
+| FR-RUN-10 | The player shall be able to play as any of five heroes, all available from the first launch, by picking one in the Hub. | Must | §2.20, §3.10 | Test needed |
+| FR-RUN-11 | After hero select and before the starter boon, the player shall pick one of the hero's two abilities, or go back to change hero. | Must | §1.3, §6.6 | Test needed |
+| FR-RUN-12 | After victory or death, Choose Hero shall return to hero select with the last hero still selected. | Must | §1.3, §1.6 | Test needed |
 
 ### 3.2 Body input
 
@@ -58,12 +64,13 @@ other than macOS, saving a run in progress.
 | FR-INP-05 | Eye gaze shall bias aim by up to 20° and lead the camera by up to 12°. | Should | §2.5 | Test needed |
 | FR-INP-06 | A quick head tilt shall dodge sideways, a long blink shall dodge back, and a sudden cadence rise shall dash forward. Natural blinks shall not trigger a dodge. | Must | §2.5 | Test needed |
 | FR-INP-07 | The game shall recognise seven hand poses: open palm, fist, point, pinch, victory, thumbs up, horns. | Must | §2.2 | TrackingRecognitionTests |
-| FR-INP-08 | Poses shall map to actions: fist = melee, point = ranged, open palm hold and release = spell, pinch tap = interact, pinch hold = confirm, victory = swap weapon, thumbs up = potion, horns = hero skill. | Must | §2.3 | GoldenRecordingTests |
+| FR-INP-08 | Poses shall map to actions: fist = melee, point = ranged, open palm hold and release = spell, pinch tap = interact, pinch hold = confirm, victory = swap weapon, thumbs up = potion, horns = the picked hero skill. | Must | §2.3 | GoldenRecordingTests |
 | FR-INP-09 | A pose shall trigger only after 3 consecutive confident frames, never on a single frame. | Must | §2.2, §6.1 | TrackingRecognitionTests |
 | FR-INP-10 | Either hand shall be usable. The player shall be able to set a dominant hand; the other takes over when the dominant hand is lost for 0.3 s. | Should | §2.2 | Test needed |
 | FR-INP-11 | Calibration shall capture neutral head and gaze over 2.0 s, restart if the player moves too much, and be repeatable from the pause menu. | Must | §1.6, §2.5 | Test needed |
-| FR-INP-12 | Every action shall also be available on keyboard and mouse, at any time, with no mode switch. | Must | §2.6 | Play test |
+| FR-INP-12 | Every action and every screen shall also be usable on keyboard and mouse, at any time, with no mode switch. | Must | §2.6 | Play test |
 | FR-INP-13 | The knight's arms shall mirror the player's tracked arms. | Should | §5.6 | Play test |
+| FR-INP-14 | The full loop (title, hero select, ability select, three floors, boss, victory or death, back to hero select) shall be playable and testable with keyboard and mouse only, with no camera, crank or calibration. | Must | §2.6 | Play test with camera and crank unplugged |
 
 ### 3.3 Combat
 
@@ -72,7 +79,7 @@ other than macOS, saving a run in progress.
 | FR-CMB-01 | The player shall have HP, regenerating armor and energy; damage shall reduce armor before HP. | Must | §2.7 | CombatSystemTests |
 | FR-CMB-02 | Energy shall regenerate at 3 per second outside combat, and not at all during combat. | Must | §2.7 | Test needed |
 | FR-CMB-03 | The player shall have two dodge charges, each recharging in 2.0 s, and be immune to damage for the first 0.30 s of a dodge. | Must | §2.7 | Test needed |
-| FR-CMB-04 | The player shall carry two weapons, one spell and one potion type (up to 3), starting with the loadout in GDD §2.7. | Must | §2.7 | Play test |
+| FR-CMB-04 | The player shall carry two weapons, one spell and one potion type (up to 3), starting with the selected hero's loadout. | Must | §2.7, §2.20 | Play test |
 | FR-CMB-05 | The game shall provide the 12 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
 | FR-CMB-06 | Attacks shall assist aim toward a visible enemy inside a 30° half-angle cone, and lock on after 0.5 s. | Must | §2.5 | Test needed |
 | FR-CMB-07 | Spell power shall scale with charge time from 1.0× at 0.60 s to 1.5× at 1.50 s. Releasing early shall cost nothing. | Must | §2.3 | Test needed |
@@ -81,6 +88,8 @@ other than macOS, saving a run in progress.
 | FR-CMB-10 | The game shall provide seven enemy types, each showing a visible telegraph before it attacks. | Must | §2.14 | Play test |
 | FR-CMB-11 | Champion rooms shall contain stronger, visibly marked enemies. | Should | §2.14 | Play test |
 | FR-CMB-12 | Floor 3 shall end with one of two bosses, chosen at random, each with three phases changing at 60 % and 25 % HP. | Must | §2.15 | Test needed |
+| FR-CMB-13 | Each hero shall have its own HP, armor, energy, two starting weapons (one melee, one ranged) and starting spell, as listed in the GDD. | Must | §2.20 | Test needed |
+| FR-CMB-14 | The game shall provide ten hero skills, two per hero, with the effects, durations and cooldowns in the GDD. | Must | §2.12 | Test needed |
 
 ### 3.4 Dungeon
 
@@ -116,14 +125,15 @@ other than macOS, saving a run in progress.
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low energy, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
 | FR-UI-07 | The pause menu shall let the player change music volume, sound volume, dominant hand and input source. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
-| FR-AUD-01 | Music shall change with game state (Hub, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Should | §5.10 | MusicDirectorTests |
+| FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
+| FR-AUD-01 | Music shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Should | §5.10 | MusicDirectorTests |
 | FR-AUD-02 | Combat, pickup and UI actions shall play sound effects generated at startup. | Should | §5.10 | AudioRecipeTests |
 
 ### 3.7 Saved data
 
 | ID | Requirement | Priority | Source | Verify |
 |---|---|---|---|---|
-| FR-SAV-01 | The game shall keep best victory time, wins, run count, calibration, volumes, dominant hand and input profile between sessions. | Must | §5.11 | Test needed |
+| FR-SAV-01 | The game shall keep best victory time, wins, run count, calibration, volumes, dominant hand, input profile, and last hero and ability between sessions. | Must | §5.11 | Test needed |
 | FR-SAV-02 | Best time shall be recorded only on victory, and only when it beats the previous best. | Must | §5.11 | Test needed |
 | FR-SAV-03 | Temporary tracking failures and simulated input shall never be saved. | Should | §5.11 | Inspection |
 
@@ -192,7 +202,7 @@ other than macOS, saving a run in progress.
 |---|---|---|---|---|
 | NFR-MNT-01 | The same seed shall give the same floor plan on every machine, and all gameplay randomness shall go through `LHAN.Core.Rng`. | Must | §0, §3.3 | DungeonGraphTests; CoreGoldenTests |
 | NFR-MNT-02 | `LHAN.Runtime` shall depend on Unity packages only, never on HandSpells or `Legacy/`. | Must | §0, §5.1 | Inspection |
-| NFR-MNT-03 | Balance values for weapons, spells, enemies, boons, events and floors shall live in data assets. | Must | §5.8 | DataAssetFactoryTests |
+| NFR-MNT-03 | Balance values for heroes, skills, weapons, spells, enemies, boons, events and floors shall live in data assets. | Must | §5.8 | DataAssetFactoryTests |
 | NFR-MNT-04 | Input sources shall be swappable at runtime without reloading the scene. | Should | §5.3 | Test needed |
 | NFR-MNT-05 | Gesture recognition shall be covered by regression tests that run with no camera and no bridge. | Must | §8 P2.6 | GoldenRecordingTests |
 | NFR-MNT-06 | Rebuilding generated assets shall keep their GUIDs. | Must | §5.8 | DataAssetFactoryTests |
@@ -253,13 +263,24 @@ not run.** This is not a full audit: a requirement missing from this list has no
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |
 | CON-04 | The credit line shows a joke or the stretch reminder, not the music credit. | `RunEndScreen.Refresh` |
 
+### 5.4 Specified on 2026-12-22, not built yet
+
+| Requirement | Gap | Where |
+|---|---|---|
+| FR-RUN-09 | There is no title screen. The game opens in the Hub. | `RunManager.Start` |
+| FR-RUN-10, FR-CMB-13 | There is one playable hero. The other four are Hub NPCs that only talk, and there are no hero assets. | `PlayerController`, `Npc` |
+| FR-RUN-11, FR-CMB-14 | There is no ability select. Rally Crank is the only skill, and its effect is written into the code. | `HeroSkill` |
+| FR-RUN-12, FR-RUN-05 | The end screen's first button is restart, the second is "Back to Hub", and hero and ability are not shown. | `RunEndScreen` |
+| FR-INP-14 | The full loop cannot be tested until the screens above exist. | GDD §8, Phase 5 |
+
 ## 6. Open questions for the owner
 
 1. **Proposed requirements.** Are NFR-PER-07, NFR-USA-08, NFR-USA-09, NFR-SEC-01 to 04 and CON-05 accepted?
 2. **Minimum Mac.** "M-series" covers a wide range. Which exact model must reach 60 fps?
 3. **Standalone build.** Is it needed for the first release? If so, the bridge must be packaged with the app.
 4. **Release type.** Is this strictly non-commercial? CON-03 depends on the answer.
-5. **Interaction range.** The GDD says 2.0 m; the code uses 2.5 m for everything except the shop. Which is right?
+5. **Hero and skill numbers.** The stats and skill values in GDD §2.12 and §2.20 are first proposals, not play-tested. Are the five heroes and ten skills the ones you want?
+6. **Interaction range.** The GDD says 2.0 m; the code uses 2.5 m for everything except the shop. Which is right?
 
 ## 7. Keeping this current
 

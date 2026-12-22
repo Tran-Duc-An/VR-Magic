@@ -51,9 +51,10 @@ namespace LHAN.Tracking
             }
             try
             {
-                receiver = new UdpClient(dataPort);
+                // NFR-SEC-03: accept packets from this machine only.
+                receiver = new UdpClient(new IPEndPoint(IPAddress.Loopback, dataPort));
                 receiver.Client.ReceiveTimeout = 250;
-                control = new UdpClient();
+                control = new UdpClient(new IPEndPoint(IPAddress.Loopback, 0));
                 receiving = true;
                 receiveThread = new Thread(ReceiveLoop) { IsBackground = true, Name = "LHAN Vision UDP" };
                 receiveThread.Start();

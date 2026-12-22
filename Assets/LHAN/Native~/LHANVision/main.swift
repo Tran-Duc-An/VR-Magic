@@ -82,7 +82,8 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
         address.sin_port = options.controlPort.bigEndian
-        address.sin_addr = in_addr(s_addr: in_addr_t(INADDR_ANY.bigEndian))
+        // NFR-SEC-03: the control port accepts traffic from this machine only.
+        address.sin_addr = in_addr(s_addr: in_addr_t(INADDR_LOOPBACK.bigEndian))
         let bindResult = withUnsafePointer(to: &address) {
             $0.withMemoryRebound(to: sockaddr.self, capacity: 1) {
                 Darwin.bind(controlSocket, $0, socklen_t(MemoryLayout<sockaddr_in>.size))

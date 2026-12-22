@@ -55,6 +55,63 @@ namespace LHAN.Combat
         public event Action<ConsumableDef, int> PotionChanged;
         public event Action<Vector3> FrostDodgeRequested;
 
+        private WeaponDef startActive, startSecondary;
+        private SpellDef startSpell;
+        private ConsumableDef startPotion;
+        private int startPotionCount, startGold;
+
+        private void Awake()
+        {
+            // Inspector values are the starting loadout; remember them for ResetForNewRun.
+            startActive = activeWeapon;
+            startSecondary = secondaryWeapon;
+            startSpell = spell;
+            startPotion = potion;
+            startPotionCount = potionCount;
+            startGold = gold;
+        }
+
+        /// <summary>FR-RUN-06: a new run starts with the starting loadout, no gold and no boon effects.</summary>
+        public void ResetForNewRun()
+        {
+            activeWeapon = startActive;
+            secondaryWeapon = startSecondary;
+            spell = startSpell;
+            potion = startPotion;
+            potionCount = startPotionCount;
+            gold = startGold;
+
+            armorMax = 4;
+            energyMax = 180;
+            moveMultiplier = 1f;
+            meleeDamageBonus = 0f;
+            rangedDamageBonus = 0f;
+            critBonus = 0f;
+            projectileSpeedMultiplier = 1f;
+            magnetMultiplier = 1f;
+            dodgeChargeBonus = 0;
+            burnOnHit = false;
+            frostDodge = false;
+            echoSpell = false;
+            meleeSpark = false;
+            angelGranted = false;
+            vampireKillCounter = 0;
+            vampireEveryKills = 0;
+            armorRegenDelay = 2.5f;
+            armorRegenInterval = 0.8f;
+            skillCooldownMultiplier = 1f;
+            quickChargeMultiplier = 1f;
+            energyCostReduction = 0;
+            roomClearGoldMultiplier = 1f;
+            shopPriceMultiplier = 1f;
+
+            WeaponsChanged?.Invoke(activeWeapon, secondaryWeapon);
+            SpellChanged?.Invoke(spell);
+            PotionChanged?.Invoke(potion, potionCount);
+            GoldChanged?.Invoke(gold);
+            GameEvents.RaiseGoldChanged(gold);
+        }
+
         private void OnEnable() => LHAN.Core.GameEvents.EnemyKilled += OnEnemyKilled;
         private void OnDisable() => LHAN.Core.GameEvents.EnemyKilled -= OnEnemyKilled;
 
@@ -116,6 +173,7 @@ namespace LHAN.Combat
 
         public bool AddGold(int amount)
         {
+            if (amount > 0 && RunManager.Instance != null) RunManager.Instance.Context.Stats.goldEarned += amount;
             gold = Mathf.Max(0, gold + amount);
             GoldChanged?.Invoke(gold);
             GameEvents.RaiseGoldChanged(gold);

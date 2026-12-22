@@ -25,6 +25,8 @@ namespace LHAN.Combat
         public int Max { get => max; set { max = Mathf.Max(1, value); Current = Mathf.Min(Current, max); RaiseVitals(); } }
         public int Current { get; private set; }
         public int Armor { get => armor; private set => armor = Mathf.Max(0, value); }
+        /// <summary>Current armor maximum, including boon increases.</summary>
+        public int MaxArmor => maxArmor;
         public int Energy { get => energy; private set => energy = Mathf.Max(0, value); }
         public int MaxEnergy { get => maxEnergy; set { maxEnergy = Mathf.Max(0, value); Energy = Mathf.Min(Energy, maxEnergy); RaiseVitals(); } }
         public Team Team => team;
