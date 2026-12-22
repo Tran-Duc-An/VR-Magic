@@ -25,21 +25,33 @@ namespace CyclingToWalking.HandSpells
             Caster.Hitstop(0.03f);
 
             float speed = range / Mathf.Max(0.05f, T.duration > 0f ? T.duration : 0.35f);
+            // Fast glints riding the front.
             VfxKit.Burst(origin, Quaternion.LookRotation(flatDir), new BurstSpec
             {
-                Count = Mathf.RoundToInt(160 * P * S), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(speed * 0.6f, speed), Size = new Vector2(0.08f * S, 0.25f * S),
+                Count = Mathf.RoundToInt(70 * P * S), ColorA = CoreLdr, ColorB = GlowLdr,
+                Speed = new Vector2(speed * 0.6f, speed), Size = new Vector2(0.025f * S, 0.08f * S),
                 Life = new Vector2(range / speed * 0.8f, range / speed * 1.1f), ConeAngle = half, Radius = 0.15f,
-                Gravity = Tr.Gravity > 0f ? 0.4f : -0.05f * El.upwardDrift, Stretched = true, Drag = 0.6f,
+                Gravity = Tr.Gravity > 0f ? 0.6f : 0.1f, Stretched = true, Drag = 0.6f, Collide = true,
                 Noise = El.turbulence * 0.6f, Material = VfxKit.Hot
             });
+            // The body: roiling flame for heat, a pale lit mist otherwise (never an additive blob).
+            bool hot = (Env & EnvFlags.Heat) != 0;
             VfxKit.Burst(origin, Quaternion.LookRotation(flatDir), new BurstSpec
             {
-                Count = Mathf.RoundToInt(30 * S), ColorA = VfxKit.Ldr(Glow, 0.35f), ColorB = VfxKit.Ldr(AccentGlow, 0.2f),
-                Speed = new Vector2(speed * 0.4f, speed * 0.8f), Size = new Vector2(0.6f * S, 1.2f * S),
-                Life = new Vector2(0.4f, 0.7f), ConeAngle = half * 0.8f, Radius = 0.2f, Drag = 1.2f,
-                Noise = 0.3f + El.turbulence, Material = VfxKit.Soft
+                Count = Mathf.RoundToInt((hot ? 48 : 26) * S), ColorA = hot ? new Color(1f, 0.9f, 0.6f) : Color.Lerp(new Color(0.7f, 0.72f, 0.78f, 0.35f), VfxKit.Ldr(Glow, 0.4f), 0.3f),
+                ColorB = hot ? new Color(1f, 0.45f, 0.12f) : new Color(0.5f, 0.52f, 0.58f, 0.25f),
+                Speed = new Vector2(speed * 0.35f, speed * 0.8f), Size = new Vector2(0.7f * S, 1.5f * S),
+                Life = new Vector2(range / speed * 0.9f, range / speed * 1.6f), ConeAngle = half * 0.8f, Radius = 0.2f, Drag = 1.0f,
+                Gravity = hot ? -0.1f : 0f, Noise = 0.4f + El.turbulence, Material = hot ? VfxArt.FlameMat : VfxArt.SmokeMat
             });
+            if (hot)
+                VfxKit.Burst(origin, Quaternion.LookRotation(flatDir), new BurstSpec
+                {
+                    Count = Mathf.RoundToInt(10 * S), ColorA = new Color(0.1f, 0.09f, 0.08f, 0.5f), ColorB = new Color(0.25f, 0.23f, 0.21f, 0.35f),
+                    Speed = new Vector2(speed * 0.3f, speed * 0.6f), Size = new Vector2(1f * S, 2f * S),
+                    Life = new Vector2(1.4f, 2.4f), ConeAngle = half * 0.7f, Radius = 0.3f, Drag = 1.2f, Gravity = -0.08f,
+                    Noise = 0.5f, Material = VfxArt.SmokeMat
+                });
             FlashLight.Spawn(origin + flatDir, Glow, 5f * P, range, 0.3f);
 
             // Rolling front: targets are hit when the front reaches them.

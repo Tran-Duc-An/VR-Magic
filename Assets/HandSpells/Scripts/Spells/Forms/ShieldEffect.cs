@@ -24,7 +24,10 @@ namespace CyclingToWalking.HandSpells
             shell.transform.SetParent(root.transform, false);
             float r = T.radius * S;
             Vector3 shellScale = dome ? Vector3.one * r * 2f : new Vector3(2.8f, 2.3f, 0.35f) * (r / 1.3f);
-            var shellMat = VfxKit.Instance(VfxKit.Flat, VfxKit.Ldr(Glow, 0.05f));
+            // Faint hexagonal lattice, not a flat tinted bubble.
+            var shellMat = VfxKit.MakeParticleMaterial("HS_Barrier", VfxArt.HexTex, true, 1f);
+            shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, 0.2f));
+            shellMat.mainTextureScale = dome ? new Vector2(4f, 3f) : new Vector2(3f, 2f);
             var mr = shell.GetComponent<MeshRenderer>();
             mr.sharedMaterial = shellMat;
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
@@ -84,7 +87,7 @@ namespace CyclingToWalking.HandSpells
                 // Keep pushing anything that walks into the barrier.
                 if (dome) ForEachTarget(center, r * 1.1f, d => { Vector3 a = d.Center - center; a.y = 0f; d.Push(a.normalized * 8f * Time.deltaTime); });
                 // Low alpha: the shell sits close to the eyes and must not wash out the view.
-                float shimmer = 0.045f + 0.015f * Mathf.Sin(t * 9f) + 0.01f * Mathf.PerlinNoise(t * 6f, 0.3f);
+                float shimmer = 0.16f + 0.05f * Mathf.Sin(t * 9f) + 0.05f * Mathf.PerlinNoise(t * 6f, 0.3f);
                 shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, shimmer));
                 light.intensity = 2f * P * (0.8f + 0.2f * Mathf.Sin(t * 7f));
                 yield return null;
@@ -97,7 +100,7 @@ namespace CyclingToWalking.HandSpells
             for (float t = 0f; t < 0.2f; t += Time.deltaTime)
             {
                 shell.transform.localScale = shellScale * (1f + t * 1.5f);
-                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, 0.06f * (1f - t / 0.2f)));
+                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, 0.2f * (1f - t / 0.2f)));
                 yield return null;
             }
             shell.SetActive(false);

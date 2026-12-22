@@ -149,9 +149,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: CyclingToWalking.HandSpells::CyclingToWalking.HandSpells.HandTrackingHub
   sources:
+  - {fileID: 1480892707}
   - {fileID: 1480892709}
   - {fileID: 1809121194}
-  - {fileID: 1480892707}
   head: {fileID: 2120839997}
   continuity:
     enabled: 1
@@ -2002,7 +2002,7 @@ MonoBehaviour:
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1480892706}
-  m_Enabled: 0
+  m_Enabled: 1
   m_EditorHideFlags: 0
   m_Script: {fileID: 11500000, guid: 1f073eee3df7609df909da5991c1d931, type: 3}
   m_Name: 
@@ -2016,15 +2016,16 @@ MonoBehaviour:
   motionHoldTime: 0.2
   motionReturnTime: 0.55
   enableKeyboard: 1
+  waitForInput: 1
   showControlPanel: 1
   poses:
   - name: Relaxed
     curls:
     - 0.3
+    - 0.7
+    - 0.4
     - 0.45
     - 0.5
-    - 0.55
-    - 0.6
     palm: 0
   - name: Fist
     curls:

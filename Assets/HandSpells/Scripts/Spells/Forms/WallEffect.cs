@@ -50,7 +50,7 @@ namespace CyclingToWalking.HandSpells
                 material = VfxKit.MakeLit(VfxKit.Ldr(Glow) * 0.35f, Glow * 1.6f, 0.9f);
             if (material != null) owned.Add(material);
 
-            ReleaseBurst(Spec.Origin, Vector3.up, 0.6f);
+            ReleaseBurst(Spec.Origin, Vector3.up, 0.6f); GroundCircle(center, spacing * count * 0.35f);
             Sound(SfxKind.Rumble, center, 0.9f, 1.1f - 0.1f * P);
             Sound(ProceduralAudio.FromElement(El.sound), center, 0.6f, El.soundPitch);
             Caster.Hitstop(0.03f);

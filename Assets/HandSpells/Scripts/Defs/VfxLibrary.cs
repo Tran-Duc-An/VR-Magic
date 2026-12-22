@@ -15,5 +15,15 @@ namespace CyclingToWalking.HandSpells
         public Material rockMaterial;
         [Tooltip("Leaf color for leaves blown off foliage.")]
         public Color leafColor = new Color(0.32f, 0.4f, 0.18f);
+
+        [Header("Realistic flipbooks (optional; procedural sheets are used when empty)")]
+        [Tooltip("Looping flame body, natural colors, straight alpha.")]
+        public Texture2D fireFlipbook;
+        [Tooltip("One-shot smoke puff, grey, alpha = density.")]
+        public Texture2D smokeFlipbook;
+        [Tooltip("One-shot fireball burst.")]
+        public Texture2D explosionFlipbook;
+        [Tooltip("Frames per side of the flipbook sheets above (8 = 8x8 = 64 frames).")]
+        public int flipbookGrid = 8;
     }
 }

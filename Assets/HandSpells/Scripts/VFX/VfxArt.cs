@@ -24,8 +24,15 @@ namespace CyclingToWalking.HandSpells
 
         #region Textures
 
+        private const int SheetGrid = 4, SheetCell = 112;
+        private static Texture2D smokeSheet, flameSheet;
+
         public static Texture2D SmokeTex => smoke ? smoke : smoke = Make(128, "HS_Smoke", SmokePixel, TextureWrapMode.Clamp);
         public static Texture2D FlameTex => flame ? flame : flame = Make(128, "HS_Flame", FlamePixel, TextureWrapMode.Clamp);
+        /// <summary>4x4 flipbook of billowing smoke, shaded from the upper left.</summary>
+        public static Texture2D SmokeSheet => smokeSheet ? smokeSheet : smokeSheet = MakeSheet("HS_SmokeSheet", SmokeSheetPixel);
+        /// <summary>4x4 flipbook of a roiling flame blob that rises and narrows.</summary>
+        public static Texture2D FlameSheet => flameSheet ? flameSheet : flameSheet = MakeSheet("HS_FlameSheet", FlameSheetPixel);
         public static Texture2D StreakTex => streak ? streak : streak = Make(64, "HS_Streak", StreakPixel, TextureWrapMode.Clamp);
         public static Texture2D DropletTex => droplet ? droplet : droplet = Make(32, "HS_Droplet", DropletPixel, TextureWrapMode.Clamp);
         public static Texture2D ScorchTex => scorch ? scorch : scorch = Make(256, "HS_Scorch", ScorchPixel, TextureWrapMode.Clamp);
@@ -39,6 +46,90 @@ namespace CyclingToWalking.HandSpells
         {
             _ = SmokeTex; _ = FlameTex; _ = StreakTex; _ = DropletTex; _ = ScorchTex; _ = CrackTex; _ = SplatTex;
             _ = FrostTex; _ = SigilTex; _ = RockMesh(0); _ = ShardMesh;
+            _ = SmokeMat; _ = DustMat; _ = FlameMat; _ = ExplosionMat; _ = VfxKit.Hot; _ = VfxKit.Soft; _ = VfxKit.Smoke; _ = VfxKit.RingMat;
+        }
+
+        private static Texture2D MakeSheet(string name, System.Func<float, float, float, Color> pixel)
+        {
+            int size = SheetGrid * SheetCell;
+            var tex = new Texture2D(size, size, TextureFormat.RGBA32, false)
+            {
+                name = name, wrapMode = TextureWrapMode.Clamp, filterMode = FilterMode.Bilinear
+            };
+            var px = new Color32[size * size];
+            int frames = SheetGrid * SheetGrid;
+            for (int f = 0; f < frames; f++)
+            {
+                // Unity reads frames from the top-left, row by row.
+                int cx = f % SheetGrid, cy = SheetGrid - 1 - f / SheetGrid;
+                float t = f / (float)(frames - 1);
+                for (int y = 0; y < SheetCell; y++)
+                for (int x = 0; x < SheetCell; x++)
+                {
+                    float u = (x + 0.5f) / SheetCell, v = (y + 0.5f) / SheetCell;
+                    Color c = pixel(u, v, t);
+                    // Hard zero at the cell border so frames never bleed into each other.
+                    float edge = Smooth(0.5f, 0.4f, Mathf.Abs(u - 0.5f)) * Smooth(0.5f, 0.4f, Mathf.Abs(v - 0.5f));
+                    c.a *= edge;
+                    px[(cy * SheetCell + y) * size + cx * SheetCell + x] = c;
+                }
+            }
+            tex.SetPixels32(px);
+            tex.Apply(false);
+            return tex;
+        }
+
+        private static float SmokeDensity(float u, float v, float t)
+        {
+            float r = Mathf.Sqrt((u - 0.5f) * (u - 0.5f) + (v - 0.5f) * (v - 0.5f)) / 0.42f;
+            float n = Fbm(u * 3.2f + 2f + t * 0.9f, v * 3.2f + 7f - t * 0.6f, 5);
+            return (1f - r) + (n - 0.5f) * 1.25f;
+        }
+
+        private static Color SmokeSheetPixel(float u, float v, float t)
+        {
+            float d = SmokeDensity(u, v, t);
+            const float e = 0.035f;
+            float lit = SmokeDensity(u - e, v + e, t) - SmokeDensity(u + e, v - e, t);
+            float shade = Mathf.Clamp(0.62f + lit * 1.6f, 0.3f, 1f);
+            return new Color(shade, shade, shade, Mathf.Clamp01(Smooth(0.02f, 0.55f, d)) * 0.92f);
+        }
+
+        private static Color FlameSheetPixel(float u, float v, float t)
+        {
+            // A licking tongue: bulb at the bottom, ragged pointed tip that sways, shrinking as it dies.
+            float y0 = 0.1f, ytip = Mathf.Lerp(0.95f, 0.7f, t * t);
+            float h = (v - y0) / (ytip - y0);
+            if (h < 0f || h > 1f) return new Color(0f, 0f, 0f, 0f);
+            float rx = Mathf.Lerp(0.27f, 0.12f, t);
+            float w = rx * Mathf.Pow(Mathf.Sin(Mathf.PI * Mathf.Pow(h, 0.55f)), 0.85f) + 0.004f;
+            float sway = (Fbm(h * 2.2f + t * 1.7f + 4f, 9f + t * 0.5f, 3) - 0.5f) * 0.42f * h;
+            float dx = (u - 0.5f) - sway;
+            // Edge breakup stretched along the flame direction.
+            float n2 = Fbm(u * 9f + 3f, v * 3.2f - t * 5f, 3);
+            float d = 1f - Mathf.Abs(dx) / w + (n2 - 0.5f) * 0.9f * Mathf.Lerp(0.4f, 1f, h);
+            float a = Smooth(0.0f, 0.4f, d);
+            float c = Mathf.Clamp01(0.35f + 0.85f * Smooth(0.3f, 1.0f, d) * (1f - 0.5f * h));
+            return new Color(c, c, c, a);
+        }
+
+        private static Texture2D hex;
+        /// <summary>Tileable hexagon lattice (energy barriers). Alpha only, bright cell edges.</summary>
+        public static Texture2D HexTex => hex ? hex : hex = MakeHex(128);
+
+        private static Texture2D MakeHex(int size)
+        {
+            var tex = Make(size, "HS_Hex", (u, v) =>
+            {
+                float x = u * 2f, y = v * 3.4641f;
+                Vector2 a = new Vector2(Mathf.Repeat(x, 1f) - 0.5f, Mathf.Repeat(y, 1.7321f) - 0.866f);
+                Vector2 b = new Vector2(Mathf.Repeat(x - 0.5f, 1f) - 0.5f, Mathf.Repeat(y - 0.866f, 1.7321f) - 0.866f);
+                Vector2 g = a.sqrMagnitude < b.sqrMagnitude ? a : b;
+                float d = Mathf.Max(Mathf.Abs(g.y), Mathf.Abs(g.x) * 0.866f + Mathf.Abs(g.y) * 0.5f);
+                float edge = Smooth(0.43f, 0.5f, d);
+                return new Color(1f, 1f, 1f, Mathf.Clamp01(edge + 0.05f));
+            }, TextureWrapMode.Repeat);
+            return tex;
         }
 
         private static Texture2D Make(int size, string name, System.Func<float, float, Color> pixel, TextureWrapMode wrap)
@@ -231,11 +322,75 @@ namespace CyclingToWalking.HandSpells
         #region Materials
 
         /// <summary>Alpha-blended noisy smoke (tint with particle color).</summary>
-        public static Material SmokeMat => smokeMat ? smokeMat : smokeMat = VfxKit.MakeParticleMaterial("HS_SmokeNoise", SmokeTex, false, 1f);
-        /// <summary>Alpha-blended dust (same sprite, warmer).</summary>
-        public static Material DustMat => dustMat ? dustMat : dustMat = VfxKit.MakeParticleMaterial("HS_Dust", SmokeTex, false, 1f);
-        /// <summary>Additive flame sprite.</summary>
-        public static Material FlameMat => flameMat ? flameMat : flameMat = VfxKit.MakeParticleMaterial("HS_Flame", FlameTex, true, 2.2f);
+        public static Material SmokeMat
+        {
+            get
+            {
+                if (smokeMat) return smokeMat;
+                smokeMat = MakeSmoke("HS_SmokeNoise");
+                return smokeMat;
+            }
+        }
+        /// <summary>Alpha-blended dust (same sheet, tinted warm by callers).</summary>
+        public static Material DustMat
+        {
+            get
+            {
+                if (dustMat) return dustMat;
+                dustMat = MakeSmoke("HS_Dust");
+                return dustMat;
+            }
+        }
+
+        /// <summary>Authored flipbook textures from <see cref="Lib"/> (null when missing: procedural sheets are used).</summary>
+        public static bool HasRealSmoke => Lib != null && Lib.smokeFlipbook != null;
+        public static bool HasRealFire => Lib != null && Lib.fireFlipbook != null;
+        public static bool HasRealExplosion => Lib != null && Lib.explosionFlipbook != null;
+        private static int LibGrid => Lib != null && Lib.flipbookGrid > 1 ? Lib.flipbookGrid : 8;
+
+        private static Material MakeSmoke(string name)
+        {
+            bool real = HasRealSmoke;
+            var m = VfxKit.MakeLitParticle(name, real ? Lib.smokeFlipbook : SmokeSheet, 1f);
+            if (real) VfxKit.EnableFrameBlend(m);
+            VfxKit.Register(m, VfxKit.Kind.Smoke, real ? LibGrid : SheetGrid, real);
+            VfxKit.EnableSoft(m, 0f, 0.8f);
+            return m;
+        }
+
+        /// <summary>Additive flipbook flame. Rendered fire when available, else white-hot to dark red procedural.</summary>
+        public static Material FlameMat
+        {
+            get
+            {
+                if (flameMat) return flameMat;
+                bool real = HasRealFire;
+                flameMat = VfxKit.MakeParticleMaterial("HS_Flame", real ? Lib.fireFlipbook : FlameSheet, true, real ? 1.3f : 1.9f);
+                if (real) VfxKit.EnableFrameBlend(flameMat);
+                VfxKit.Register(flameMat, VfxKit.Kind.Flame, real ? LibGrid : SheetGrid, real);
+                VfxKit.EnableSoft(flameMat, 0f, 0.4f);
+                return flameMat;
+            }
+        }
+
+        private static Material explosionMat;
+        /// <summary>
+        /// Alpha-blended one-shot fireball (not additive, so the dark soot in the sheet shows).
+        /// Tint above 1 pushes the hot pockets past the bloom threshold. Null when the flipbook is missing.
+        /// </summary>
+        public static Material ExplosionMat
+        {
+            get
+            {
+                if (explosionMat) return explosionMat;
+                if (!HasRealExplosion) return null;
+                explosionMat = VfxKit.MakeParticleMaterial("HS_Explosion", Lib.explosionFlipbook, false, 1.8f);
+                VfxKit.EnableFrameBlend(explosionMat);
+                VfxKit.Register(explosionMat, VfxKit.Kind.Blast, LibGrid, true);
+                VfxKit.EnableSoft(explosionMat, 0f, 0.5f);
+                return explosionMat;
+            }
+        }
         /// <summary>Additive thin streak (rays, wind lines).</summary>
         public static Material StreakMat => streakMat ? streakMat : streakMat = VfxKit.MakeParticleMaterial("HS_Streak", StreakTex, true, 2f);
         /// <summary>Alpha-blended water droplets.</summary>

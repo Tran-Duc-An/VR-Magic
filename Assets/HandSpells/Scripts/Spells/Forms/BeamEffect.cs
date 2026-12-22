@@ -32,7 +32,7 @@ namespace CyclingToWalking.HandSpells
             Sound(SfxKind.Whoosh, origin, 1f, 0.7f);
             Sound(ProceduralAudio.FromElement(El.sound), origin + dir * 3f, 1f, El.soundPitch * 0.9f);
 
-            var glow = MakeLine("Glow", 0.6f * S, GlowLdr);
+            var glow = MakeLine("Glow", 0.4f * S, GlowLdr);
             var core = MakeLine("Core", 0.16f * S, CoreLdr);
             LineRenderer accent = Spec.Accent != null ? MakeLine("Accent", 0.3f * S, AccentLdr) : null;
 
@@ -77,8 +77,8 @@ namespace CyclingToWalking.HandSpells
                     if (i > 0 && i < Points - 1) p += Random.insideUnitSphere * jitter + Vector3.up * wobble;
                     positions[i] = p;
                 }
-                Apply(glow, positions, 0.6f * S * w * pulse * fade);
-                Apply(core, positions, 0.16f * S * w * pulse * fade);
+                Apply(glow, positions, 0.4f * S * w * pulse * fade);
+                Apply(core, positions, 0.11f * S * w * pulse * fade);
                 if (accent != null) Apply(accent, positions, 0.3f * S * w * (2f - pulse) * fade);
 
                 end.transform.SetPositionAndRotation(endPoint, Quaternion.LookRotation(normal));

@@ -55,8 +55,41 @@ namespace CyclingToWalking.HandSpells
             VfxKit.Stretch(swirl, 0.12f, 1f);
             swirl.Play();
 
-            var core = VfxKit.Emitter(root.transform, VfxKit.Soft, 25f, new Vector2(0.3f, 0.5f), Vector2.zero,
-                new Vector2(1.2f * S, 1.8f * S), GlowLdr, AccentLdr, true, 0.05f);
+            // The funnel itself: flame or lit mist spiraling upward (local Z is up).
+            bool hot = (Env & EnvFlags.Heat) != 0;
+            var funnel = VfxKit.NewSystem("Funnel", hot ? VfxArt.FlameMat : VfxArt.SmokeMat, root.transform);
+            funnel.transform.localRotation = Quaternion.identity;
+            var fm = funnel.main;
+            fm.loop = true;
+            fm.simulationSpace = ParticleSystemSimulationSpace.Local;
+            fm.startLifetime = new ParticleSystem.MinMaxCurve(0.8f, 1.3f);
+            fm.startSpeed = new ParticleSystem.MinMaxCurve(1.2f, 2.4f);
+            fm.startSize = new ParticleSystem.MinMaxCurve(0.5f * S, 1.1f * S);
+            fm.startColor = hot
+                ? new ParticleSystem.MinMaxGradient(new Color(1f, 0.85f, 0.55f), new Color(1f, 0.4f, 0.1f))
+                : new ParticleSystem.MinMaxGradient(Color.Lerp(new Color(0.65f, 0.68f, 0.72f, 0.4f), VfxKit.Ldr(Glow, 0.4f), 0.3f), new Color(0.45f, 0.47f, 0.5f, 0.3f));
+            fm.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f);
+            var fe = funnel.emission;
+            fe.rateOverTime = 38f * S;
+            var fs = funnel.shape;
+            fs.enabled = true;
+            fs.shapeType = ParticleSystemShapeType.Cone;
+            fs.angle = 22f;
+            fs.radius = radius * 0.45f;
+            var fv = funnel.velocityOverLifetime;
+            fv.enabled = true;
+            fv.space = ParticleSystemSimulationSpace.Local;
+            fv.x = new ParticleSystem.MinMaxCurve(0f);
+            fv.y = new ParticleSystem.MinMaxCurve(0f);
+            fv.z = new ParticleSystem.MinMaxCurve(0f);
+            fv.orbitalX = new ParticleSystem.MinMaxCurve(0f);
+            fv.orbitalY = new ParticleSystem.MinMaxCurve(0f);
+            fv.orbitalZ = new ParticleSystem.MinMaxCurve(3.5f);
+            VfxKit.OverLife(funnel, hot ? VfxArt.FlameMat : VfxArt.SmokeMat);
+            funnel.Play();
+
+            var core = VfxKit.Emitter(root.transform, VfxKit.Hot, 20f, new Vector2(0.2f, 0.4f), Vector2.zero,
+                new Vector2(0.3f * S, 0.55f * S), CoreLdr, GlowLdr, true, 0.05f);
             var light = AttachLight(root.transform, 3f * P, 6f * S);
 
             float duration = (T.duration > 0f ? T.duration : 1.6f) + 0.2f * P;

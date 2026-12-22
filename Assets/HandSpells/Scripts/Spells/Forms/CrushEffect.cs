@@ -23,13 +23,13 @@ namespace CyclingToWalking.HandSpells
             bool stone = Tr.Solid || (env & EnvFlags.Solid) != 0;
             bool ice = !stone && (env & EnvFlags.Cold) != 0;
             Material mat = stone
-                ? ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * 0.6f) : null)
+                ? ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * 0.22f) : null)
                 : ice ? null : VfxKit.MakeLit(VfxKit.Ldr(Glow) * 0.35f, Glow * 1.6f, 0.9f);
             Material use = mat != null ? mat : stone ? VfxArt.RockMat : VfxArt.IceMat;
             var left = Slab(size, use, stone);
             var rightSlab = Slab(size, use, stone);
 
-            ReleaseBurst(Spec.Origin, Vector3.up, 0.6f);
+            ReleaseBurst(Spec.Origin, Vector3.up, 0.6f); GroundCircle(GroundPoint(point), gap * 1.3f);
             Sound(SfxKind.Rumble, point, 0.9f, 1.1f);
             Sound(ProceduralAudio.FromElement(El.sound), point, 0.6f, El.soundPitch);
 
