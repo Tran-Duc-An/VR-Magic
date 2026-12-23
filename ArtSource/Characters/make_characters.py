@@ -11,7 +11,7 @@ def vamb(c,m,off=.018,a=.12,b=.92): return c.shell('Vambraces',m,c.limb('lowerar
 def greaves(c,m,off=.024,a=.05,b=.92): return c.shell('Greaves',m,c.limb('calf',a,b),off)
 def cuisses(c,m,off=.022): return c.shell('Cuisses',m,c.limb('thigh',.18,.92),off)
 def trousers(c,m,off=.014): return c.shell('Trousers',m,lambda p,b:p.z<1.02 and p.z>.10 and b.startswith(('thigh','calf','pelvis','spine_01')),off)
-def shoes(c,m,off=.012,top=.30): return c.shell('Shoes',m,lambda p,b:p.z<top and b.startswith(('foot','ball','calf')),off)
+def shoes(c,m,off=.012,top=.30): return c.shell('Shoes',m,lambda p,b:p.z<top and b.startswith(('foot','ball','calf')),lambda p,b:off+(.016 if b.startswith('ball') else 0),relax=14)
 def gloves(c,m,off=.006): return c.shell('Gloves',m,lambda p,b:b.startswith(('hand','index','middle','ring','pinky','thumb')),off,thick=.002)
 def belt(c,m,z=1.0,h=.05,off=.045): return c.shell('Belt',m,lambda p,b:z<p.z<z+h+.02 and abs(p.x)<.2 and b.startswith(('pelvis','spine')),off,thick=.01)
 def robe(c,m,trim=None,flare=.10,hem=.10):

@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 03:05:36
+HEARTBEAT: 2026-12-24 03:08:49
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -18,9 +18,11 @@ HEARTBEAT: 2026-12-24 03:05:36
       scene with FightBot: standing still dies in 36 s, block-only dies (guards break), attack-only loses 4 of 10 HP, right answers lose 0.
       Boss duel: skilled wins unhurt in 53 s, attack-only dies.
 - [x] 6. Enemy AI: EnemyMindTests (18 seeded tests), max 2 attackers observed after fixing the powder carrier. GDD 2.21-2.23.
+- [x] 7. Vietnamese skins: Ly, Tran, Le Trung Hung, Trinh, Nguyen, Bau built and compared beside references; sources in
+      ArtSource/Characters/VIETNAM_SOURCES.md. Bau is a pure guess, Nguyen mostly. Unity check follows with task 8.
 
 ## Current
-- [ ] 7. Vietnamese soldier skins (game-character-pipeline skill).
+- [ ] 8. Skin and weapon selection screen (RunState.Loadout after the portal), SkinDef assets, saves, tests.
 
 ## Failed approaches
 (none)

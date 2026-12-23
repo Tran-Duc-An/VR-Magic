@@ -93,7 +93,7 @@ class Char:
                 for b,w in weights(v.co).items():
                     if w>.001: (o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([v.index],w,'REPLACE')
         s._bind(o); s.objs.append(o); return o
-    def shell(s,name,mat,pred,off,warp=None,thick=.006,dens=2.2,smooth=True):
+    def shell(s,name,mat,pred,off,warp=None,thick=.006,dens=2.2,smooth=True,relax=2):
         """a layer grown from the body: pred(p,bone) picks the region, off (number or f(p,bone)) is its distance from the skin"""
         o=s.src.copy(); o.data=s.src.data.copy(); o.name=name; bpy.context.scene.collection.objects.link(o); 
         bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); keep={v.index:pred(v.co,s.dom[v.index]) for v in bm.verts}; dm=dict(s.dom)
@@ -103,7 +103,7 @@ class Char:
         for _ in range(3): nm={v:(nm[v]+sum((nm[e.other_vert(v)] for e in v.link_edges),V())/max(1,len(v.link_edges))).normalized() for v in bm.verts}
         for v in bm.verts:
             b=names[max(v[lay].items(),key=lambda q:q[1])[0]] if v[lay] else ''; d=off(v.co,b) if callable(off) else off; p=v.co+nm[v]*d; v.co=warp(p,b) if warp else p
-        for _ in range(2): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.4,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+        for _ in range(relax): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.4,use_axis_x=True,use_axis_y=True,use_axis_z=True)
         s._uv(bm,dens); bm.to_mesh(o.data); bm.free(); s.setmat(o,mat); [setattr(p,'use_smooth',smooth) for p in o.data.polygons]
         md=o.modifiers.new('S','SOLIDIFY'); md.thickness=thick; md.offset=-1; bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='S') if s._first(o) else None
         s._bind(o); s.objs.append(o); return o
