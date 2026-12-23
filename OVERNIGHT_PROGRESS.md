@@ -1,5 +1,5 @@
-STATUS: RUNNING
-HEARTBEAT: 2026-12-24 03:14:44
+STATUS: FINISHED
+HEARTBEAT: 2026-12-24 03:23:41
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -23,8 +23,10 @@ HEARTBEAT: 2026-12-24 03:14:44
 - [x] 8. Loadout screen after the portal: 11 skins, 8 melee, 7 ranged, saved, LoadoutTests; played by keyboard (Ly Guard + halberd seen in the run).
       EditMode 135/135.
 
+- [x] 9. Final check: full keyboard run, 5 heroes, 237 PASS, 0 FAIL; EditMode 135/135; no game errors in the console; An's save restored; report written.
+
 ## Current
-- [ ] 9. Final check: TempPlayDriver full run for all heroes (Logs/playtest/drive.flag, log in Logs/playtest/drive.log), all tests, report.
+Nothing left to do. See OVERNIGHT_REPORT.md.
 
 ## Failed approaches
 (none)
