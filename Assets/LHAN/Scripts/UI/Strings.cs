@@ -26,7 +26,7 @@ namespace LHAN.UI
         public const string ShopPrompt = "Hold pinch: buy {0} ({1}g)";
         public const string ShopBroke = "Not enough gold, legend.";
         public const string RoomCleared = "Room cleared!";
-        public const string DoorsLocked = "Doors locked. Skeletons incoming.";
+        public const string DoorsLocked = "Doors barred. Steel out.";
         public const string FloorLabel = "{0}-{1} · {2}";
         public const string TrackingSourceLost = "Tracking stopped. Keys and mouse still work.";
         public const string LowEnergy = "Out of juice! Melee or find orbs.";
@@ -117,10 +117,10 @@ namespace LHAN.UI
         public const string HelpTitle = "CONTROLS";
 
         public static readonly string[] RoomNamesCombat =
-            { "Skull Lounge", "Rattle Pit", "Femur Forum", "Crypt Gym", "Spooky Cubicles", "The Bone Zone" };
-        public static readonly string[] RoomNamesChampion = { "VIP Bonepit", "Big Bone Energy" };
+            { "Guard Room", "Drill Pit", "Broken Forum", "Crypt Yard", "Low Barracks", "The Kill Zone" };
+        public static readonly string[] RoomNamesChampion = { "Captain's Pit", "Champion Ring" };
         public static readonly string[] RoomNamesChest = { "Treasure Closet", "Shiny Corner" };
-        public static readonly string[] RoomNamesShop = { "Bone Bazaar", "Pawn & Bones" };
+        public static readonly string[] RoomNamesShop = { "Back-Alley Bazaar", "Pawn & Blades" };
         public static readonly string[] RoomNamesSpecial = { "Weird Room (!)", "Suspicious Vibes (!)" };
         public static readonly string[] RoomNamesPortal = { "Exit, Probably" };
         public static readonly string[] RoomNamesBoss = { "Relic Penthouse" };
@@ -154,16 +154,16 @@ namespace LHAN.UI
             "Relic returned. Legs: destroyed.",
             "The castle apologised. Kind of.",
             "Shiny secured. Hydrate, hero.",
-            "Boss bonked. Pedals smoking.",
+            "Boss beaten. Pedals smoking.",
             "Ember Relic: 1, Gloomkeep: 0."
         };
 
         public static readonly string[] DeathQuips =
         {
-            "You died. The skeletons say gg.",
-            "Skill issue? No. Leg issue.",
+            "You died. The garrison says gg.",
+            "Watch the shoulders, not the blade.",
             "Respawn is free. Pride is not.",
-            "The floor was lava. It was skeletons.",
+            "Duck the wide ones. Step off the tall ones.",
             "Your rig needs a nap. Run it back!"
         };
     }

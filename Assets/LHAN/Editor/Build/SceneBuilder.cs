@@ -196,9 +196,9 @@ namespace LHAN.EditorTools
             RenderSettings.fogColor = new Color(0x0B / 255f, 0x0D / 255f, 0x12 / 255f);
             RenderSettings.fogDensity = 0.030f;
             RenderSettings.ambientMode = AmbientMode.Trilight;
-            RenderSettings.ambientSkyColor = new Color(0x1A / 255f, 0x1E / 255f, 0x2A / 255f);
-            RenderSettings.ambientEquatorColor = new Color(0x12 / 255f, 0x14 / 255f, 0x18 / 255f);
-            RenderSettings.ambientGroundColor = new Color(0x08 / 255f, 0x09 / 255f, 0x0B / 255f);
+            RenderSettings.ambientSkyColor = new Color(0x3A / 255f, 0x40 / 255f, 0x50 / 255f);
+            RenderSettings.ambientEquatorColor = new Color(0x2C / 255f, 0x2E / 255f, 0x34 / 255f);
+            RenderSettings.ambientGroundColor = new Color(0x1C / 255f, 0x1A / 255f, 0x18 / 255f);
             return scene;
         }
 
@@ -210,7 +210,7 @@ namespace LHAN.EditorTools
             light.transform.SetParent(lighting, false);
             light.type = LightType.Directional;
             light.color = new Color(0x5A / 255f, 0x6B / 255f, 0x8C / 255f);
-            light.intensity = 0.25f;
+            light.intensity = 0.8f; // §3.9: dark, but a raised weapon must be readable across a room
             light.shadows = LightShadows.Soft;
             light.transform.rotation = Quaternion.Euler(50f, -30f, 0f);
             QualitySettings.shadowDistance = 45f;

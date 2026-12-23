@@ -98,6 +98,7 @@ namespace LHAN.Player
 
         public HeroDef Hero { get; private set; }
         public PlayerDefense Defense => defense;
+        public int DodgeCharges => vitals != null ? vitals.DodgeChargesAvailable : 2;
         public bool Walking => speed > 0.6f;
         public bool CanAttack => IsAlive && State != PlayerState.Dodging && (defense == null || !defense.Staggered && !defense.Blocking);
         public void SpendStamina(float amount) => defense?.Spend(Mathf.Min(amount, defense.Stamina));
@@ -273,8 +274,8 @@ namespace LHAN.Player
             var light = lantern.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.82f, 0.58f);
-            light.range = 10f;
-            light.intensity = 1.5f;
+            light.range = 12f;
+            light.intensity = 3f;
             light.shadows = LightShadows.None;
         }
 
@@ -467,6 +468,11 @@ namespace LHAN.Player
                 fighter?.Revive();
             }
         }
+
+#if UNITY_EDITOR
+        /// <summary>Lets the playtest bot turn the player.</summary>
+        public void BotYaw(float value) => yaw = value;
+#endif
 
         public void Teleport(Vector3 position, float yawDeg)
         {

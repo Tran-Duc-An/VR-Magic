@@ -145,13 +145,13 @@ namespace LHAN.EditorTools
             Hero(0, "h_knight", "Crank Knight", "Good at everything. Ask anyone.", 6, 4, 180, "w_rusty_sword", "w_appr_wand", "s_ember_burst",
                 "rally_crank", "iron_curtain", "I was here first. Technically.", "Pedals are just stairs that gave up.");
             Hero(1, "h_barbarian", "Barbarian", "Armor is for people who miss.", 8, 2, 140, "w_rusty_sword", "w_throw_axes", "s_ember_burst",
-                "bone_blender", "big_stomp", "Pedal harder. Then pedal more.", "I bench-pressed a skeleton once.");
+                "bone_blender", "big_stomp", "Pedal harder. Then pedal more.", "I bench-pressed a shieldman once.");
             Hero(2, "h_mage", "Mage", "Glass cannon. Mostly glass.", 4, 3, 240, "w_appr_wand", "w_rusty_sword", "s_chain_zap",
                 "free_refill", "static_field", "Open palm, hold, release. Magic is just patience.", "Point to shoot. Pointing is rude, but effective.");
             Hero(3, "h_ranger", "Ranger", "Would rather not be near you.", 5, 4, 180, "w_crossbow", "w_rusty_sword", "s_ember_burst",
-                "arrow_forecast", "eagle_eye", "Tilt your head to dodge. Like a pigeon.", "Look at what you want to hit. Eyes are aim.");
+                "arrow_forecast", "eagle_eye", "Tall swings: step aside. Wide swings: duck.", "Look at what you want to hit. Eyes are aim.");
             Hero(4, "h_rogue", "Rogue", "Was never here.", 5, 3, 160, "w_twin_daggers", "w_appr_wand", "s_ember_burst",
-                "smoke_break", "knife_party", "Shops take gold. Skeletons drop gold. Circle of life.", "Thumbs up drinks a potion. Very positive.");
+                "smoke_break", "knife_party", "Shops take gold. Guards drop gold. Circle of life.", "Thumbs up drinks a potion. Very positive.");
         }
 
         private static void Hero(int order, string id, string displayName, string tagline, int hp, int armor, int energy,

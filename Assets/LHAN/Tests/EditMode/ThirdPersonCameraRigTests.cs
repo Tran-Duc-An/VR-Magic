@@ -34,24 +34,24 @@ namespace LHAN.Tests
                 Is.LessThan(0.001f));
             Assert.That(rig.AttachedCamera.nearClipPlane, Is.EqualTo(0.1f));
             Assert.That(rig.AttachedCamera.farClipPlane, Is.EqualTo(120f));
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(55f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.BaseFov));
         }
 
         [Test]
-        public void SprintFovTransitionsTo61DegreesAndBackOverThreeTenths()
+        public void SprintFovWidensAndReturnsOverThreeTenths()
         {
             ThirdPersonCameraRig rig = CreateRig(withPlayer: true);
             rig.Tick(1f / 60f);
             SetPlayerState(PlayerState.Sprinting);
 
             rig.Tick(0.15f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(58f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo((ThirdPersonCameraRig.BaseFov + ThirdPersonCameraRig.SprintFov) * 0.5f).Within(0.01f));
             rig.Tick(0.15f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(61f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.SprintFov).Within(0.01f));
 
             SetPlayerState(PlayerState.Idle);
             rig.Tick(0.3f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(55f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.BaseFov).Within(0.01f));
         }
 
         [Test]

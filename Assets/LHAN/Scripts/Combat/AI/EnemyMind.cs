@@ -103,7 +103,7 @@ namespace LHAN.Combat
 
         public void NoteAttackFinished(float now, float extraPause = 0f)
         {
-            attackReadyAt = now + Range(0.5f, 1.3f) + extraPause;
+            attackReadyAt = now + Range(0.3f, 0.9f) + extraPause;
             planned = false;
         }
 

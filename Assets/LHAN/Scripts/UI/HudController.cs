@@ -166,8 +166,9 @@ namespace LHAN.UI
         private void RefreshPlayer()
         {
             if (player == null) return;
-            vitals?.SetValues(player.Hp, player.MaxHp, player.Armor, player.MaxArmor, player.Energy, player.MaxEnergy);
-            crank?.SetReadings(player.Rpm, player.Speed, player.Rpm > 0.1f);
+            vitals?.SetValues(player.Hp, player.MaxHp, player.Armor, player.MaxArmor, player.Energy, player.MaxEnergy,
+                player.Defense != null ? player.Defense.Stamina / LHAN.Player.PlayerDefense.MaxStamina : 1f);
+            crank?.SetReadings(player.Rpm, player.Speed, player.Rpm > 0.1f, player.DodgeCharges);
             RefreshLoadout();
             if (goldLabel != null && lastGold != player.Gold)
             {
@@ -395,7 +396,8 @@ namespace LHAN.UI
         private void OnVitalsChanged(VitalsSnapshot value)
             => vitals?.SetValues(value.Hp, value.MaxHp, value.Armor,
                 player != null ? player.MaxArmor : 4, value.Energy,
-                player != null ? player.MaxEnergy : 180);
+                player != null ? player.MaxEnergy : 180,
+                player != null && player.Defense != null ? player.Defense.Stamina / LHAN.Player.PlayerDefense.MaxStamina : 1f);
 
         private void OnGoldChanged(int value)
         {

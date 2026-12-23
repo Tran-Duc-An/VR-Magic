@@ -6,7 +6,7 @@ namespace LHAN.Dungeon.Interactables
 {
     public sealed class Npc : MonoBehaviour, IInteractable
     {
-        [SerializeField] private string quip = "Bones in, goods out. No refunds.";
+        [SerializeField] private string quip = "Coins in, goods out. No refunds.";
         [SerializeField] private string[] lines;
         private int lastLine = -1;
         private Animator animator;

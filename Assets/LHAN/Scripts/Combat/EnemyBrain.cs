@@ -212,11 +212,16 @@ namespace LHAN.Combat
             if (PlayerHidden) return;
             Vector3 delta = playerTransform.position - transform.position;
             delta.y = 0f;
-            if (delta.magnitude <= 2f) { BeginWindup(-1, false); return; }
-            MoveTo(playerTransform.position, traits.runSpeed);
+            // Lighting the fuse is an attack like any other: it needs a turn, and waits at a distance without one.
+            bool turn = delta.magnitude > 7f || AttackDirector.Current.Request(GetInstanceID(), Time.time);
+            if (turn && delta.magnitude <= 2f) { BeginWindup(-1, false); return; }
+            if (!turn && delta.magnitude < 4.5f) { MoveTo(transform.position - delta.normalized * 2f, traits.walkSpeed); FaceDirection(delta, 360f); return; }
+            MoveTo(playerTransform.position, turn ? traits.runSpeed : traits.walkSpeed);
             FaceDirection(delta, 360f);
         }
 
+        public float TimeLeft => Mathf.Max(0f, stateUntil - Time.time);
+        public MeleeAttack CurrentAttack => Swing;
         private MeleeAttack Swing => attackIndex >= 0 && attackIndex < traits.attacks.Length ? traits.attacks[attackIndex] : default;
 
         private void BeginWindup(int index, bool feint)

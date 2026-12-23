@@ -34,6 +34,9 @@ namespace LHAN.Combat
         protected FighterAnimator Fighter => fighter;
         /// <summary>Phase 3 is faster, but never faster than a player can read.</summary>
         protected float Tempo => Phase == 3 ? 0.85f : 1f;
+        /// <summary>The blow being wound up, and when it lands; for tests and tools.</summary>
+        public MeleeAttack CurrentAttack { get; private set; }
+        public float LandsAt { get; private set; } = -1f;
         public bool Vulnerable => Time.time < vulnerableUntil;
 
         /// <summary>Walks up to the player, turning all the time, until close enough or out of patience.</summary>
@@ -54,6 +57,8 @@ namespace LHAN.Combat
         protected IEnumerator Swing(MeleeAttack attack, float openAfterMiss = 0.4f)
         {
             float windup = Mathf.Max(attack.heavy ? EnemyBrain.MinHeavyWindup : EnemyBrain.MinWindup, attack.windup * Tempo);
+            CurrentAttack = attack;
+            LandsAt = Time.time + windup + attack.strike * 0.5f;
             fighter?.Windup(attack.type, windup);
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {

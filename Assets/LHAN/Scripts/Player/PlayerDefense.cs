@@ -26,6 +26,10 @@ namespace LHAN.Player
         private float regenAt, duckUntil, jumpStarted = -10f, staggeredUntil;
         private bool blockHeld, blockShown, duckShown, exhaustedLock;
 
+#if UNITY_EDITOR
+        /// <summary>Lets the playtest bot hold a block.</summary>
+        public bool BotBlock { get; set; }
+#endif
         public float Stamina { get; private set; } = MaxStamina;
         public bool Ducking => Time.time < duckUntil;
         public bool Airborne => Time.time < jumpStarted + JumpSeconds;
@@ -102,6 +106,9 @@ namespace LHAN.Player
                 wantBlock |= mouse != null && mouse.middleButton.isPressed;
                 wantBlock |= hub != null && hub.Defense.BlockHeld;
             }
+#if UNITY_EDITOR
+            wantBlock |= BotBlock;
+#endif
             SetBlock(wantBlock);
             if (duckShown && !Ducking) { duckShown = false; if (!Blocking) fighter?.Release(); }
         }

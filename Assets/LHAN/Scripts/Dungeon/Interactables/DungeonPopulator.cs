@@ -12,13 +12,13 @@ namespace LHAN.Dungeon.Interactables
     {
         private static readonly string[][] HubNpcQuips =
         {
-            new[] { "Pedal harder. Then pedal more.", "I bench-pressed a skeleton once." },
+            new[] { "Pedal harder. Then pedal more.", "I bench-pressed a shieldman once." },
             new[] { "Open palm, hold, release. Magic is just patience.", "Point to shoot. Pointing is rude, but effective." },
-            new[] { "Tilt your head to dodge. Like a pigeon.", "Look at what you want to hit. Eyes are aim." },
-            new[] { "Shops take gold. Skeletons drop gold. Circle of life.", "Thumbs up drinks a potion. Very positive." }
+            new[] { "Tall swings: step aside. Wide swings: duck.", "Look at what you want to hit. Eyes are aim." },
+            new[] { "Shops take gold. Guards drop gold. Circle of life.", "Thumbs up drinks a potion. Very positive." }
         };
 
-        public const string ShopkeeperQuip = "Bones in, goods out. No refunds.";
+        public const string ShopkeeperQuip = "Coins in, goods out. No refunds.";
 
         public static void Populate(IReadOnlyList<RoomRuntime> rooms, FloorRecipe recipe, int seed, int floor, HashSet<string> usedEvents)
         {
