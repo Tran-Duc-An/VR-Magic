@@ -149,18 +149,27 @@ namespace LHAN.Player
         }
 
         /// <summary>GDD §2.20: take the hero's model, stats and loadout.</summary>
-        public void ApplyHero(HeroDef hero, HeroSkillDef skill)
+        public SkinDef Skin { get; private set; }
+
+        public void ApplyHero(HeroDef hero, HeroSkillDef skill, Loadout loadout = null)
         {
             if (hero == null) return;
-            bool newModel = Hero != hero;
+            var skin = loadout != null ? loadout.Skin : null;
+            var model = skin != null && skin.modelPrefab != null ? skin.modelPrefab : hero.modelPrefab;
+            bool newModel = model != shownModel;
+            shownModel = model;
+            Skin = skin;
             Hero = hero;
             if (vitals != null) vitals.SetBaseStats(hero.maxHp, hero.maxArmor, hero.maxEnergy);
             if (inventory != null)
-                inventory.SetStartLoadout(hero.activeWeapon, hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
+                inventory.SetStartLoadout(loadout != null ? loadout.Active(hero) : hero.activeWeapon,
+                    loadout != null ? loadout.Secondary(hero) : hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
             if (heroSkill != null) heroSkill.SetSkill(skill != null ? skill : hero.SkillOrDefault(null));
-            if (newModel) SwapModel(hero.modelPrefab);
+            if (newModel) SwapModel(model);
             ResetForNewRun();
         }
+
+        private GameObject shownModel;
 
         private void SwapModel(GameObject prefab)
         {
@@ -284,9 +293,12 @@ namespace LHAN.Player
             if (State == PlayerState.Dead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-            if (RunManager.Instance != null && RunManager.Instance.State == RunState.Title)
+            if (RunManager.Instance != null && (RunManager.Instance.State == RunState.Title || RunManager.Instance.State == RunState.Loadout))
             {
                 speed = 0f;
+                fighter.Relaxed = false;
+                fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
+                fighter.SetMove(Vector3.zero);
                 return;
             }
             ApplyGazeAim();

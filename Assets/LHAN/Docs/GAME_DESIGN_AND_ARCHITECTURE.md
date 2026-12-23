@@ -438,6 +438,7 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | Title | Enter, or click |
 | Hub: change hero (optional) | W and A / D to walk up to a hero, hold F 0.8 s |
 | Hub: start | W and A / D into the start portal, hold F 0.8 s |
+| Arm yourself | Up / Down row, Left / Right change, Enter on Continue |
 | Ability select, boon choice | ← / → then Enter, or click a card |
 | Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, C block, mouse aim, Left / wheel melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
@@ -779,6 +780,20 @@ own reaction time (0.25–0.40 s), never reads input, and every blow keeps its v
 | Punishing | A swing that hits nobody is answered by the quickest attack in 75 % of cases, if there is a free turn |
 | Feints | 12 % (Cutthroat 22 %, champions double): breaks off at 60 % of the wind-up and follows with a different attack. Never twice in a row |
 | Fear | Common soldiers back off for 1.8–3 s once under 35 % health, and once when the last of three or more. Elites, champions and the Executioner never do |
+
+### 2.24 Skins and starting weapons (`LHAN.Core.Loadout`, `SkinDef`)
+
+After the start portal and before ability select the player arms: **any skin**, **one melee weapon** and **one ranged weapon**. Every skin and weapon is
+open from the first launch and fits every hero. A skin changes only the model. Choosing another hero in the Hub resets all three to that hero's own
+(§2.20). The choice is saved (`LHAN.Skin.v1`, `LHAN.Melee.v1`, `LHAN.Ranged.v1`); an id that no longer exists falls back to the hero's own. Heroes whose
+first weapon is ranged (Mage, Ranger) start with the ranged one in hand.
+
+| Skins | |
+|---|---|
+| Heroes | Crank Knight, Barbarian, Mage, Ranger, Rogue |
+| Vietnamese soldiers, **first pass** | Ly Guard, Tran Vanguard, Le Revival Soldier, Trinh Household Guard, Nguyen Southern Soldier, Bau Highlander. Sources and guesses: `ArtSource/Characters/VIETNAM_SOURCES.md`. The game shows "First pass" on each |
+
+Text stays English without diacritics (§0), so the names are written Ly, Tran, Trinh, Nguyen, Bau.
 
 ---
 
@@ -2137,6 +2152,8 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 **Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_stone_ornate` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
 
 *Hero card* (`panel_stone_ornate` 480×580, left edge x 36, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
+
+**Arm yourself** (`LoadoutScreen`, state `Loadout`) — a dark strip 860 wide on the left with three rows (skin, melee, ranged) and a Continue button, selected on open. The fighter stands live on the right, seen from the front, holding the weapon of the selected row. Up / Down pick a row, Left / Right change it, Enter continues, Esc goes back. By hand: raise or lower the hand to a row, hold a pinch to step it.
 
 **Ability select** — same layout, sizes and animation as Boon choice (§6.5), title `AbilityTitle`, hint `AbilityHint`. Three cards:
 

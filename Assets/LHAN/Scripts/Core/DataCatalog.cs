@@ -20,6 +20,8 @@ namespace LHAN.Core
         public HeroDef[] heroes = new HeroDef[0];
         public HeroSkillDef[] skills = new HeroSkillDef[0];
 
+        public SkinDef[] skins = new SkinDef[0];
+
         private static DataCatalog cached;
 
         public static DataCatalog Load()
@@ -46,6 +48,7 @@ namespace LHAN.Core
                 AddDefs(list, catalog.events);
                 AddDefs(list, catalog.heroes);
                 AddDefs(list, catalog.skills);
+                AddDefs(list, catalog.skins);
             }
             foreach (T item in Resources.FindObjectsOfTypeAll<T>())
                 if (item != null && !list.Contains(item)) list.Add(item);

@@ -26,6 +26,7 @@ namespace LHAN.UI
         private RunEndScreen runEnd;
         private TitleScreen title;
         private AbilitySelectScreen ability;
+        private LoadoutScreen loadoutScreen;
         private HeroSkill heroSkill;
         private SpellCaster spellCaster;
         private Inventory inventory;
@@ -82,6 +83,7 @@ namespace LHAN.UI
             {
                 title = BuildScreen<TitleScreen>("TitleScreen");
                 ability = BuildScreen<AbilitySelectScreen>("AbilitySelectScreen");
+                loadoutScreen = BuildScreen<LoadoutScreen>("LoadoutScreen");
             }
             UiTheme.FixFilledImages(transform);
             player = FindFirstObjectByType<PlayerController>();
@@ -159,7 +161,8 @@ namespace LHAN.UI
                 RunManager.Instance != null && RunManager.Instance.State != RunState.Paused &&
                 RunManager.Instance.State != RunState.Hub && RunManager.Instance.State != RunState.BoonChoice &&
                 RunManager.Instance.State != RunState.Victory && RunManager.Instance.State != RunState.Death &&
-                RunManager.Instance.State != RunState.Title && RunManager.Instance.State != RunState.AbilitySelect)
+                RunManager.Instance.State != RunState.Title && RunManager.Instance.State != RunState.AbilitySelect &&
+                RunManager.Instance.State != RunState.Loadout)
                 RunManager.Instance.RequestPause();
         }
 
@@ -349,6 +352,7 @@ namespace LHAN.UI
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             SetScreen("TitleScreen", state == RunState.Title);
             SetScreen("AbilitySelectScreen", state == RunState.AbilitySelect);
+            SetScreen("LoadoutScreen", state == RunState.Loadout);
             SetScreen("HubScreen", hubState);
             SetScreen("BoonChoiceScreen", boonState);
             SetScreen("PauseMenu", pauseState);
@@ -356,12 +360,14 @@ namespace LHAN.UI
             // Unbind first, then bind the visible screen, so only it configures the navigator.
             title?.BindNavigator(null);
             ability?.BindNavigator(null);
+            loadoutScreen?.BindNavigator(null);
             boon?.BindNavigator(null);
             pause?.BindNavigator(null);
             runEnd?.BindNavigator(null);
             navigator?.Configure(0, UiSelectionAxis.Horizontal);
             if (state == RunState.Title) title?.BindNavigator(navigator);
             if (state == RunState.AbilitySelect) ability?.BindNavigator(navigator);
+            if (state == RunState.Loadout) loadoutScreen?.BindNavigator(navigator);
             if (boonState) boon?.BindNavigator(navigator);
             if (pauseState) pause?.BindNavigator(navigator);
             if (endState) runEnd?.BindNavigator(navigator);

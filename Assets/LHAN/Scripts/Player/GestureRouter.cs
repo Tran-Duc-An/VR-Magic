@@ -51,7 +51,7 @@ namespace LHAN.Player
                 return;
             }
             var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state == RunState.Title ||
-                         state == RunState.AbilitySelect || state == RunState.Victory || state == RunState.Death;
+                         state == RunState.AbilitySelect || state == RunState.Loadout || state == RunState.Victory || state == RunState.Death;
 
             if (isMenu) return;
             if (heroSkill != null && heroSkill.BlocksActions && action != GestureAction.Pause) return;

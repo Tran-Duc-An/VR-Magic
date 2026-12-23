@@ -55,6 +55,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-RUN-09 | The game shall open on a title screen, shown once per launch, that leads to hero select. | Must | §1.3, §6.6 | Test needed |
 | FR-RUN-10 | The player shall be able to play as any of five heroes, all available from the first launch, by picking one in the Hub. | Must | §2.20, §3.10 | Test needed |
 | FR-RUN-11 | After hero select and before the starter boon, the player shall pick one of the hero's two abilities, or go back to change hero. | Must | §1.3, §6.6 | Test needed |
+| FR-RUN-13 | Between hero select and ability select the player shall choose any skin, one melee and one ranged weapon; the choice shall be worn in the run and kept between sessions. | Must | §2.24 | LoadoutTests; TempPlayDriver |
 | FR-RUN-12 | After victory or death, Choose Hero shall return to hero select with the last hero still selected. | Must | §1.3, §1.6 | Test needed |
 
 ### 3.2 Body input
@@ -85,7 +86,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-CMB-02 | Energy shall regenerate at 3 per second outside combat, and not at all during combat. | Must | §2.7 | Test needed |
 | FR-CMB-03 | The player shall have two dash charges, each recharging in 2.0 s. A dash shall protect from arrows and blasts for 0.30 s, and never from a blade. | Must | §2.7, §2.21 | MeleeRulesTests |
 | FR-CMB-04 | The player shall carry two weapons, one spell and one potion type (up to 3), starting with the selected hero's loadout. | Must | §2.7, §2.20 | Play test |
-| FR-CMB-05 | The game shall provide the 12 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
+| FR-CMB-05 | The game shall provide the 15 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
 | FR-CMB-06 | Attacks shall assist aim toward a visible enemy inside a 30° half-angle cone, and lock on after 0.5 s. | Must | §2.5 | Test needed |
 | FR-CMB-07 | Spell power shall scale with charge time from 1.0× at 0.60 s to 1.5× at 1.50 s. Releasing early shall cost nothing. | Must | §2.3 | Test needed |
 | FR-CMB-08 | The hero skill Rally Crank shall raise attack rate and speed for 5.0 s, refill dodges, then cool down for 15 s. | Should | §2.12 | Test needed |
@@ -139,6 +140,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low energy, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
 | FR-UI-07 | The pause menu shall let the player change dominant hand and input source, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
+| FR-UI-11 | Skins that are not finished, or whose history is guessed, shall say so on the selection screen. | Should | §2.24 | Inspection |
 | FR-UI-10 | Every person in the game shall have normal human proportions. | Must | §4.3 | Inspection (character sheets) |
 | FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
 | FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |

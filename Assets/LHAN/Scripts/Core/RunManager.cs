@@ -41,6 +41,10 @@ namespace LHAN.Core
         public HeroDef SelectedHero { get; private set; }
         public HeroSkillDef SelectedSkill { get; private set; }
         private HeroDef[] heroes;
+        private Loadout loadout;
+
+        /// <summary>Skin, melee and ranged weapon for the next run (GDD §2.24).</summary>
+        public Loadout Loadout => loadout ??= new Loadout(DataCatalog.FindAll<SkinDef>(), DataCatalog.FindAll<WeaponDef>());
         private int resumedFrame = -1, pausedFrame = -1;
 
         /// <summary>All heroes in §2.20 order.</summary>
@@ -67,6 +71,7 @@ namespace LHAN.Core
             string id = PlayerPrefs.GetString(SaveData.KeyHero, all[0].id);
             SelectedHero = Array.Find(all, hero => hero.id == id) ?? all[0];
             SelectedSkill = SelectedHero.SkillOrDefault(PlayerPrefs.GetString(SaveData.KeySkill, string.Empty));
+            Loadout.Load(SelectedHero);
         }
 
         private void SaveSelection()
@@ -74,11 +79,11 @@ namespace LHAN.Core
             if (SelectedHero == null) return;
             PlayerPrefs.SetString(SaveData.KeyHero, SelectedHero.id);
             PlayerPrefs.SetString(SaveData.KeySkill, SelectedSkill != null ? SelectedSkill.id : string.Empty);
-            PlayerPrefs.Save();
+            Loadout.Save();
         }
 
         private void ApplyHeroToPlayer()
-            => FindFirstObjectByType<LHAN.Player.PlayerController>()?.ApplyHero(SelectedHero, SelectedSkill);
+            => FindFirstObjectByType<LHAN.Player.PlayerController>()?.ApplyHero(SelectedHero, SelectedSkill, Loadout);
 
         /// <summary>Hub swap: the chosen hero becomes the player, ability resets to its first.</summary>
         public void SelectHero(HeroDef hero)
@@ -86,6 +91,7 @@ namespace LHAN.Core
             if (hero == null) return;
             SelectedHero = hero;
             SelectedSkill = hero.SkillOrDefault(null);
+            Loadout.UseDefaults(hero);
             SaveSelection();
             ApplyHeroToPlayer();
         }
@@ -115,9 +121,50 @@ namespace LHAN.Core
             else SetState(RunState.Hub);
         }
 
-        public void OpenAbilitySelect()
+        /// <summary>Hub portal: choose skin and weapons first. Time keeps running, so the fighter on show breathes.</summary>
+        public void OpenLoadout()
         {
             if (State != RunState.Hub) return;
+            if (SelectedHero == null) { StartRun(); return; }
+            var player = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            // Stand clear of the portal and face the camera (ThirdPersonCameraRig looks from the front in this state).
+            PlacePlayerAtSpawn();
+            player?.GetComponent<WeaponRunner>()?.ResetForNewRun();
+            SetState(RunState.Loadout);
+        }
+
+        /// <summary>Row 0 skin, 1 melee, 2 ranged. The player model changes at once.</summary>
+        public void StepLoadout(int row, int direction)
+        {
+            if (State != RunState.Loadout) return;
+            if (row == 0) Loadout.StepSkin(direction);
+            else if (row == 1) Loadout.StepMelee(direction);
+            else if (row == 2) Loadout.StepRanged(direction);
+            else return;
+            SaveSelection();
+            ApplyHeroToPlayer();
+            if (row > 0) FindFirstObjectByType<Inventory>()?.Hold(row == 1 ? WeaponKind.Melee : WeaponKind.Ranged);
+        }
+
+        public void ConfirmLoadout()
+        {
+            if (State != RunState.Loadout) return;
+            SaveSelection();
+            ApplyHeroToPlayer();
+            OpenAbilitySelect();
+        }
+
+        public void CancelLoadout()
+        {
+            if (State != RunState.Loadout) return;
+            ApplyHeroToPlayer();
+            PlacePlayerAtSpawn();
+            SetState(RunState.Hub);
+        }
+
+        public void OpenAbilitySelect()
+        {
+            if (State != RunState.Hub && State != RunState.Loadout) return;
             // Without hero data there is nothing to choose.
             if (SelectedHero == null) { StartRun(); return; }
             Time.timeScale = 0f;
@@ -341,7 +388,7 @@ namespace LHAN.Core
             var hubPlayer = FindFirstObjectByType<LHAN.Player.PlayerController>();
             if (hubPlayer != null)
             {
-                if (SelectedHero != null) hubPlayer.ApplyHero(SelectedHero, SelectedSkill);
+                if (SelectedHero != null) hubPlayer.ApplyHero(SelectedHero, SelectedSkill, Loadout);
                 else hubPlayer.ResetForNewRun();
             }
             PlacePlayerAtSpawn();

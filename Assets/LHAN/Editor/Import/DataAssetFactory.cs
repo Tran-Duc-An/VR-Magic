@@ -55,6 +55,7 @@ namespace LHAN.EditorTools
             string manifest = File.ReadAllText(manifestAbsolutePath);
             CreateRows<WeaponDef>(manifest, "weapons", "Weapons");
             CreateRows<SpellDef>(manifest, "spells", "Spells");
+            CreateRows<SkinDef>(manifest, "skins", "Skins");
             CreateRows<HeroSkillDef>(manifest, "heroSkills", "Skills");
             CreateRows<ConsumableDef>(manifest, "consumables", "Consumables");
             Dictionary<string, EnemyDef> enemies = CreateRows<EnemyDef>(manifest, "enemies", "Enemies");

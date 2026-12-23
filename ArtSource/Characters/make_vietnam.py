@@ -18,7 +18,7 @@ def tunic(c,m,hem=.55,sleeve=None,trim=None,off=.022,flare=.06,slits=True,thigh=
     hand=abs(c.h('hand_r').x); end=sleeve or hand-.02
     c.shell('Ao',m,lambda p,b:(1.0<p.z<1.50 and abs(p.x)<.19) or b.startswith(('clavicle','upperarm','lowerarm')) and p.z>1.2 and .1<abs(p.x)<end,lambda p,b:off+(.012*max(0,(abs(p.x)-.45)/.25) if b.startswith('lowerarm') else 0))
     side=lambda a,t:slits and t>.18 and (abs(a-math.pi/2)<.10 or abs(a-3*math.pi/2)<.10)
-    c.skirt('AoSkirt',m,1.04,hem,.198,.170,.235+flare,.205+flare,gap=side,thigh=thigh,wave=.012,rows=9)
+    c.skirt('AoSkirt',m,1.04,hem,.212,.184,.235+flare,.205+flare,gap=side,thigh=thigh,wave=.012,rows=9)
     if trim: c.skirt('AoHem',trim,hem+.035,hem-.008,.232+flare,.202+flare,.238+flare,.208+flare,gap=lambda a,t:side(a,1),thigh=thigh,top=1.04,rows=1)
 def sash(c,m,z=1.0,tail=True):
     belt(c,m,z,.055,.052)

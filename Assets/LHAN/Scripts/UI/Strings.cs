@@ -34,6 +34,14 @@ namespace LHAN.UI
         public const string TitlePrompt = "Pinch and hold, or press Enter";
         public const string HeroSelectTitle = "Pick a Hero";
         public const string HeroPrompt = "Hold pinch or F to play as {0}";
+        public const string LoadoutTitle = "Arm Yourself";
+        public const string LoadoutSkin = "SKIN";
+        public const string LoadoutMelee = "MELEE";
+        public const string LoadoutRanged = "RANGED";
+        public const string LoadoutContinue = "Continue";
+        public const string LoadoutFirstPass = "First pass, looks may change";
+        public const string LoadoutHint = "Up / Down row  ·  Left / Right change  ·  Enter continue";
+        public const string LoadoutBack = "By hand: move to a row, hold a pinch  ·  Esc back";
         public const string AbilityTitle = "Pick an Ability";
         public const string AbilityHint = "Point and hold a pinch, or arrows and Enter";
         public const string AbilityBack = "Change Hero";

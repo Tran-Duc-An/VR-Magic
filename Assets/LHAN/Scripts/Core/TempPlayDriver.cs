@@ -142,6 +142,19 @@ namespace LHAN.Core
                 Player.Teleport(portal.transform.position - Vector3.forward * 1.5f, 0f);
                 yield return Wait(0.5f);
                 yield return Press(K.F, 1.3f, 0.8f);
+                Check(run.State == RunState.Loadout, "loadout, got " + run.State);
+                // Keys only: three rows up, then a different skin and melee weapon per hero.
+                for (int i = 0; i < 3; i++) yield return Press(K.UpArrow, 0.1f, 0.35f);
+                for (int i = 0; i < 5; i++) yield return Press(K.RightArrow, 0.1f, 0.1f);
+                yield return Press(K.DownArrow, 0.1f, 0.35f);
+                for (int i = 0; i <= h; i++) yield return Press(K.RightArrow, 0.1f, 0.1f);
+                var skin = run.Loadout.Skin;
+                var melee = run.Loadout.Melee;
+                Check(skin != null && skin.id.StartsWith("v_"), "chose skin " + skin.id + " and " + melee.id);
+                yield return Shot("loadout_" + hero.id);
+                yield return Press(K.DownArrow, 0.1f, 0.35f);
+                yield return Press(K.DownArrow, 0.1f, 0.35f);
+                yield return Press(K.Enter, 0.15f, 0.6f);
                 Check(run.State == RunState.AbilitySelect, "ability select, got " + run.State);
                 int skillIndex = h % 2;
                 if (skillIndex == 1) yield return Press(K.RightArrow);
@@ -149,6 +162,9 @@ namespace LHAN.Core
                 Check(run.State == RunState.BoonChoice, "starter boon, got " + run.State);
                 Where("Dungeon");
                 Check(run.SelectedSkill == hero.skills[skillIndex] && Player.Hero == hero, "dungeon player has hero and skill");
+                Check(Player.Skin == skin, "wears " + Player.Skin.id);
+                var carried = Player.GetComponent<Inventory>();
+                Check(carried.ActiveWeapon == melee || carried.SecondaryWeapon == melee, "carries " + melee.id);
                 Check(Player.GetComponent<HeroSkill>().Def == hero.skills[skillIndex], "skill " + Player.GetComponent<HeroSkill>().Def.id);
                 yield return Press(K.Enter, 0.15f, 1f);
                 Check(run.State == RunState.FloorPlay, "floor 1, got " + run.State);
@@ -202,13 +218,14 @@ namespace LHAN.Core
                                 int kills = run.Context.Stats.kills;
                                 var vitals = enemy.GetComponent<Health>();
                                 int hp = vitals != null ? vitals.Current : -1;
-                                yield return Click(MouseButton.Left, 2.5f);
+                                yield return Click(MouseButton.Left, 3.5f);
                                 Check(run.Context.Stats.kills > kills || vitals == null || vitals.Current < hp, "left mouse damages");
                                 InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(K.Digit3));
                                 yield return Wait(1f);
                                 InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
                                 Check(!Player.GetComponent<HeroSkill>().IsReady, "horns uses skill");
                                 yield return Shot("fight_" + hero.id);
+                                Check(!FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(a => a.isPlaying), "silent during a fight");
                             }
                         }
                         for (float until = Time.time + 40f; !room.Cleared && Time.time < until;)
@@ -286,6 +303,7 @@ namespace LHAN.Core
             }
             input.backgroundBehavior = background;
             input.editorInputBehaviorInPlayMode = editor;
+            Check(!FindObjectsByType<AudioSource>(FindObjectsSortMode.None).Any(a => a.isPlaying), "silent at the end");
             Log("DONE console=" + errors.Count);
         }
     }

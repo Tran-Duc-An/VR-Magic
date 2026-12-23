@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 03:08:49
+HEARTBEAT: 2026-12-24 03:14:44
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -20,9 +20,11 @@ HEARTBEAT: 2026-12-24 03:08:49
 - [x] 6. Enemy AI: EnemyMindTests (18 seeded tests), max 2 attackers observed after fixing the powder carrier. GDD 2.21-2.23.
 - [x] 7. Vietnamese skins: Ly, Tran, Le Trung Hung, Trinh, Nguyen, Bau built and compared beside references; sources in
       ArtSource/Characters/VIETNAM_SOURCES.md. Bau is a pure guess, Nguyen mostly. Unity check follows with task 8.
+- [x] 8. Loadout screen after the portal: 11 skins, 8 melee, 7 ranged, saved, LoadoutTests; played by keyboard (Ly Guard + halberd seen in the run).
+      EditMode 135/135.
 
 ## Current
-- [ ] 8. Skin and weapon selection screen (RunState.Loadout after the portal), SkinDef assets, saves, tests.
+- [ ] 9. Final check: TempPlayDriver full run for all heroes (Logs/playtest/drive.flag, log in Logs/playtest/drive.log), all tests, report.
 
 ## Failed approaches
 (none)

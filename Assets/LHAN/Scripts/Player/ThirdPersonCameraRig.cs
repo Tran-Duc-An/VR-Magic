@@ -103,6 +103,18 @@ namespace LHAN.Player
             ConfigureCamera();
 
             float dt = Mathf.Max(0f, deltaTime);
+            if (RunManager.Instance != null && RunManager.Instance.State == RunState.Loadout)
+            {
+                // Fitting room: from the front, with the fighter in the free right half of the screen.
+                transform.position = target.position + target.forward * 3.4f + Vector3.up * 1.25f + target.right * 0.95f;
+                transform.rotation = Quaternion.LookRotation(-target.forward - Vector3.up * 0.06f, Vector3.up);
+                attachedCamera.fieldOfView = 45f;
+                FittingLight(true);
+                initialized = false;
+                return;
+            }
+            if (!initialized) attachedCamera.fieldOfView = BaseFov;
+            FittingLight(false);
             Vector3 targetPivot = target.position + Vector3.up * FollowHeight;
             GetTrackingOffsets(out float gazeX, out float pitchRelative);
 
@@ -168,6 +180,24 @@ namespace LHAN.Player
             transform.position = cameraPosition;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             UpdateFov(dt);
+        }
+
+        private Light fittingLight;
+
+        private void FittingLight(bool on)
+        {
+            if (fittingLight == null)
+            {
+                if (!on) return;
+                fittingLight = new GameObject("FittingLight").AddComponent<Light>();
+                fittingLight.transform.SetParent(transform, false);
+                fittingLight.transform.localPosition = new Vector3(-1.2f, 0.9f, 0.4f);
+                fittingLight.type = LightType.Point;
+                fittingLight.color = new Color(1f, 0.93f, 0.82f);
+                fittingLight.range = 9f;
+                fittingLight.intensity = 14f;
+            }
+            if (fittingLight.enabled != on) fittingLight.enabled = on;
         }
 
         public void Shake(ShakePreset preset)

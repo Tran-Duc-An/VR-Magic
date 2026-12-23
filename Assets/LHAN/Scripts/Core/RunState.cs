@@ -15,6 +15,7 @@ namespace LHAN.Core
         Victory,
         Death,
         Title,
-        AbilitySelect
+        AbilitySelect,
+        Loadout
     }
 }

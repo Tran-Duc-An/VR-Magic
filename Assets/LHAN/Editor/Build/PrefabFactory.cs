@@ -338,6 +338,16 @@ namespace LHAN.EditorTools
         private static void BuildHeroPrefabs()
         {
             EnsureFolder(PrefabRoot + "/Heroes");
+            // Extra skins are models only, exactly like the heroes' own.
+            foreach (SkinDef skin in LoadAllAssets<SkinDef>("Assets/LHAN/ScriptableObjects/Skins"))
+            {
+                var holder = new GameObject(skin.id);
+                if (CharacterFactory.Create(skin.id, holder.transform, HumanAnimatorFactory.FighterPath) == null)
+                    Debug.LogError("[LHAN] No human model for skin " + skin.id);
+                skin.modelPrefab = PrefabUtility.SaveAsPrefabAsset(holder, PrefabRoot + "/Heroes/" + skin.id + ".prefab");
+                EditorUtility.SetDirty(skin);
+                UnityEngine.Object.DestroyImmediate(holder);
+            }
             foreach (HeroDef hero in LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes"))
             {
                 var root = new GameObject(hero.id);
@@ -502,6 +512,7 @@ namespace LHAN.EditorTools
             catalog.bosses = LoadAllAssets<BossDef>("Assets/LHAN/ScriptableObjects/Bosses").ToArray();
             catalog.events = LoadAllAssets<SpecialEventDef>("Assets/LHAN/ScriptableObjects/Events").ToArray();
             catalog.heroes = LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes").ToArray();
+            catalog.skins = LoadAllAssets<SkinDef>("Assets/LHAN/ScriptableObjects/Skins").ToArray();
             catalog.skills = LoadAllAssets<HeroSkillDef>("Assets/LHAN/ScriptableObjects/Skills").ToArray();
             EditorUtility.SetDirty(catalog);
             DataCatalog.ResetCache();

@@ -9,7 +9,7 @@ namespace LHAN.Dungeon.Interactables
     {
         public string Prompt => LHAN.UI.Strings.HubPrompt;
         public bool CanInteract => RunManager.Instance != null && RunManager.Instance.State == RunState.Hub;
-        public void Interact(Inventory inventory) => RunManager.Instance?.OpenAbilitySelect();
+        public void Interact(Inventory inventory) => RunManager.Instance?.OpenLoadout();
     }
 
     /// <summary>Floor exit portal on the PO1 `@` tile (§3.6, §1.6).</summary>

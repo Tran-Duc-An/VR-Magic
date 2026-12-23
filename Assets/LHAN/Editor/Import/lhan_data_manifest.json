@@ -528,6 +528,192 @@
       "animClip": "Cast",
       "fireSfx": 3,
       "hitSfx": 1
+    },
+    {
+      "id": "w_dao",
+      "displayName": "Curved Saber",
+      "flavor": "Cuts first. Asks later.",
+      "kind": 0,
+      "rarity": 1,
+      "price": 25,
+      "modelKey": "Characters/w_dao",
+      "grip": "R",
+      "iconPath": "Assets/LHAN/Resources/LHAN/WeaponIcons/w_dao.png",
+      "damage": 11,
+      "projectilesPerShot": 1,
+      "rate": 0.93,
+      "energyCost": 0,
+      "range": 2.0,
+      "shape": 0,
+      "arcDegrees": 100,
+      "knockback": 0.6,
+      "animClip": "",
+      "hitTime": 0.4,
+      "fireSfx": 0,
+      "hitSfx": 1,
+      "twoHanded": false,
+      "attacks": [
+        {
+          "type": 0,
+          "heavy": false,
+          "windup": 0.42,
+          "strike": 0.24,
+          "recovery": 0.42,
+          "reach": 2.0,
+          "damage": 11,
+          "knockback": 0.6,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 1,
+          "heavy": false,
+          "windup": 0.52,
+          "strike": 0.25,
+          "recovery": 0.52,
+          "reach": 2.0,
+          "damage": 12,
+          "knockback": 0.8,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 2,
+          "heavy": false,
+          "windup": 0.46,
+          "strike": 0.25,
+          "recovery": 0.52,
+          "reach": 2.2,
+          "damage": 7,
+          "knockback": 0.4,
+          "weight": 1,
+          "lunge": 0.4
+        }
+      ]
+    },
+    {
+      "id": "w_spear",
+      "displayName": "Tassel Spear",
+      "flavor": "Hello from over here.",
+      "kind": 0,
+      "rarity": 1,
+      "price": 25,
+      "modelKey": "Characters/w_spear",
+      "grip": "R",
+      "iconPath": "Assets/LHAN/Resources/LHAN/WeaponIcons/w_spear.png",
+      "damage": 8,
+      "projectilesPerShot": 1,
+      "rate": 0.65,
+      "energyCost": 0,
+      "range": 2.6,
+      "shape": 0,
+      "arcDegrees": 100,
+      "knockback": 1,
+      "animClip": "",
+      "hitTime": 0.4,
+      "fireSfx": 0,
+      "hitSfx": 1,
+      "twoHanded": true,
+      "attacks": [
+        {
+          "type": 0,
+          "heavy": false,
+          "windup": 0.6,
+          "strike": 0.3,
+          "recovery": 0.65,
+          "reach": 2.6,
+          "damage": 8,
+          "knockback": 1,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 1,
+          "heavy": false,
+          "windup": 0.66,
+          "strike": 0.3,
+          "recovery": 0.7,
+          "reach": 2.6,
+          "damage": 11,
+          "knockback": 1,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 2,
+          "heavy": false,
+          "windup": 0.46,
+          "strike": 0.25,
+          "recovery": 0.5,
+          "reach": 3.2,
+          "damage": 12,
+          "knockback": 1,
+          "weight": 1,
+          "lunge": 0.6
+        }
+      ]
+    },
+    {
+      "id": "w_truong_dao",
+      "displayName": "Long Glaive",
+      "flavor": "A saber with a longer opinion.",
+      "kind": 0,
+      "rarity": 2,
+      "price": 45,
+      "modelKey": "Characters/w_truong_dao",
+      "grip": "R",
+      "iconPath": "Assets/LHAN/Resources/LHAN/WeaponIcons/w_truong_dao.png",
+      "damage": 16,
+      "projectilesPerShot": 1,
+      "rate": 0.6,
+      "energyCost": 0,
+      "range": 2.8,
+      "shape": 0,
+      "arcDegrees": 100,
+      "knockback": 1.8,
+      "animClip": "",
+      "hitTime": 0.4,
+      "fireSfx": 0,
+      "hitSfx": 1,
+      "twoHanded": true,
+      "attacks": [
+        {
+          "type": 0,
+          "heavy": false,
+          "windup": 0.66,
+          "strike": 0.3,
+          "recovery": 0.7,
+          "reach": 2.8,
+          "damage": 16,
+          "knockback": 1.8,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 1,
+          "heavy": true,
+          "windup": 0.74,
+          "strike": 0.32,
+          "recovery": 0.8,
+          "reach": 2.8,
+          "damage": 20,
+          "knockback": 2,
+          "weight": 1,
+          "lunge": 0.25
+        },
+        {
+          "type": 2,
+          "heavy": false,
+          "windup": 0.6,
+          "strike": 0.28,
+          "recovery": 0.65,
+          "reach": 2.9,
+          "damage": 10,
+          "knockback": 1.2,
+          "weight": 1,
+          "lunge": 0.25
+        }
+      ]
     }
   ],
   "spells": [
@@ -1965,6 +2151,85 @@
       "combatMusicKey": "Music_F3_Combat",
       "specialRooms": 1,
       "wavesPerRoom": 2
+    }
+  ],
+  "skins": [
+    {
+      "id": "h_knight",
+      "displayName": "Crank Knight",
+      "era": "Plate, tabard, no peripheral vision",
+      "order": 0,
+      "firstPass": false
+    },
+    {
+      "id": "h_barbarian",
+      "displayName": "Barbarian",
+      "era": "Fur, leather, confidence",
+      "order": 1,
+      "firstPass": false
+    },
+    {
+      "id": "h_mage",
+      "displayName": "Mage",
+      "era": "Violet robe and gold trim",
+      "order": 2,
+      "firstPass": false
+    },
+    {
+      "id": "h_ranger",
+      "displayName": "Ranger",
+      "era": "Green hood and leather",
+      "order": 3,
+      "firstPass": false
+    },
+    {
+      "id": "h_rogue",
+      "displayName": "Rogue",
+      "era": "Dark leather and a red mask",
+      "order": 4,
+      "firstPass": false
+    },
+    {
+      "id": "v_ly",
+      "displayName": "Ly Guard",
+      "era": "Ly dynasty, 11th-13th century",
+      "order": 5,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran",
+      "displayName": "Tran Vanguard",
+      "era": "Tran dynasty, 13th-14th century",
+      "order": 6,
+      "firstPass": true
+    },
+    {
+      "id": "v_letrunghung",
+      "displayName": "Le Revival Soldier",
+      "era": "Le Trung Hung era, 16th-18th century",
+      "order": 7,
+      "firstPass": true
+    },
+    {
+      "id": "v_trinh",
+      "displayName": "Trinh Household Guard",
+      "era": "Trinh lords, 18th century",
+      "order": 8,
+      "firstPass": true
+    },
+    {
+      "id": "v_nguyen",
+      "displayName": "Nguyen Southern Soldier",
+      "era": "Nguyen lords of Dang Trong, partly guessed",
+      "order": 9,
+      "firstPass": true
+    },
+    {
+      "id": "v_bau",
+      "displayName": "Bau Highlander",
+      "era": "Bau lords of Tuyen Quang, imagined",
+      "order": 10,
+      "firstPass": true
     }
   ]
 }

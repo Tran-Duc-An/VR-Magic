@@ -4,13 +4,15 @@ using UnityEngine.InputSystem;
 
 namespace LHAN.UI
 {
-    public enum UiSelectionAxis { Horizontal, Vertical, BoonYaw, PauseRows, RunEndYaw }
+    public enum UiSelectionAxis { Horizontal, Vertical, BoonYaw, PauseRows, RunEndYaw, StepRows }
 
     public sealed class UiPoseNavigator : MonoBehaviour
     {
         public event Action<int> SelectionChanged;
         public event Action<float> HoldProgressChanged;
         public event Action Confirmed;
+        /// <summary>Left or right on a <see cref="UiSelectionAxis.StepRows"/> screen: change the selected row.</summary>
+        public event Action<int> Stepped;
 
         private int count;
         private int selected;
@@ -90,15 +92,17 @@ namespace LHAN.UI
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
-                if (keyboard.leftArrowKey.wasPressedThisFrame || keyboard.upArrowKey.wasPressedThisFrame ||
-                    keyboard.aKey.wasPressedThisFrame)
+                bool steps = axis == UiSelectionAxis.StepRows;
+                bool left = keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame;
+                bool right = keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame;
+                if (steps && (left || right)) Stepped?.Invoke(left ? -1 : 1);
+                if (keyboard.upArrowKey.wasPressedThisFrame || !steps && left)
                 {
                     target = Wrap(selected - 1);
                     keyboardTarget = true;
                     keyboardInputTime = Time.unscaledTime;
                 }
-                if (keyboard.rightArrowKey.wasPressedThisFrame || keyboard.downArrowKey.wasPressedThisFrame ||
-                    keyboard.dKey.wasPressedThisFrame)
+                if (keyboard.downArrowKey.wasPressedThisFrame || !steps && right)
                 {
                     target = Wrap(selected + 1);
                     keyboardTarget = true;
@@ -175,9 +179,9 @@ namespace LHAN.UI
                 float mirroredX = 1f - handPosition.x;
                 return mirroredX < 0.5f ? 0 : 1;
             }
-            if (axis == UiSelectionAxis.PauseRows && !handLastMoved)
+            if ((axis == UiSelectionAxis.PauseRows || axis == UiSelectionAxis.StepRows) && !handLastMoved)
                 return Mathf.Clamp(Mathf.FloorToInt(Mathf.InverseLerp(20f, -20f, headPitch) * count), 0, count - 1);
-            float value = axis == UiSelectionAxis.PauseRows
+            float value = axis == UiSelectionAxis.PauseRows || axis == UiSelectionAxis.StepRows
                 ? Mathf.InverseLerp(0.85f, 0.25f, handPosition.y)
                 : 1f - handPosition.x;
             return Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(value) * count), 0, count - 1);
