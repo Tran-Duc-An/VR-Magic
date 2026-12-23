@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 02:24:38
+HEARTBEAT: 2026-12-24 02:36:15
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -14,7 +14,9 @@ HEARTBEAT: 2026-12-24 02:24:38
       pause, HUD, boss, end). UiLayoutTests at 4 resolutions; EditMode 86/86. No Sprout reference outside Legacy (docs history aside).
 
 ## Current
-- [ ] 4. Human characters: Quaternius bodies, humanoid rig, retargeted UAL1/UAL2 clips. Helper scripts live in the session scratchpad.
+- [ ] 4. Human characters: 15 character FBX, 21 weapons, 32 own combat clips + 23 library clips exported to Assets/LHAN/Art/Characters.
+      Next: CharacterFactory (materials, humanoid import, prefabs), FighterAnimator, then combat (5) and enemy mind (6) which share the animator.
+      Decision: PSX sampler not used (256 px PS1 look clashes).
 
 ## Failed approaches
 (none)
