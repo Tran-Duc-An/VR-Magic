@@ -58,7 +58,7 @@ namespace LHAN.UI
         }
     }
 
-    /// <summary>World-space NPC speech bubble using the Sprout speech_bubble sprite (§3.10).</summary>
+    /// <summary>World-space NPC speech bubble on a parchment panel (§3.10).</summary>
     public sealed class SpeechBubble : MonoBehaviour
     {
         private static SpeechBubble instance;
@@ -102,7 +102,7 @@ namespace LHAN.UI
             backgroundRect.anchorMax = Vector2.one;
             backgroundRect.offsetMin = backgroundRect.offsetMax = Vector2.zero;
             var background = backgroundGo.GetComponent<Image>();
-            background.sprite = UiTheme.Sprite("speech_bubble");
+            background.sprite = UiTheme.Sprite("panel_parchment_clean");
             background.type = background.sprite != null ? Image.Type.Sliced : Image.Type.Simple;
             background.color = Color.white;
             background.raycastTarget = false;
@@ -117,7 +117,7 @@ namespace LHAN.UI
             var text = labelGo.AddComponent<TextMeshProUGUI>();
             text.font = UiTheme.Font;
             text.fontSize = 28;
-            text.color = UiTheme.Ink;
+            text.color = UiTheme.InkDark;
             text.alignment = TextAlignmentOptions.Center;
             text.enableAutoSizing = false;
             text.textWrappingMode = TextWrappingModes.Normal;

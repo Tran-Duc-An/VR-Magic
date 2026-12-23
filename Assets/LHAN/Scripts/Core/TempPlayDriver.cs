@@ -18,7 +18,7 @@ namespace LHAN.Core
 {
     public sealed class TempPlayDriver : MonoBehaviour
     {
-        private const string Out = "/private/tmp/claude-501/s/829749553076/scratchpad/";
+        private const string Out = "Logs/playtest/";
         private RunManager run;
         private readonly List<string> errors = new List<string>();
         private PlayerController Player => FindFirstObjectByType<PlayerController>();

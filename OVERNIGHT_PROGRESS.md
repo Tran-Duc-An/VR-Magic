@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 02:11:09
+HEARTBEAT: 2026-12-24 02:24:38
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -10,9 +10,11 @@ HEARTBEAT: 2026-12-24 02:11:09
 - [x] Downloads (Q2): Quaternius outfits + base characters, PSX sampler, all free, in itch-assets/ (git-ignored). Both Universal Animation
       Libraries were already there. The free outfits pack only holds Peasant and Ranger, male and female.
 - [x] 2. Sound off: AudioManager.SoundEnabled=false, docs updated, SoundOffTests. EditMode 85/85.
+- [x] 3. UI: Classic Dark Fantasy kit + own crest/worn bars, Soul Knight layout, every screen screenshotted (title, hub, ability, boon,
+      pause, HUD, boss, end). UiLayoutTests at 4 resolutions; EditMode 86/86. No Sprout reference outside Legacy (docs history aside).
 
 ## Current
-- [ ] 3. UI: swap Sprout Lands for the Classic Dark Fantasy kit in UiTheme/UiPrefabBuilder.
+- [ ] 4. Human characters: Quaternius bodies, humanoid rig, retargeted UAL1/UAL2 clips. Helper scripts live in the session scratchpad.
 
 ## Failed approaches
 (none)

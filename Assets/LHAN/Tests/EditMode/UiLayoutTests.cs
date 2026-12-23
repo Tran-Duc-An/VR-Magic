@@ -14,11 +14,11 @@ namespace LHAN.Tests
         private const string PrefabPath = "Assets/LHAN/Prefabs/UI/RelicRun_UI.prefab";
         private readonly (string name, float x, float y, float width, float height)[] hudRects =
         {
-            ("Vitals", 24f, 24f, 456f, 168f),
+            ("Vitals", 24f, 24f, 520f, 168f),
             ("Gold", 24f, 200f, 176f, 56f),
             ("FloorLabel", 680f, 24f, 560f, 72f),
             ("Minimap", 1584f, 24f, 312f, 312f),
-            ("BossBar", 510f, 108f, 900f, 48f),
+            ("BossBar", 560f, 108f, 800f, 48f),
             ("CrankGauge", 24f, 872f, 312f, 184f),
             ("HandChip", 780f, 960f, 360f, 96f),
             ("Loadout", 1504f, 808f, 392f, 248f)
@@ -79,10 +79,20 @@ namespace LHAN.Tests
         }
 
         [Test]
-        public void EveryDocumentedSproutThemeSpriteHasAResourceFallback()
+        public void EveryThemeSpriteExists()
         {
             foreach (var key in UiTheme.SpriteKeys)
-                Assert.That(UiTheme.HasSprite(key), Is.True, $"Missing Sprout UI sprite key '{key}'.");
+                Assert.That(UiTheme.HasSprite(key), Is.True, $"Missing UI sprite '{key}'.");
+        }
+
+        [Test]
+        public void NineSliceBordersComeFromTheKitMetadata()
+        {
+            var margins = LHAN.EditorTools.UiKitImporter.ReadMargins(
+                System.IO.File.ReadAllText("Assets/LHAN/Art/UI/nine_slice_margins.json"));
+            Assert.That(margins["tab_active.png"], Is.EqualTo(new Vector4(18f, 8f, 18f, 16f)), "left, bottom, right, top");
+            foreach (var key in new[] { "panel_stone_ornate", "btn_primary_normal", "boss_bar_frame", "header_ribbon_gold" })
+                Assert.That(UiTheme.Sprite(key).border, Is.EqualTo(margins[key + ".png"]), key);
         }
 
         [Test]

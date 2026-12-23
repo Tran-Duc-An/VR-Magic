@@ -51,6 +51,8 @@ namespace LHAN.UI
             if (holdRing != null) holdRing.transform.SetParent(button, false);
             var other = transform.Find(index == 0 ? "Restart" : "Hub");
             button.localScale = Vector3.one * 1.06f;
+            UiTheme.Highlight(button.GetComponent<Image>(), true);
+            if (other != null) UiTheme.Highlight(other.GetComponent<Image>(), false);
             if (other != null) other.localScale = Vector3.one * 0.94f;
         }
 
@@ -103,13 +105,11 @@ namespace LHAN.UI
             {
                 for (int i = 0; i < boons.childCount; i++)
                 {
-                    var icon = boons.GetChild(i).GetComponent<TMP_Text>();
+                    var icon = boons.GetChild(i).GetComponent<Image>();
                     if (icon == null) continue;
-                    icon.text = i < manager.Context.Boons.Length &&
-                        manager.Context.Boons[i] != null &&
-                        !string.IsNullOrEmpty(manager.Context.Boons[i].displayName)
-                        ? manager.Context.Boons[i].displayName.Substring(0, 1).ToUpperInvariant()
-                        : Strings.BoonIconFallback;
+                    var boon = i < manager.Context.Boons.Length ? manager.Context.Boons[i] : null;
+                    icon.sprite = boon != null ? UiTheme.Icon("LHAN/Icons/" + boon.iconKey) : null;
+                    icon.enabled = icon.sprite != null;
                 }
             }
             if (credit != null)

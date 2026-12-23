@@ -222,7 +222,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 |---|---|---|
 | CON-01 | Unity 6000.3, URP 17.3, macOS on Apple Silicon, in the Editor and as a standalone build. | GDD header |
 | CON-02 | All LHAN work stays inside `Assets/LHAN/`. The project's shared URP assets are never edited. | §0, §3.9 |
-| CON-03 | The Sprout Lands UI pack is non-commercial and may not be redistributed. It, the icon pack and the music stay out of git. A commercial release needs a different licence or different art. | §4.1 |
+| CON-03 | The UI kit is CC0 and its fonts are SIL OFL, so both are in git. The icon pack and the music stay out of git. The old Sprout Lands files (non-commercial) are unused and must not ship. | §4.1, §4.6 |
 | CON-04 | Once music is enabled, the run end screen must credit Clement Panchout for the music. | §4.1, §6.6 |
 | CON-05 | Eye tracking is an estimate from face landmarks, so no required action may depend on gaze alone. | Proposed (follows §2.4, §5.4) |
 
@@ -238,7 +238,7 @@ requirement missing from this list has not been shown to be met.
 | FR-INP-06 | Forward dash works from the Space key only, not from the crank. | `TrackingInputHub` |
 | FR-INP-10 | The dominant hand is fixed to right. | `TrackingInputHub.Tick` |
 | FR-INP-11 | Recalibrate in the pause menu only shows a message. The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
-| FR-UI-07 | Volume is drawn as fixed text, and there are no hand or input settings. | `Strings.PauseSettings` |
+| FR-UI-07 | There are no hand or input settings. | `PauseMenu` |
 | FR-SAV-01 | Volumes, dominant hand and input profile are never written. | `SaveData.Save` has no caller |
 | NFR-USA-04 | The low-cadence keyboard suggestion is never shown. | `Strings.FatigueNudge` |
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |
@@ -251,7 +251,7 @@ The PlayMode cases in TEST_REQUIREMENTS.md are not written yet.
 1. **Proposed requirements.** Are NFR-PER-07, NFR-USA-08, NFR-USA-09, NFR-SEC-01 to 04 and CON-05 accepted?
 2. **Minimum Mac.** "M-series" covers a wide range. Which exact model must reach 60 fps?
 3. **Standalone build.** Is it needed for the first release? If so, the bridge must be packaged with the app.
-4. **Release type.** Is this strictly non-commercial? CON-03 depends on the answer.
+4. **Release type.** Is this strictly non-commercial? The icon pack and character sampler licences depend on the answer.
 5. **Hero and skill numbers.** The stats and skill values in GDD §2.12 and §2.20 are first proposals, not play-tested. Are the five heroes and ten skills the ones you want?
 6. **Interaction range.** The GDD says 2.0 m; the code uses 2.5 m for everything except the shop. Which is right?
 

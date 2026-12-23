@@ -47,7 +47,7 @@ namespace LHAN.UI
             track.name = "Track";
             SetArc(track, centre);
             track.fillAmount = 0.75f;
-            track.color = new Color(0.29f, 0.18f, 0.13f, 0.25f);
+            track.color = new Color(1f, 1f, 1f, 0.14f);
             SetArc(sprintArc, centre);
             sprintArc.transform.SetSiblingIndex(track.transform.GetSiblingIndex() + 1);
         }
@@ -82,7 +82,7 @@ namespace LHAN.UI
                 sprintArc.color = smoothedRpm >= 100f ? UiTheme.Ember : new Color(0.38f, 0.72f, 0.43f);
                 sprintArc.fillAmount = smoothedRpm / 140f * 0.75f;
             }
-            if (readout != null) readout.color = crankFresh ? UiTheme.Ink : new Color32(0xC9, 0x34, 0x00, 0xFF);
+            if (readout != null) readout.color = crankFresh ? UiTheme.Ink : UiTheme.Muted;
         }
 
         public bool HasCrank => hasCrank;

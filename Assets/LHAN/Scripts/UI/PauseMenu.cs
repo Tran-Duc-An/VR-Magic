@@ -47,6 +47,7 @@ namespace LHAN.UI
             navigator.SelectionChanged += SelectRow;
             navigator.Confirmed += ConfirmSelection;
             navigator.HoldProgressChanged += SetHoldProgress;
+            SelectRow(navigator.SelectedIndex);
         }
 
         private void OnDestroy()
@@ -64,7 +65,8 @@ namespace LHAN.UI
             selectedRow = Mathf.Clamp(index, 0, holdRings.Length - 1);
             var labels = new[] { "Resume", "Recalibrate", "Restart", "BackToHub" };
             if (index < 0 || index >= labels.Length) return;
-            transform.Find(labels[index])?.GetComponent<Button>()?.Select();
+            for (int i = 0; i < labels.Length; i++)
+                UiTheme.Highlight(transform.Find(labels[i])?.GetComponent<Image>(), i == index);
         }
 
         private void SetHoldProgress(float progress)

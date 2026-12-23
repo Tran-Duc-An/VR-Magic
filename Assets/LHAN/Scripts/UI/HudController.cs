@@ -51,11 +51,11 @@ namespace LHAN.UI
         private int lastRoomTagId = -1;
         private float roomTagUntil;
         private bool roomTagActive;
-        public TMP_FontAsset PixelFont;
+        public TMP_FontAsset BodyFont;
 
         private void Awake()
         {
-            UiTheme.SetFont(PixelFont);
+            UiTheme.SetFont(BodyFont);
             hud = transform.Find("HUD");
             screens = transform.Find("Screens");
             vitals = hud != null ? hud.Find("HUD_Vitals")?.GetComponent<HudVitals>() : null;
@@ -109,12 +109,10 @@ namespace LHAN.UI
                 heroSkill.Ready += () => Toasts.Show(Strings.SkillReady);
             }
             if (inventory == null) return;
-            loadout?.SetLoadout(inventory.ActiveWeapon != null ? inventory.ActiveWeapon.displayName.ToUpperInvariant() : null,
-                inventory.FreeEnergy || inventory.Spell == null ? 0 : inventory.Spell.energyCost,
-                inventory.PotionCount,
-                spellCaster != null ? spellCaster.CooldownReady : 1f,
-                heroSkill != null ? heroSkill.ReadyFraction : 1f,
-                heroSkill != null && heroSkill.Def != null ? heroSkill.Def.displayName : null);
+            vitals?.SetCrest(player.Hero != null ? player.Hero.id : null);
+            loadout?.SetLoadout(inventory.ActiveWeapon, inventory.SecondaryWeapon, inventory.Spell,
+                heroSkill != null ? heroSkill.Def : null, inventory.Potion, inventory.PotionCount, inventory.FreeEnergy,
+                spellCaster != null ? spellCaster.CooldownReady : 1f, heroSkill != null ? heroSkill.ReadyFraction : 1f);
         }
 
         private void OnEnable()
@@ -337,7 +335,7 @@ namespace LHAN.UI
             SetHudVisible("HUD_HandChip", playState || hubState);
             if (bossBar != null && state != RunState.BossFight) bossBar.gameObject.SetActive(false);
             // The boss name sits where the floor banner is, so the banner steps aside during the fight.
-            if (floorLabel != null) floorLabel.transform.parent.gameObject.SetActive(state != RunState.BossFight);
+            if (floorLabel != null) floorLabel.transform.parent.gameObject.SetActive(playState && state != RunState.BossFight);
             if (bossBar != null && state == RunState.BossFight)
             {
                 var boss = FindFirstObjectByType<LHAN.Combat.BossBrain>();

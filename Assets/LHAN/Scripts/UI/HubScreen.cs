@@ -31,31 +31,37 @@ namespace LHAN.UI
             var title = UiFactory.Text(transform, "HeroSelectTitle", Strings.HeroSelectTitle, new Vector2(900f, 80f),
                 new Vector2(0f, 460f), UiTheme.TitleSize, UiTheme.Gold, TextAlignmentOptions.Center, true);
             title.outlineWidth = 0.2f;
-            var panel = UiFactory.Image(transform, "HeroCard", new Vector2(440f, 560f), new Vector2(-688f, 0f),
-                "panel_wide_l", UiTheme.Panel, true, true);
+            var panel = UiFactory.Image(transform, "HeroCard", new Vector2(480f, 580f), new Vector2(-688f, 0f),
+                "panel_stone_ornate", UiTheme.Panel, true, true);
             card = panel.gameObject;
             // Pinned to the left edge so narrow windows do not clip it.
             var rect = panel.rectTransform;
             rect.anchorMin = rect.anchorMax = new Vector2(0f, 0.5f);
-            rect.anchoredPosition = new Vector2(268f, 0f);
+            rect.anchoredPosition = new Vector2(276f, 0f);
             var root = card.transform;
-            heroName = Line(root, "Name", 230f, 40);
-            tagline = Line(root, "Tagline", 180f, 22);
+            heroName = Line(root, "Name", 214f, 36);
+            tagline = Line(root, "Tagline", 172f, 22);
             tagline.textWrappingMode = TextWrappingModes.Normal;
             stats = Line(root, "Stats", 85f, 24);
             var colors = new[] { UiTheme.Hp, UiTheme.Armor, UiTheme.Energy };
             for (int i = 0; i < bars.Length; i++)
-                bars[i] = UiFactory.Image(root, "Bar" + i, new Vector2(200f, 18f), new Vector2(60f, 117f - i * 32f),
+                bars[i] = UiFactory.Image(root, "Bar" + i, new Vector2(170f, 14f), new Vector2(150f, 117f - i * 32f),
                     null, colors[i], true);
             gear = Line(root, "Gear", -45f, 22);
             skills = Line(root, "Skills", -160f, 24);
-            prompt = UiFactory.Text(root, "Prompt", string.Empty, new Vector2(420f, 40f), new Vector2(0f, -240f),
+            prompt = UiFactory.Text(root, "Prompt", string.Empty, new Vector2(360f, 40f), new Vector2(0f, -222f),
                 22, UiTheme.Ember, TextAlignmentOptions.Center, true);
+            // Bars grow from their left edge.
+            foreach (var bar in bars)
+            {
+                bar.rectTransform.pivot = new Vector2(0f, 0.5f);
+                bar.rectTransform.anchoredPosition -= new Vector2(150f, 0f);
+            }
             card.SetActive(false);
         }
 
         private static TMP_Text Line(Transform parent, string name, float y, int size)
-            => UiFactory.Text(parent, name, string.Empty, new Vector2(380f, 110f), new Vector2(0f, y), size,
+            => UiFactory.Text(parent, name, string.Empty, new Vector2(340f, 110f), new Vector2(0f, y), size,
                 UiTheme.Ink, TextAlignmentOptions.Center, true);
 
         private void Update()
@@ -91,7 +97,7 @@ namespace LHAN.UI
         private static string Name(WeaponDef weapon) => weapon != null ? weapon.displayName : string.Empty;
 
         private void SetBar(int index, float fill)
-            => bars[index].rectTransform.sizeDelta = new Vector2(200f * Mathf.Clamp01(fill), 18f);
+            => bars[index].rectTransform.sizeDelta = new Vector2(170f * Mathf.Clamp01(fill), 14f);
 
         public void Refresh()
         {

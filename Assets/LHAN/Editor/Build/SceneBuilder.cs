@@ -133,14 +133,14 @@ namespace LHAN.EditorTools
                 var hero = AssetDatabase.LoadAssetAtPath<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes/" + heroes[i] + ".asset");
                 if (hero == null || hero.modelPrefab == null) continue;
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(hero.modelPrefab, backdrop);
-                model.transform.SetPositionAndRotation(new Vector3((i - 2) * 1.8f, 0f, Mathf.Abs(i - 2) * 0.5f),
+                model.transform.SetPositionAndRotation(new Vector3(2.6f + (i - 2) * 1.15f, 0f, Mathf.Abs(i - 2) * 0.45f),
                     Quaternion.Euler(0f, 180f, 0f));
                 var animator = model.GetComponentInChildren<Animator>();
                 if (animator != null) animator.runtimeAnimatorController = hero.hubController;
             }
             var lamp = new GameObject("Lamp").AddComponent<Light>();
             lamp.transform.SetParent(backdrop, false);
-            lamp.transform.position = new Vector3(0f, 3f, -2f);
+            lamp.transform.position = new Vector3(2.4f, 3f, -2.4f);
             lamp.type = LightType.Point;
             lamp.color = new Color(1f, 0.75f, 0.45f);
             lamp.range = 12f;

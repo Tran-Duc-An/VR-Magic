@@ -10,9 +10,8 @@ namespace LHAN.EditorTools
     public sealed class LHANImportPostprocessor : AssetPostprocessor
     {
         private const string ModelRoot = "Assets/LHAN/Imported/Models/";
-        private const string SproutRoot = "Assets/LHAN/Imported/Resources/LHAN/Sprout/";
         private const string IconRoot = "Assets/LHAN/Imported/Resources/LHAN/Icons/";
-        private const string WeaponIconRoot = "Assets/LHAN/Art/Icons/Weapons/";
+        private const string WeaponIconRoot = "Assets/LHAN/Resources/LHAN/WeaponIcons/";
         private const string MusicRoot = "Assets/LHAN/Imported/Resources/LHAN/Music/";
         private const string KnightAvatarPath = ModelRoot + "Characters/Knight.fbx";
 
@@ -72,13 +71,6 @@ namespace LHAN.EditorTools
                 importer.mipmapEnabled = true;
                 importer.maxTextureSize = 1024;
                 importer.textureCompression = TextureImporterCompression.CompressedHQ;
-                return;
-            }
-
-            if (assetPath.StartsWith(SproutRoot, StringComparison.OrdinalIgnoreCase))
-            {
-                ConfigureSprite(importer, 25f, FilterMode.Point, FindManifestItem(assetPath));
-                importer.wrapMode = TextureWrapMode.Clamp;
                 return;
             }
 

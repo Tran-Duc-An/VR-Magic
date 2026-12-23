@@ -1,0 +1,96 @@
+using System;
+using System.Collections.Generic;
+using System.Globalization;
+using System.IO;
+using LHAN.Core;
+using LHAN.Tracking;
+using UnityEditor;
+using UnityEngine;
+using UnityEngine.InputSystem;
+using UnityEngine.InputSystem.LowLevel;
+
+namespace LHAN.EditorTools
+{
+    /// <summary>
+    /// Plays the real game from a small text script, for automated keyboard-and-mouse checks. Commands, one per ';':
+    /// key Enter 0.15 | keys W+E 1 | mouse Left 0.5 0.5 0.5 (button, x, y, seconds) | wait 1 | shot name | state text.
+    /// Results go to Logs/playtest/log.txt and Logs/playtest/*.png.
+    /// </summary>
+    public static class PlaytestScript
+    {
+        public const string Folder = "Logs/playtest";
+        private static readonly Queue<string> commands = new Queue<string>();
+        private static double resumeAt;
+        private static Action release;
+        private static bool listening;
+
+        public static bool Busy => commands.Count > 0 || release != null;
+
+        public static void Run(string script)
+        {
+            Directory.CreateDirectory(Folder);
+            if (!listening)
+            {
+                listening = true;
+                EditorApplication.update += Tick;
+                Application.logMessageReceived += OnLog;
+            }
+            var input = InputSystem.settings;
+            input.backgroundBehavior = InputSettings.BackgroundBehavior.IgnoreFocus;
+            input.editorInputBehaviorInPlayMode = InputSettings.EditorInputBehaviorInPlayMode.AllDeviceInputAlwaysGoesToGameView;
+            Application.runInBackground = true;
+            foreach (var c in script.Split(';'))
+                if (c.Trim().Length > 0) commands.Enqueue(c.Trim());
+        }
+
+        public static void Log(string line) => File.AppendAllText(Folder + "/log.txt", line + "\n");
+
+        private static void OnLog(string message, string stack, LogType type)
+        {
+            if (Application.isPlaying && type != LogType.Log)
+                Log("CONSOLE " + type + " " + message + " | " + stack.Split('\n')[0]);
+        }
+
+        private static void Tick()
+        {
+            if (!Application.isPlaying) { commands.Clear(); release = null; return; }
+            if (EditorApplication.timeSinceStartup < resumeAt) return;
+            if (release != null) { release(); release = null; Pause(0.12); return; }
+            if (commands.Count == 0) return;
+            var p = commands.Dequeue().Split(new[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+            switch (p[0])
+            {
+                case "key":
+                case "keys":
+                    var keys = Array.ConvertAll(p[1].Split('+'), k => (Key)Enum.Parse(typeof(Key), k, true));
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(keys));
+                    release = () => InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState());
+                    Pause(p.Length > 2 ? Number(p[2]) : 0.15);
+                    break;
+                case "mouse":
+                    var at = new Vector2((float)Number(p[2]) * Screen.width, (float)Number(p[3]) * Screen.height);
+                    var state = new MouseState { position = at };
+                    if (p[1] != "None") state = state.WithButton((MouseButton)Enum.Parse(typeof(MouseButton), p[1]));
+                    InputSystem.QueueStateEvent(Mouse.current, state);
+                    release = () => InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = at });
+                    Pause(Number(p[4]));
+                    break;
+                case "shot":
+                    ScreenCapture.CaptureScreenshot(Folder + "/" + p[1] + ".png");
+                    Pause(0.3);
+                    break;
+                case "state":
+                    Log((p.Length > 1 ? p[1] + " " : "") + "state=" + (RunManager.Instance != null ? RunManager.Instance.State.ToString() : "none"));
+                    break;
+                case "keyboardonly":
+                    TrackingInputHub.Instance.SetProfile(AssetDatabase.LoadAssetAtPath<TrackingProfile>(
+                        "Assets/LHAN/ScriptableObjects/Tracking/Profile_KeyboardOnly.asset"));
+                    break;
+                default: Pause(p.Length > 1 ? Number(p[1]) : 0.5); break;
+            }
+        }
+
+        private static double Number(string s) => double.Parse(s, CultureInfo.InvariantCulture);
+        private static void Pause(double seconds) => resumeAt = EditorApplication.timeSinceStartup + seconds;
+    }
+}

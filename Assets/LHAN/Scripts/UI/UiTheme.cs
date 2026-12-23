@@ -5,55 +5,67 @@ using UnityEngine.UI;
 
 namespace LHAN.UI
 {
-    // Rebuild trigger: UiTheme sprite key resolution
+    /// <summary>
+    /// Dark-fantasy look (GDD §6): iron and brass panels from the CC0 "Classic Dark Fantasy RPG UI Kit", plus the crest and
+    /// worn bars drawn by ArtSource/UI/make_hud_art.py. Every sprite lives in Resources/LHAN/UI and is loaded by file name;
+    /// UiKitImporter sets the nine-slice borders from the kit's own metadata.
+    /// </summary>
     public static class UiTheme
     {
         public const int BodySize = 28;
         public const int NumberSize = 42;
-        public const int TitleSize = 56;
+        public const int TitleSize = 60;
         public const int HeroSize = 112;
-        public static readonly Color Ink = new Color32(0x4B, 0x2E, 0x22, 0xFF);
-        public static readonly Color Ember = new Color32(0xFF, 0x95, 0x00, 0xFF);
-        public static readonly Color Hp = new Color32(0xFF, 0x45, 0x3A, 0xFF);
-        public static readonly Color Armor = new Color32(0x98, 0x98, 0x9D, 0xFF);
-        public static readonly Color Energy = new Color32(0x0A, 0x84, 0xFF, 0xFF);
-        public static readonly Color Gold = new Color32(0xFF, 0xD6, 0x0A, 0xFF);
-        public static readonly Color Muted = new Color32(0x6E, 0x6E, 0x73, 0xFF);
-        public static readonly Color Panel = new Color32(0xF5, 0xDE, 0xA8, 0xF5);
-        public static readonly Color Dark = new Color32(0x18, 0x12, 0x14, 0xE8);
+        public static readonly Color Ink = new Color32(0xEC, 0xE4, 0xD4, 0xFF);        // ivory text on dark panels
+        public static readonly Color InkDark = new Color32(0x12, 0x0B, 0x06, 0xFF);    // text on parchment
+        public static readonly Color Ember = new Color32(0xF5, 0xA6, 0x23, 0xFF);
+        public static readonly Color Hp = new Color32(0xDA, 0x2C, 0x34, 0xFF);
+        public static readonly Color Health = new Color32(0x7C, 0xB8, 0x4A, 0xFF);     // the player's green bar
+        public static readonly Color Stamina = new Color32(0xCD, 0xB0, 0x4A, 0xFF);
+        public static readonly Color Armor = new Color32(0xB4, 0xBA, 0xC6, 0xFF);
+        public static readonly Color Energy = new Color32(0x6F, 0xA4, 0xF0, 0xFF);
+        public static readonly Color Gold = new Color32(0xF0, 0xCE, 0x82, 0xFF);
+        public static readonly Color Muted = new Color32(0xA8, 0x9E, 0x90, 0xFF);
+        /// <summary>Tint for kit art: the sprites already carry their own colours.</summary>
+        public static readonly Color Panel = Color.white;
+        public static readonly Color Well = new Color32(0x14, 0x13, 0x13, 0xEA);
         public static readonly string[] SpriteKeys =
         {
-            "panel_square", "panel_wide_s", "panel_wide_m", "panel_wide_l",
-            "btn_sq_up_0", "btn_sq_up_1", "btn_sq_up_2", "btn_sq_up_3",
-            "btn_sq_down_0", "btn_sq_down_1", "btn_sq_down_2", "btn_sq_down_3",
-            "btn_wide_up_0", "btn_wide_up_1", "btn_wide_up_2", "btn_wide_up_3",
-            "btn_wide_down_0", "btn_wide_down_1", "btn_wide_down_2", "btn_wide_down_3",
-            "btn_small_0", "btn_small_1", "btn_small_2", "btn_small_3",
-            "play_up", "play_down", "play_alt_up", "play_alt_down",
-            "slider_track", "slider_knob", "arrow_l", "arrow_r", "toggle_off", "toggle_on",
-            "digit_0", "digit_1", "digit_2", "digit_3", "digit_4", "digit_5", "digit_6",
-            "digit_7", "digit_8", "digit_9", "menu_panel", "menu_panel_alt",
-            "glyph_0", "glyph_1", "glyph_2", "glyph_3", "glyph_4", "glyph_5", "glyph_6",
-            "glyph_7", "glyph_8", "glyph_9", "glyph_10", "glyph_11", "glyph_12", "glyph_13",
-            "glyph_14", "glyph_15", "glyph_16", "glyph_17", "cursor_point", "cursor_hold",
-            "speech_bubble", "heart_full", "heart_half", "heart_empty", "bar_frame",
-            "bar_frame_alt", "slot_0", "slot_1", "slot_2", "slot_3", "slot_4", "slot_5",
-            "slot_big_0", "slot_big_1", "slot_big_2",
-            "icons", "dialog_box", "dialog_big", "dialog_medium", "dialog_small",
-            "button_wide", "button_square", "play_button"
+            "panel_stone_ornate", "panel_iron_dark", "panel_parchment_framed", "panel_parchment_clean", "panel_recessed_well",
+            "panel_tooltip", "title_screen_frame", "header_ribbon_gold", "divider_ornate_gold", "dialog_frame",
+            "btn_primary_normal", "btn_primary_hover", "btn_primary_pressed", "btn_primary_disabled",
+            "btn_crimson_normal", "btn_crimson_hover", "btn_crimson_pressed",
+            "slot_normal", "slot_hover", "slot_selected", "slot_locked", "skill_node_normal", "skill_node_active",
+            "rarity_common", "rarity_uncommon", "rarity_rare", "rarity_epic", "rarity_legendary",
+            "bar_frame", "bar_track", "boss_bar_frame", "minimap_square_frame", "minimap_circle_frame", "minimap_player_arrow",
+            "minimap_marker_boss", "minimap_marker_chest", "minimap_marker_portal", "minimap_marker_quest",
+            "cooldown_overlay_radial", "globe_bezel_ornate", "equip_weapon", "equip_shield", "glyph_arrow_left", "glyph_arrow_right",
+            "bar_worn_health", "bar_worn_stamina", "bar_worn_energy", "bar_worn_boss", "bar_worn_back",
+            "crest_knight", "crest_barbarian", "crest_mage", "crest_ranger", "crest_rogue", "disc", "ring", "pip_shield"
         };
 
-        private static TMP_FontAsset font;
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
+        private static TMP_FontAsset font, titleFont;
 
+        /// <summary>Crimson Text: body copy and numbers.</summary>
         public static TMP_FontAsset Font
         {
             get
             {
                 if (font == null)
-                    font = Resources.Load<TMP_FontAsset>("LHAN/Fonts/LHAN_Pixel SDF")
-                        ?? TMP_Settings.defaultFontAsset;
+                    font = Resources.Load<TMP_FontAsset>("LHAN/UIFonts/LHAN_Body SDF") ?? TMP_Settings.defaultFontAsset;
                 return font;
+            }
+        }
+
+        /// <summary>Cinzel: titles, names and buttons.</summary>
+        public static TMP_FontAsset TitleFont
+        {
+            get
+            {
+                if (titleFont == null)
+                    titleFont = Resources.Load<TMP_FontAsset>("LHAN/UIFonts/LHAN_Title SDF") ?? Font;
+                return titleFont;
             }
         }
 
@@ -62,59 +74,68 @@ namespace LHAN.UI
             if (value != null) font = value;
         }
 
-        public static void RegisterSprite(string key, Sprite value)
-        {
-            if (!string.IsNullOrEmpty(key) && value != null) sprites[key] = value;
-        }
-
         public static Sprite Sprite(string key)
         {
             if (string.IsNullOrEmpty(key)) return null;
-            if (sprites.TryGetValue(key, out var cached)) return cached;
-
-            var storedSprite = Resources.Load<Sprite>("LHAN/Sprites/" + key);
-            if (storedSprite != null)
-            {
-                sprites.Add(key, storedSprite);
-                return storedSprite;
-            }
-            var texture = Resources.Load<Texture2D>("LHAN/Sprites/" + ResolveSpriteKey(key));
-            if (texture == null && key != "icons")
-                texture = Resources.Load<Texture2D>("LHAN/Sprites/icons");
-            if (texture == null)
-                texture = Resources.Load<Texture2D>("SproutUI/" + ResolveSpriteKey(key));
-            if (texture == null && key != "icons")
-                texture = Resources.Load<Texture2D>("SproutUI/icons");
-            if (texture == null) return null;
-            // button_wide.png is a sheet of eight buttons; slice out the first one.
-            var sprite = UnityEngine.Sprite.Create(texture,
-                new Rect(0f, 0f, texture.width, texture.height), new Vector2(0.5f, 0.5f),
-                25f, 0, SpriteMeshType.FullRect, new Vector4(8f, 8f, 8f, 8f));
-            sprite.name = "LHAN_" + key;
-            sprites.Add(key, sprite);
+            if (sprites.TryGetValue(key, out var cached) && cached != null) return cached;
+            var sprite = Resources.Load<Sprite>("LHAN/UI/" + key);
+            if (sprite != null) sprites[key] = sprite;
             return sprite;
         }
 
-        private static Sprite ring;
-
-        /// <summary>A generated thin circle for the reticle and the crank arc.</summary>
-        public static Sprite Ring()
+        /// <summary>Icons baked or imported elsewhere; null when missing so callers can hide the image.</summary>
+        public static Sprite Icon(string resourcePath)
         {
-            if (ring != null) return ring;
-            const int size = 64;
-            var texture = new Texture2D(size, size, TextureFormat.RGBA32, false);
-            for (int y = 0; y < size; y++)
-                for (int x = 0; x < size; x++)
-                {
-                    float d = Vector2.Distance(new Vector2(x + 0.5f, y + 0.5f), Vector2.one * size * 0.5f);
-                    texture.SetPixel(x, y, d <= 31f && d >= 25f ? Color.white : Color.clear);
-                }
-            texture.Apply();
-            ring = UnityEngine.Sprite.Create(texture, new Rect(0f, 0f, size, size), new Vector2(0.5f, 0.5f));
-            return ring;
+            if (string.IsNullOrEmpty(resourcePath)) return null;
+            string key = "icon:" + resourcePath;
+            if (sprites.TryGetValue(key, out var cached) && cached != null) return cached;
+            var sprite = Resources.Load<Sprite>(resourcePath);
+            if (sprite == null)
+            {
+                var texture = Resources.Load<Texture2D>(resourcePath);
+                if (texture != null)
+                    sprite = UnityEngine.Sprite.Create(texture, new Rect(0f, 0f, texture.width, texture.height), Vector2.one * 0.5f);
+            }
+            if (sprite != null) sprites[key] = sprite;
+            return sprite;
         }
 
+        public static string CrestFor(string heroId)
+        {
+            string key = string.IsNullOrEmpty(heroId) ? "crest_knight" : "crest_" + heroId.Replace("h_", string.Empty);
+            return System.Array.IndexOf(SpriteKeys, key) >= 0 ? key : "crest_knight";
+        }
+
+        public static string RarityFrame(LHAN.Combat.Rarity rarity)
+        {
+            switch (rarity)
+            {
+                case LHAN.Combat.Rarity.Rare: return "rarity_rare";
+                case LHAN.Combat.Rarity.Epic: return "rarity_epic";
+                case LHAN.Combat.Rarity.Legendary: return "rarity_legendary";
+                default: return "rarity_common";
+            }
+        }
+
+        /// <summary>Selected cards and buttons glow brass; colour is backed up by the scale change (NFR-USA-08).</summary>
+        public static void Highlight(Image image, bool selected, bool card = false)
+        {
+            if (image == null) return;
+            if (card) image.color = selected ? Color.white : new Color(0.85f, 0.85f, 0.88f, 1f);
+            else image.sprite = Sprite(selected ? "btn_primary_hover" : "btn_primary_normal");
+        }
+
+        /// <summary>A thin circle for the reticle and the crank arc.</summary>
+        public static Sprite Ring() => Sprite("ring");
+
         private static Sprite white;
+
+        public static Sprite Solid()
+        {
+            if (white == null)
+                white = UnityEngine.Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f);
+            return white;
+        }
 
         /// <summary>A Filled Image ignores fillAmount without a sprite: give bars and rings one.</summary>
         public static void FixFilledImages(Transform root)
@@ -122,17 +143,15 @@ namespace LHAN.UI
             foreach (var image in root.GetComponentsInChildren<Image>(true))
             {
                 if (image.type != Image.Type.Filled || image.sprite != null) continue;
-                if (white == null)
-                    white = UnityEngine.Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f);
-                image.sprite = image.fillMethod == Image.FillMethod.Radial360 ? Ring() : white;
+                image.sprite = image.fillMethod == Image.FillMethod.Radial360 ? Ring() : Solid();
             }
         }
 
-        /// <summary>Tight sliced frame for small HUD panels (the dialog art has wide transparent padding).</summary>
+        /// <summary>Tight sliced frame for small HUD panels.</summary>
         public static void PlainPanel(Image background)
         {
             if (background == null) return;
-            background.sprite = Sprite("button_wide");
+            background.sprite = Sprite("panel_tooltip");
             background.type = Image.Type.Sliced;
             background.color = Panel;
         }
@@ -146,103 +165,12 @@ namespace LHAN.UI
         }
 
         public static bool HasSprite(string key) => Sprite(key) != null;
-        public static string SourceTextureKey(string key) => ResolveSpriteKey(key);
-
-        private static string ResolveSpriteKey(string key)
-        {
-            switch (key)
-            {
-                case "panel_wide_l":
-                case "menu_panel":
-                case "menu_panel_alt":
-                case "bar_frame_alt": return "dialog_big";
-                case "panel_wide_m": return "dialog_medium";
-                case "panel_wide_s":
-                case "bar_frame": return "dialog_small";
-                case "panel_square":
-                case "speech_bubble": return "dialog_box";
-                case "slot_0":
-                case "slot_1":
-                case "slot_2":
-                case "slot_3":
-                case "slot_4":
-                case "slot_5":
-                case "slot_big_0":
-                case "slot_big_1":
-                case "slot_big_2":
-                case "btn_sq_up_0":
-                case "btn_sq_up_1":
-                case "btn_sq_up_2":
-                case "btn_sq_up_3":
-                case "btn_sq_down_0":
-                case "btn_sq_down_1":
-                case "btn_sq_down_2":
-                case "btn_sq_down_3":
-                case "btn_small_0":
-                case "btn_small_1":
-                case "btn_small_2":
-                case "btn_small_3": return "button_square";
-                case "btn_wide_up_0":
-                case "btn_wide_up_1":
-                case "btn_wide_up_2":
-                case "btn_wide_up_3":
-                case "btn_wide_down_0":
-                case "btn_wide_down_1":
-                case "btn_wide_down_2":
-                case "btn_wide_down_3": return "button_wide";
-                case "play_up":
-                case "play_down":
-                case "play_alt_up":
-                case "play_alt_down": return "play_button";
-                case "slider_track":
-                case "slider_knob":
-                case "arrow_l":
-                case "arrow_r":
-                case "toggle_off":
-                case "toggle_on":
-                case "digit_0":
-                case "digit_1":
-                case "digit_2":
-                case "digit_3":
-                case "digit_4":
-                case "digit_5":
-                case "digit_6":
-                case "digit_7":
-                case "digit_8":
-                case "digit_9":
-                case "glyph_0":
-                case "glyph_1":
-                case "glyph_2":
-                case "glyph_3":
-                case "glyph_4":
-                case "glyph_5":
-                case "glyph_6":
-                case "glyph_7":
-                case "glyph_8":
-                case "glyph_9":
-                case "glyph_10":
-                case "glyph_11":
-                case "glyph_12":
-                case "glyph_13":
-                case "glyph_14":
-                case "glyph_15":
-                case "glyph_16":
-                case "glyph_17":
-                case "cursor_point":
-                case "cursor_hold":
-                case "heart_full":
-                case "heart_half":
-                case "heart_empty": return "icons";
-                default: return key;
-            }
-        }
-
         public static void Apply(Transform root)
         {
             if (root == null) return;
             foreach (var text in root.GetComponentsInChildren<TMP_Text>(true))
             {
-                if (Font != null) text.font = Font;
+                if (Font != null && text.font != TitleFont) text.font = Font;
                 text.enableAutoSizing = false;
                 text.raycastTarget = false;
             }
@@ -313,10 +241,11 @@ namespace LHAN.UI
             Vector2 anchored, int fontSize = 28, Color? color = null,
             TextAlignmentOptions alignment = TextAlignmentOptions.Left, bool centered = false)
         {
+            size.y = Mathf.Max(size.y, fontSize * 1.45f); // always room for one full line
             var rect = Rect(parent, name, size, anchored, centered);
             var text = rect.gameObject.AddComponent<TextMeshProUGUI>();
             text.text = value;
-            text.font = UiTheme.Font;
+            text.font = fontSize >= 36 ? UiTheme.TitleFont : UiTheme.Font;
             text.fontSize = fontSize;
             text.color = color ?? UiTheme.Ink;
             text.alignment = alignment;
@@ -332,22 +261,31 @@ namespace LHAN.UI
             TextAlignmentOptions alignment = TextAlignmentOptions.Left, bool centered = false)
             => Text(parent.transform, name, value, size, anchored, fontSize, color, alignment, centered);
 
+        /// <summary>Text that wraps inside its box, for descriptions of unknown length.</summary>
+        public static TMP_Text Wrapped(TMP_Text text)
+        {
+            text.textWrappingMode = TextWrappingModes.Normal;
+            return text;
+        }
+
         public static Button Button(Transform parent, string name, string label, Vector2 size,
             Vector2 anchored, int fontSize = 28, bool centered = true)
         {
-            var image = Image(parent, name, size, anchored, "button_wide", UiTheme.Panel, centered, true);
+            var image = Image(parent, name, size, anchored, "btn_primary_normal", UiTheme.Panel, centered, true);
             image.raycastTarget = true;
             var button = image.gameObject.AddComponent<Button>();
             button.navigation = new Navigation { mode = Navigation.Mode.None };
             button.targetGraphic = image;
-            var colors = button.colors;
-            colors.normalColor = Color.white;
-            colors.highlightedColor = new Color(1f, 0.94f, 0.78f, 1f);
-            colors.pressedColor = new Color(1f, 0.72f, 0.36f, 1f);
-            colors.selectedColor = Color.white;
-            button.colors = colors;
+            button.transition = Selectable.Transition.SpriteSwap;
+            button.spriteState = new SpriteState
+            {
+                highlightedSprite = UiTheme.Sprite("btn_primary_hover"),
+                selectedSprite = UiTheme.Sprite("btn_primary_hover"),
+                pressedSprite = UiTheme.Sprite("btn_primary_pressed"),
+                disabledSprite = UiTheme.Sprite("btn_primary_disabled")
+            };
             Text(image.transform, "Label", label, size - new Vector2(32f, 8f), Vector2.zero,
-                fontSize, UiTheme.Ink, TextAlignmentOptions.Center, true);
+                fontSize, UiTheme.Gold, TextAlignmentOptions.Center, true).font = UiTheme.TitleFont;
             return button;
         }
 
@@ -358,6 +296,7 @@ namespace LHAN.UI
         public static void SetFill(Image image, float fill)
         {
             if (image == null) return;
+            if (image.sprite == null) image.sprite = UiTheme.Solid(); // a Filled image without a sprite always draws full
             image.type = UnityEngine.UI.Image.Type.Filled;
             image.fillMethod = UnityEngine.UI.Image.FillMethod.Horizontal;
             image.fillOrigin = (int)UnityEngine.UI.Image.OriginHorizontal.Left;
@@ -365,6 +304,4 @@ namespace LHAN.UI
         }
     }
 }
-
-// Recompile trigger 2 - forced
 

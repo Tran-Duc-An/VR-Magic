@@ -18,7 +18,7 @@ namespace LHAN.EditorTools
         public static void Bake()
         {
             const string weaponFolder = "Assets/LHAN/ScriptableObjects/Weapons";
-            const string outputFolder = "Assets/LHAN/Art/Icons/Weapons";
+            const string outputFolder = "Assets/LHAN/Resources/LHAN/WeaponIcons";
             if (!AssetDatabase.IsValidFolder(outputFolder))
                 Directory.CreateDirectory(outputFolder);
 

@@ -22,7 +22,7 @@ Data flow: `Sources` → `HandTrackingHub` → `Gestures/GestureEngine` → `Spe
 - `Presentation/` HUD, hand + charge visualizers.
 - `LHAN/` offline 3D dungeon game — now lives entirely under `Assets/LHAN` (scene `Assets/LHAN/Scenes/LHAN.unity`,
   `Assets/LHAN/Editor/LHANSetup.cs`; scripts `Assets/LHAN/Scripts/CrankKnight`; UI `Assets/LHAN/Scripts/UI`;
-  art `Assets/LHAN/Art`; Sprout Lands UI pack `Assets/LHAN/Resources/SproutUI`). **English only, no Vietnamese**
+  art `Assets/LHAN/Art`; dark-fantasy UI kit `Assets/LHAN/Resources/LHAN/UI`, built by `UiPrefabBuilder`). **English only, no Vietnamese**
   in the game, HUD or debug windows. `CrankFeedClient` reads the CrankLink app feed (`http://localhost:8765/latest`, see `docs/CRANK_KNIGHT.md`);
   enemies implement `IDamageable` + `IAimTarget` (`SpellCaster.ResolveAim` and projectile homing use `AimTargets.All`;
   `SpellCaster.castOrigin` spawns spells at the player instead of the tracked hand).

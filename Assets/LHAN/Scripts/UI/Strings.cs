@@ -19,9 +19,9 @@ namespace LHAN.UI
         public const string AutoPauseNoFace = "Where did you go? Paused.";
         public const string TrackingLostHand = "Hand lost - show me your hand";
         public const string BuffTitle = "Pick a Boon";
-        public const string BuffHint = "Look or point at a card, pinch and hold";
-        public const string PortalPrompt = "Pinch to jump in";
-        public const string ChestPrompt = "Pinch to open";
+        public const string BuffHint = "Point and hold a pinch, or arrows and Enter";
+        public const string PortalPrompt = "Pinch or F to jump in";
+        public const string ChestPrompt = "Pinch or F to open";
         public const string PickupPrompt = "Pinch: take {0}";
         public const string ShopPrompt = "Hold pinch: buy {0} ({1}g)";
         public const string ShopBroke = "Not enough gold, legend.";
@@ -31,11 +31,11 @@ namespace LHAN.UI
         public const string TrackingSourceLost = "Tracking stopped. Keys and mouse still work.";
         public const string LowEnergy = "Out of juice! Melee or find orbs.";
         public const string SkillReady = "Skill ready!";
-        public const string TitlePrompt = "Pinch and hold to begin";
+        public const string TitlePrompt = "Pinch and hold, or press Enter";
         public const string HeroSelectTitle = "Pick a Hero";
-        public const string HeroPrompt = "Hold pinch: play as {0}";
+        public const string HeroPrompt = "Hold pinch or F to play as {0}";
         public const string AbilityTitle = "Pick an Ability";
-        public const string AbilityHint = "Look or point at a card, pinch and hold";
+        public const string AbilityHint = "Point and hold a pinch, or arrows and Enter";
         public const string AbilityBack = "Change Hero";
         public const string RunEndChooseHero = "Choose Hero";
         public const string RunEndRunItBack = "Run it back";
@@ -70,7 +70,7 @@ namespace LHAN.UI
         public const string MapTitle = "MAP";
         public const string CrankTitle = "CRANK";
         public const string CrankReadout = "{0:0} RPM · {1:0.0} m/s";
-        public const string HpFormat = "HP {0:0}/{1:0}";
+        public const string HpFormat = "{0:0} / {1:0}";
         public const string ArmorFormat = "ARMOR {0:0}/{1:0}";
         public const string EnergyFormat = "ENERGY {0:0}/{1:0}";
         public const string SkillCaption = "RALLY · HORNS";
@@ -80,7 +80,7 @@ namespace LHAN.UI
         public const string PotionGlyph = "P";
         public const string RallyGlyph = "R";
         public const string EnergyCostPrefix = "E";
-        public const string PauseSettings = "Music  < ▓▓▓▓▓░░ >     Sound  < ▓▓▓▓▓▓▓░ >";
+        public const string SwapKey = "1";
         public const string MapSpawn = "S";
         public const string MapCombat = "X";
         public const string MapChampion = "C";

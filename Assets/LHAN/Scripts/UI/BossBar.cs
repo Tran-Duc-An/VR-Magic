@@ -28,8 +28,8 @@ namespace LHAN.UI
             float ratio = Mathf.Clamp01(health / (float)Mathf.Max(1, maxHealth));
             UiFactory.SetFill(fill, ratio);
             if (phaseLabel != null) phaseLabel.text = string.Format(Strings.BossPhase, phase);
-            if (phaseOne != null) phaseOne.color = ratio <= 0.6f ? UiTheme.Ember : Color.white;
-            if (phaseTwo != null) phaseTwo.color = ratio <= 0.25f ? UiTheme.Hp : Color.white;
+            if (phaseOne != null) phaseOne.color = ratio <= 0.6f ? UiTheme.Muted : Color.white;
+            if (phaseTwo != null) phaseTwo.color = ratio <= 0.25f ? UiTheme.Muted : Color.white;
             gameObject.SetActive(true);
         }
     }

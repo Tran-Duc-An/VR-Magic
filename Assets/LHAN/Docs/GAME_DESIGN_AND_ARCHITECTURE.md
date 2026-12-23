@@ -1,6 +1,6 @@
 # RELIC RUN — Game Design & Systems Architecture (LHAN)
 
-Version 1.2 · 2026-12-22 (1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
+Version 1.3 · 2026-12-24 (1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1; 1.3: dark-fantasy UI, no sound, human characters, readable melee, thinking enemies, skins) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
 
 This document is the **single source of truth** for the LHAN game. Implementation agents build from it ticket by ticket
 (§8). Every number, state, string, layout and file path here is final. If a value is wrong in play-testing, change it
@@ -968,7 +968,7 @@ Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never 
 - The player is always one of the 5 heroes (§2.20): the last one played, or the Crank Knight on first launch. The other 4 stand on the `N` tiles (`Idle_A`/`Idle_B`, facing the centre), in §2.20 table order.
 - Within 2.0 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
   - **Pinch-hold 0.8 s** = play as that hero. The two swap: the player's model, stats and loadout change on the spot, and the previous hero appears on that `N` tile. Plays `UiConfirm`; the new hero plays `Cheering` once.
-  - **Pinch tap** = speech bubble (Sprout `speech_bubble_grey`) with one random line:
+  - **Pinch tap** = speech bubble (`panel_parchment_clean`) with one random line:
     - Crank Knight: "I was here first. Technically." / "Pedals are just stairs that gave up."
     - Barbarian: "Pedal harder. Then pedal more." / "I bench-pressed a skeleton once."
     - Mage: "Open palm, hold, release. Magic is just patience." / "Point to shoot. Pointing is rude, but effective."
@@ -986,7 +986,7 @@ Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never 
 | Group | Licence (from the pack's own file) | Imported to | In git? | How code references it |
 |---|---|---|---|---|
 | KayKit packs (Dungeon, Adventurers, Skeletons, Fantasy Weapons, Character Animations, Halloween, Holiday, Board Game, Resource, Forest, Block, City) | CC0 | `Assets/LHAN/Imported/Models/<Pack>/` (only the files listed in §4.3–4.4) | **Yes** (≈ 25 MB) | Normal GUID references from prefabs. |
-| Sprout Lands UI Basic pack | Non-commercial only, no redistribution (read_me.txt) | `Assets/LHAN/Imported/Resources/LHAN/Sprout/` | **No** | `Resources.Load` by key (`AssetKeys.Sprout.*`). |
+| Classic Dark Fantasy RPG UI Kit | CC0 1.0 (fonts: SIL OFL 1.1) | `Assets/LHAN/Resources/LHAN/UI/`, `Assets/LHAN/Art/UI/` | Yes | `Resources.Load` by name (§4.6) |
 | Free Icon Pack v3.1 (Basic) | Use allowed; no resale; no derivative packs | `Assets/LHAN/Imported/Resources/LHAN/Icons/` | **No** | `Resources.Load<Sprite>(AssetKeys.Icon(...))`. |
 | Yet Another Free Music Pack | Free download, credit Clement Panchout | `Assets/LHAN/Imported/Resources/LHAN/Music/` as `.ogg` | **No** | `Resources.Load<AudioClip>(AssetKeys.Music.*)`. |
 | Universal Animation Library 1 & 2 | (Quaternius, standard licence) | **Not imported** | — | Different skeleton (UAL mannequin) from KayKit `Rig_Medium`; every needed clip exists in KayKit (§4.4). |
@@ -999,7 +999,7 @@ Rules:
    /Native~/LHANVision/.build/
    ```
 2. Nothing in a committed asset (scene, prefab, ScriptableObject) may reference an asset under `Imported/Resources/` by GUID. Those are loaded at runtime by string key, so a fresh clone works after one menu click.
-3. Importer: menu **LHAN ▸ Assets ▸ Import From itch-assets** (`LHAN.EditorTools.ItchImporter`). It reads `Assets/LHAN/Editor/Import/ImportManifest.json`; copy the licensed source archives and the extracted Sprout/music folders to `Library/LHANSourcePacks` using the relative paths in the manifest (source packs are not committed). The manifest has zip `groups` and loose/individual `items`; zip entries are extracted with `System.IO.Compression.ZipFile`. WAVs are converted with `/opt/homebrew/bin/ffmpeg -y -i <wav> -c:a libvorbis -q:a 5 -ar 44100 <ogg>` (a missing executable produces a dialog with "Install ffmpeg: brew install ffmpeg"). It refreshes the AssetDatabase and stores source size/mtime stamps in `Library/LHANImportState.json`; unchanged inputs are skipped on rerun. The current manifest enumerates 203 input files; the log reports changed inputs, failures, and skipped inputs (`Imported 0 files` on a no-change rerun).
+3. Importer: menu **LHAN ▸ Assets ▸ Import From itch-assets** (`LHAN.EditorTools.ItchImporter`). It reads `Assets/LHAN/Editor/Import/ImportManifest.json`; copy the licensed source archives and the extracted music folders to `Library/LHANSourcePacks` using the relative paths in the manifest (source packs are not committed). The manifest has zip `groups` and loose/individual `items`; zip entries are extracted with `System.IO.Compression.ZipFile`. WAVs are converted with `/opt/homebrew/bin/ffmpeg -y -i <wav> -c:a libvorbis -q:a 5 -ar 44100 <ogg>` (a missing executable produces a dialog with "Install ffmpeg: brew install ffmpeg"). It refreshes the AssetDatabase and stores source size/mtime stamps in `Library/LHANImportState.json`; unchanged inputs are skipped on rerun. The current manifest enumerates 203 input files; the log reports changed inputs, failures, and skipped inputs (`Imported 0 files` on a no-change rerun).
 4. Import settings are applied by `LHAN.EditorTools.LHANImportPostprocessor` (an `AssetPostprocessor`) by path, never by hand:
 
 | Path rule | Settings |
@@ -1007,12 +1007,11 @@ Rules:
 | `Imported/Models/**/*.fbx` | Scale factor 1, Convert Units on, Read/Write off, Import Cameras/Lights off, Materials: *Import via MaterialDescription*, then remapped to the pack's shared URP/Lit material (`Imported/Models/<Pack>/<Pack>_Mat.mat`) by `OnPostprocessMaterial`/`OnAssignMaterialModel`. |
 | `Imported/Models/Characters/*.fbx` and `Imported/Models/Animations/*.fbx` | Rig: **Generic**, Avatar: *Create From This Model* for `Knight.fbx`; every other character and animation FBX: *Copy From Other Avatar* = Knight avatar. Root node `root`. Animation: Import on for `Animations/*`, off for characters. Loop Time on for clips whose name contains `Idle`, `Walking`, `Running`, `Blocking`, `Spellcasting`, `Sneaking`, `Crouching`, `Aiming`, `Shooting` (continuous). Root motion off (Bake Into Pose for all). |
 | `Imported/Models/**/*.png` (pack atlases) | Texture type Default, sRGB, Filter **Bilinear**, mipmaps on, max size 1024, compression High Quality. |
-| `Imported/Resources/LHAN/Sprout/**/*.png` | Sprite (2D and UI), Sprite Mode Multiple (rects in §4.6) or Single, **Pixels Per Unit 25**, Filter **Point**, Compression **None**, Mipmaps off, Wrap Clamp, 9-slice borders from §4.6. |
 | `Imported/Resources/LHAN/Icons/**/*.png` | Sprite Single, PPU 64, Filter Bilinear, Compression None, Mipmaps off. |
 | `Imported/Resources/LHAN/Music/*.ogg` | Load Type **Streaming**, Compression Vorbis quality 70, Load In Background on, Force Mono off. |
 | `Art/Icons/Weapons/*.png` (baked) | Sprite Single, PPU 128, Bilinear, Compression None. |
 
-### 4.2 Pack audit (all 16 itch.io collection items + Sprout Lands)
+### 4.2 Pack audit (all 16 itch.io collection items)
 
 | # | Folder / file | Role in Relic Run | Imported? |
 |---|---|---|---|
@@ -1032,7 +1031,7 @@ Rules:
 | 14 | `kaykit-character-animations/KayKit_Character_Animations_1.1.zip` | All `Rig_Medium` clip FBX (8 sets). `Rig_Large` sets not used (no Large characters in the free packs). Mannequins not used. | 8 files |
 | 15 | `universal-animation-library-2/...zip` | Not used (different skeleton). | No |
 | 16 | `universal-animation-library/...zip` | Not used (different skeleton). | No |
-| 17 | `sprout-lands-ui-pack/Sprout Lands - UI Pack - Basic pack/` (47 files) | Whole game UI skin + pixel font (§4.6). | 18 files |
+| 17 | `Classic Dark Fantasy RPG UI Kit.zip` | Whole game UI skin and fonts (§4.6). | 60 sprites, 3 fonts |
 
 (Rows 2, 6, 11: the decision is final — **not used**. Their only candidate uses are cosmetic and off-style.)
 
@@ -1154,49 +1153,19 @@ Only the 64 px PNGs named in this document are imported (52 files, all verified 
 
 The exact import list is the union of every icon key in this document; `ItchImporter` builds it from `AssetKeys.AllIconKeys` (a `static readonly string[]` in `AssetKeys.cs`) and fails if any key is missing in the zip.
 
-### 4.6 Sprout Lands UI pack (all 47 files audited)
+### 4.6 Classic Dark Fantasy RPG UI Kit
 
-Pixel rects below are measured from the PNGs (alpha bounding boxes), **top-left origin** `[x, y, w, h]`. The postprocessor converts to Unity's bottom-left rects: `yUnity = textureHeight − y − h`. Borders are `L,B,R,T` in source pixels. PPU 25 means 1 source pixel = 4 canvas units at the 1920×1080 reference (§6.2).
+Changed in v1.3: this kit replaces Sprout Lands on every screen. By amompharetus (itch.io). Graphics CC0 1.0; the bundled fonts Cinzel and
+Crimson Text are SIL OFL 1.1. Both may be committed and sold with the game.
 
-| # | File | Size | Use | Sprites (name: rect · border) | Imported |
-|---|---|---|---|---|---|
-| 1 | `Sprite sheets/Dialouge UI/dialog box.png` | 48×48 | Generic panel (toasts, prompts, hand chip) | `panel_square`: [7,11,30,28] · 6,6,6,6 | Yes |
-| 2 | `…/dialog box small.png` | 112×48 | Room/floor label, boss card | `panel_wide_s`: [2,7,108,35] · 8,8,8,8 | Yes |
-| 3 | `…/dialog box medium.png` | 128×48 | Toast strip | `panel_wide_m`: [2,7,124,35] · 8,8,8,8 | Yes |
-| 4 | `…/dialog box big.png` | 176×48 | Boon card, run-end panel, HUD vitals | `panel_wide_l`: [2,7,172,35] · 8,8,8,8 | Yes |
-| 5 | `…/Premade dialog box small.png` | — | Not used (premade = has baked decoration). | — | No |
-| 6 | `…/Premade dialog box medium.png` | — | Not used | — | No |
-| 7 | `…/Premade dialog box  big.png` | — | Not used | — | No |
-| 8 | `…/dialog box character finished talking click to continue indicator - spritesheet .png` | — | NPC speech "more" arrow (animated, 4 frames, grid-sliced 16×16) | `more_0..3` (grid 16×16) | Yes |
-| 9 | `…/Emotes/Teemo Basic emote animations sprite sheet.png` | — | Not used (character emotes, off-style). | — | No |
-| 10 | `Sprite sheets/buttons/Square Buttons 26x26.png` | 96×192 | Icon buttons (Pause menu, minimap frame) | `btn_sq_up_0..3`: [11,11+48k,26,28] · 6,8,6,6; `btn_sq_down_0..3`: [59,11+48k,26,26] · 6,6,6,6 (k = 0..3 colour rows) | Yes |
-| 11 | `…/buttons/Square Buttons 26x19.png` | 96×128 | Text buttons (menu rows) | `btn_wide_up_0..3`: [11,6+32k,26,19] · 6,7,6,5; `btn_wide_down_0..3`: [59,7+32k,26,18] · 6,6,6,5 | Yes |
-| 12 | `…/buttons/Square Buttons 19x26.png` | — | Not used | — | No |
-| 13 | `…/buttons/Small Square Buttons.png` | 32×128 | Checkbox / toggle (Options) | `btn_small_0..3`: [17,2+32k,14,14] · 4,4,4,4 | Yes |
-| 14 | `Sprite sheets/UI Big Play Button.png` | 192×64 | Title start button, Choose Hero button | `play_up`: [3,2,90,27] · 10,10,10,10; `play_down`: [3,34,90,27]; `play_alt_up`: [99,4,90,25]; `play_alt_down`: [99,36,90,25] | Yes |
-| 15 | `Sprite sheets/UI Settings Buttons.png` | 128×240 | Slider parts (volume), arrows | `slider_track`: [11,20,58,4] · 2,0,2,0; `slider_knob`: [1,213,14,21]; `arrow_l`: [7,54,18,19]; `arrow_r`: [71,54,18,19]; `toggle_off`: [2,121,28,14]; `toggle_on`: [34,121,28,14]; `digit_0..9`: [2+5n,194,4,12] (n = 0..9) | Yes |
-| 16 | `Sprite sheets/Setting menu.png` | 256×144 | Pause menu panel | `menu_panel`: [11,12,106,122] · 12,12,12,16; `menu_panel_alt`: [139,12,106,122] | Yes |
-| 17 | `Sprite sheets/Sprite sheet for Basic Pack.png` | 896×240 | Master sheet (duplicates of 10–16) | Not sliced; not used (individual sheets cover it). | No |
-| 18 | `Sprite sheets/Icons/All Icons.png` | 288×48 | Not used (12 px glyphs too small next to 64 px icons). | — | No |
-| 19 | `Sprite sheets/Icons/white icons.png` | 96×48 | Tiny glyphs for the crank gauge ticks | Grid 16×16 → `glyph_0..17` | Yes |
-| 20 | `Sprite sheets/Icons/special icons/Special Icons.png` | — | Not used | — | No |
-| 21 | `…/special icons/Small Happines-Sadness icons.png` | — | Not used | — | No |
-| 22–27 | `Sprite sheets/Mouse sprites/*.png` (6 files) | — | `Catpaw pointing Mouse icon.png` = menu cursor (`cursor_point`); `Catpaw holding Mouse icon.png` = cursor while pinch-holding (`cursor_hold`). Others not used. | Single sprites | 2 of 6 |
-| 28 | `emojis-free/Emoji_Spritesheet_Free.png` | — | Not used (Big Sur rule: no emoji). | — | No |
-| 29 | `emojis-free/speech_bubble_grey.png` | — | NPC speech bubble (world-space) | Single, border 6,6,6,10 | Yes |
-| 30 | `emojis-free/emoji style ui/Inventory_Herat_Spritesheet.png` | 112×336 | **HP hearts**, armor/energy bars | `heart_full`: [0,2,15,14]; `heart_half`: [16,2,15,14]; `heart_empty`: [32,2,15,14]; `bar_frame`: [8,89,95,23] · 8,6,8,6; `bar_frame_alt`: [6,121,100,23] · 8,6,8,6 | Yes |
-| 31 | `…/Inventory_Light_Herat_Spritesheet.png` | — | Not used (light theme) | — | No |
-| 32 | `…/Inventory_Blocks_Spritesheet.png` | 144×144 | Weapon/spell/potion slots | `slot_0..5`: [9+48i,9+48j,30,32] (i = 0..2, j = 0..1) · 6,6,6,8; `slot_big_0..2`: [3+48i,98,42,44] · 8,8,8,10 | Yes |
-| 33 | `…/Inventory_Spritesheet.png` | 368×336 | Not used (duplicate of 30 + 32) | — | No |
-| 34–41 | `…/inventory_example*.png`, `…/inventory_Light_example*.png`, `…/Inventory_Light_example_with_slots*.png` (8 files) | — | Reference images only | — | No |
-| 42 | `…/weather/Weather_UI_Free.png` | — | Not used | — | No |
-| 43 | `…/weather/Weather_Icons_smal_freel.png` | — | Not used | — | No |
-| 44 | `fonts/pixelFont-7-8x14-sproutLands.ttf` | — | **The game font** (TMP font asset, §6.2) | — | Yes |
-| 45 | `fonts/pixel-letters-7-8x14.png` | — | Not used (TTF covers it) | — | No |
-| 46 | `fonts/pixel-letters-7-8x14-preview.png` | — | Not used | — | No |
-| 47 | `read_me.txt` | — | Licence: non-commercial only. **Relic Run is a non-commercial project** as long as it ships this pack. | — | No |
+| What | Where |
+|---|---|
+| Sprites in use (panels, buttons, slots, bars, minimap frame and markers) | `Resources/LHAN/UI/*.png`, loaded by file name with `UiTheme.Sprite("panel_stone_ornate")` |
+| Nine-slice borders | `Art/UI/nine_slice_margins.json`, straight from the kit; `UiKitImporter` applies them (kit order left, top, right, bottom) |
+| Fonts | `Art/UI/Fonts/`; `UiKitImporter` bakes `LHAN_Title SDF` (Cinzel) and `LHAN_Body SDF` (Crimson Text SemiBold) into `Resources/LHAN/UIFonts/` |
+| Hero crests, worn-edged bars, armour pip, disc, ring | Original art drawn by `ArtSource/UI/make_hud_art.py`, because the kit has none |
 
-(Rows 34–41 are the 8 example images; the table accounts for all 47 files.)
+Import settings: Sprite, PPU 100, bilinear, uncompressed, full-rect mesh. The old Sprout files stay in `Legacy/` and `Imported/`, unused.
 
 ### 4.7 Music (all 51 loose WAVs + the 3-layer zip)
 
@@ -1260,7 +1229,7 @@ Durations measured from WAV headers (all 44.1 kHz stereo). Imported tracks are c
 | zip `2018 … Shooting on Sight (3 Layers).zip` → `… FULL.wav` | — | — | — |
 | zip `Free Music Pack (1-50).zip` (50 files) | — | Duplicates of loose files | — |
 
-"—" means **not imported** (style mismatch: sci-fi, pop, jazz, oriental, western, or redundant). 15 tracks imported. Credits line in Hub and Run End: "Music: Clement Panchout · Models: Kay Lousberg (KayKit) · UI: Cup Nooble (Sprout Lands) · Icons: gvesster".
+"—" means **not imported** (style mismatch: sci-fi, pop, jazz, oriental, western, or redundant). 15 tracks imported. Credits line in Hub and Run End: "Music: Clement Panchout · Models: Kay Lousberg (KayKit) · UI: amompharetus · Icons: gvesster".
 
 ### 4.8 Asset gaps & exact workarounds
 
@@ -1276,7 +1245,7 @@ Durations measured from WAV headers (all 44.1 kHz stereo). Imported tracks are c
 | No shield-charge / spin clips for skeleton bosses beyond KayKit melee set | Uses `Melee_Block_Attack` (charge) and `Melee_2H_Attack_Spinning` (spin) from CombatMelee. |
 | No summon circle / telegraph decals | Procedural decal quads (URP Unlit, additive) using generated ring/rune textures, laid flat 0.02 m above floor. |
 | Free Icon Pack lacks a "stats" icon in the imported set | Medal icon used (§4.5). |
-| Sprout pack has no progress/radial ring for pinch-hold | Radial fill = uGUI `Image` (Filled, Radial360) using the procedural ring texture tinted #FFD60A. |
+| No hold ring in the UI kit | Radial fill = uGUI `Image` (Filled, Radial360) using the procedural ring texture tinted #FFD60A. |
 
 ---
 
@@ -1289,7 +1258,7 @@ Assets/LHAN/
 ├─ .gitignore                      (§4.1)
 ├─ Docs/
 │  ├─ GAME_DESIGN_AND_ARCHITECTURE.md   (this file)
-│  └─ Skills/lhan-sprout-bigsur-ui/SKILL.md   (modded UI skill, §6.1)
+│  └─ Skills/(older modded UI skill, superseded by §6.1)
 ├─ Scripts/                        asmdef LHAN.Runtime (Assets/LHAN/Scripts/LHAN.Runtime.asmdef)
 │  ├─ Core/        GameRoot, SceneFlow, SceneContext, RunManager, RunContext, GameEvents, Rng, AssetKeys, SaveData, Services, Timers
 │  ├─ Tracking/    ITrackingSource, frames, TrackingInputHub, sources, bridge protocol, BridgeProcess,
@@ -1990,32 +1959,28 @@ Mixer: `Assets/LHAN/Settings/LHAN_Mixer.mixer` with groups Master → Music, Sfx
 
 ---
 
-## 6. UI Overhaul (Sprout Lands skin + modded Big Sur rules)
+## 6. UI (Chivalry 2 look, Soul Knight layout)
 
-### 6.1 Modded UI skill copy
+### 6.1 Style
 
-The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **never edited**. Ticket P3.1 creates
-`Assets/LHAN/Docs/Skills/lhan-sprout-bigsur-ui/SKILL.md` (frontmatter `name: lhan-sprout-bigsur-ui`), copied from it and then changed exactly as follows:
+Changed in v1.3. The **look** follows Chivalry 2: dark iron and brass, a round heraldic crest, worn-edged bars, engraved capitals. The
+**layout** follows Soul Knight: vitals top left, minimap top right, a round weapon and skill cluster bottom right, and a clear centre.
 
-| Big Sur section | Kept as is | Changed for Relic Run |
-|---|---|---|
-| §0 medium, §9 "every key listed", §10–12 layering, windows, logging | Kept for **editor windows** (§7) | — |
-| §1–2 window/sidebar/traffic lights | Kept for editor windows | Not used in the game UI (a game has no windows). |
-| §3 typography | Scale ratios kept | Game font = Sprout pixel TTF at integer multiples only: 28 (body), 42 (numbers, headers), 56 (titles), 112 (game title). Never 13 px. Fallback TMP font LiberationSans SDF for glyphs the pixel font lacks (`·`, `…`). |
-| §4 colour | "Colour means something", one accent, darker status variants for text | Surfaces = Sprout cream/brown art. Text on Sprout panels #4B2E22. One accent: ember orange #FF9500 (selection outline, primary button tint, progress fills). Status: HP red #FF453A, armor grey #98989D, energy blue #0A84FF, gold #FFD60A; status **text** uses #D70015 / #248A3D / #C93400. |
-| §5 controls (compact vs greeting) | Kept, decided per screen | HUD = working (compact). Title, Hub, Ability select, Boon choice, Run End = greeting (one big action, centred column, 112/56 px titles). |
-| §6 spacing | 4 px grid idea | Canvas spacing tokens = multiples of one Sprout pixel (4 canvas units): 8 · 16 · 24 · 32 · 48. Screen edge inset 24. |
-| §6 radii, §7 shadows/blur | — | Replaced: Sprout 9-slice frames give edges; no blur, no shadows except a 4-unit hard drop shadow (#000000 35 %) under text on the 3D view. |
-| §8 motion | 150–250 ms ease-out | Kept. Panels slide/fade 200 ms; boon cards pop 1.0 → 1.06 scale on hover in 150 ms. |
-| §14 custom-drawn UI | Kept fully | uGUI + CanvasScaler (scale by height), Pixel Perfect, Point-filtered sprites, UI on Screen Space Overlay at native resolution, no overlap at 1280×720 and 3840×2160. |
-| New section "Game feel" | — | Every gesture-driven control shows its gesture glyph + hold ring; every hold has a visible fill; nothing triggers on a single frame. |
+| Topic | Rule |
+|---|---|
+| Fonts | Cinzel for titles, names and buttons (36 and up, buttons at any size). Crimson Text SemiBold for body text and numbers. Sizes: 28 body, 42 numbers, 60 titles, 112 game title; nothing below 18. |
+| Text colour | Ivory #ECE4D4 on dark panels, gold #F0CE82 for titles and names, near-black #120B06 on parchment, #A89E90 for hints. |
+| Meaning of colour | Player health green #7CB84A, stamina yellow #CDB04A, energy blue #6FA4F0, enemy and boss health red #DA2C34, selection and hold progress amber #F5A623. Colour never stands alone: a number, icon, position or size says the same. |
+| Selection | Buttons switch to the brass hover art; cards scale 1.06 against 0.94 and brighten. |
+| Holds | Every hold shows a visible fill. Nothing triggers on a single frame. |
+| Motion | 150-250 ms ease-out. After a hit the lost health stays visible 0.35 s, then drains. |
+| Spacing | 4-unit grid; screen edge inset 24. |
 
 ### 6.2 Technology choice & global setup (final)
 
-- **uGUI Canvas + TextMeshPro** (not UI Toolkit): 9-sliced pixel sprites, world-space reticles and damage numbers, and per-frame-animated meters are simplest and most reliable in uGUI.
-- One root Canvas **per scene** (§5.1), all with the same settings: Screen Space – Overlay, **Pixel Perfect on**, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**. Sprout sprites at PPU 25 → 1 sprite pixel = 4 canvas units.
-- TMP font asset `LHAN_Pixel SDF`: generated by `ItchImporter` from `pixelFont-7-8x14-sproutLands.ttf` (sampling size 56, padding 4, atlas 512×512, render mode **RASTER_HINTED**, Point filter), saved to `Imported/Resources/LHAN/Fonts/`. Loaded by `UiTheme.Font` at runtime and assigned to every `TMP_Text` by `UiTheme.Apply(root)`.
-- `UiTheme` (static): sprites by key (`UiTheme.Sprite("panel_wide_l")`), colours (§6.1), sizes `Body 28, Number 42, Title 56, Hero 112`, spacing tokens.
+- **uGUI Canvas + TextMeshPro** (not UI Toolkit): sliced sprites, world-space reticles and damage numbers, and per-frame meters are simplest in uGUI.
+- One root Canvas **per scene** (§5.1), all with the same settings: Screen Space - Overlay, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**.
+- `UiTheme` (static): sprites and icons by name, fonts, colours (§6.1), sizes. `UiPrefabBuilder` builds the prefabs: **LHAN ▸ Build ▸ Build UI Prefabs Only**, then **Build All Scenes**.
 - Child canvases (each its own `Canvas` component to limit rebuilds, with the same sort order in every scene):
 
 | Canvas | Sort | Scene |
@@ -2032,35 +1997,33 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-│[24,24] VITALS 456×168                 [FLOOR LABEL 560×72, centred x, y 24]  [MINIMAP 312×312]│
-│ ♥♥♥♥♥♡  (hearts 60×56 each, gap 8)       "1-2 · The Rattling Halls"           at [1584,24]   │
-│ ARMOR ▓▓▓░  4/4                         [BOSS BAR 900×48 at y 108, boss only]                │
-│ ENERGY ▓▓▓▓▓▓░░ 142/180                                                                      │
-│ ● 37 gold (under panel, [24,200])                                                            │
-│                                                                                              │
+│[24,24] VITALS 520×168                 [FLOOR RIBBON 560×72, x 680, y 24]    [MINIMAP 312×312]│
+│ (crest)  ⛨⛨⛨⛨                          or, in a boss fight,                  at [1584,24]   │
+│ (148 px) ▓▓▓▓▓▓▓▓▓▓▓▓▓> health green    [BOSS BAR 800×48 at 560,108]                         │
+│          ▓▓▓▓▓▓▓▓▓▓▓▓/  stamina yellow                                                       │
+│          ▓▓▓▓▓▓▓▓▓      energy blue                                                          │
+│ ● 37 gold [24,200]                                                                           │
 │                                  (3D view, reticle on target)                                │
-│                                                                                              │
-│[24,872] CRANK GAUGE 312×184     [HAND CHIP 360×96, centred x, y 960]    [1504,808] LOADOUT  │
-│  needle 0–140 RPM, sprint zone   "FIST  ●"  mini skeleton 80×80          392×248            │
-│  "72 RPM · 4.1 m/s"              hold ring around glyph                  active slot 168×176│
-│  dodge pips ●● under gauge                                               secondary 120×128  │
-│                                                                          spell, potion, skill│
+│[24,872] CRANK GAUGE             [HAND CHIP 360×96, x 780, y 960]        [1504,808] CLUSTER  │
+│                                                                    spell (o)   (o) secondary │
+│                                                                    skill (o) (  O  ) weapon  │
+│                                                                 potion (o)                   │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Element | Prefab path (`Assets/LHAN/Prefabs/UI/`) | Sprites | Content & behaviour |
 |---|---|---|---|
-| Vitals | `HUD_Vitals.prefab` | `panel_wide_l` (9-slice) | Hearts row, one heart per max HP: `heart_full/half/empty` (60×56, gap 8). Above 6 hearts they shrink to stay on one row: gap 4, width = min(60, floor((424 − 4 × (n − 1)) / n)), height in proportion. Armor bar: `bar_frame` + fill image #98989D, text `4/4` (current / hero max). Energy bar: `bar_frame` + fill #0A84FF, text `142/180` (42 px, tabular). Damage flash: hearts shake ±6 units 0.2 s. |
-| Gold | `HUD_Gold.prefab` | icon Golden Coin 48×48 | `37` (42 px). Pops 1.2× for 0.15 s on change. |
-| Floor label | `HUD_FloorLabel.prefab` | `panel_wide_s` | `Strings.FloorLabel`; room name tag replaces it for 1.5 s on room entry, then fades back. |
-| Minimap | `HUD_Minimap.prefab` | `menu_panel` frame, room icons (§4.5) | Rooms = 40×40 squares (filled #4B2E22 at 60 % for visited, outline only for revealed-unvisited), 56-unit pitch, corridors 8-unit lines; icon 32×32 centred on each revealed room; player marker = Location Pin 32×32 + facing wedge. Revealed = visited or graph-adjacent to a visited room. Centred on the current room; max 5×5 rooms shown. Boss/Portal room icon shown once revealed. |
-| Crank gauge | `HUD_CrankGauge.prefab` | `panel_square` 9-slice, `glyph_*` ticks | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. |
-| Hand chip | `HUD_HandChip.prefab` | `panel_square` | Pose name (28 px), live 21-point skeleton (UI line mesh, 2-unit lines, joints 6-unit dots, colour by pose §5.6), tracking dot green (conf ≥ 0.7) / orange (lost 0.25–1 s or conf < 0.7) / red (lost > 1 s); radial hold ring (`Image` Radial360, #FF9500) for any hold threshold (Victory 0.3 s, ThumbsUp 0.5 s, Horns 0.4 s, Pinch-hold 0.8 s, charge 0.6→1.5 s in #4CC3FF). Active-hand label "R" / "L". |
-| Loadout | `HUD_Loadout.prefab` | `slot_big_0` (active), `slot_0` (secondary, spell, potion) | Active weapon icon 128×128 + name (28 px) + energy cost "⚡2" (text "E 2"); secondary icon 88×88 with "V-sign to swap" glyph caption; spell icon 64×64 with cooldown radial; potion icon 64×64 with stack count; skill icon 64×64 with cooldown radial and "Horns" caption. |
-| Boss bar | `HUD_BossBar.prefab` | `bar_frame_alt` stretched 9-slice | Fill #FF453A, name (28 px) above, phase pips at 60 % and 25 %. |
+| Vitals | `HUD_Vitals.prefab` | `crest_<hero>`, `bar_worn_*`, `pip_shield` | Round crest of the hero. Health bar with `6 / 6`, stamina bar, thin energy bar with its number. One shield pip per armour point (up to 8, then a number). After a hit the lost part stays visible, then drains. |
+| Gold | `HUD_Gold.prefab` | `panel_tooltip`, `disc` | Coin and amount. |
+| Floor label | `HUD_FloorLabel.prefab` | `header_ribbon_gold` | `Strings.FloorLabel`; the room name replaces it for 1.5 s on entry. Hidden in menus and boss fights. |
+| Minimap | `HUD_Minimap.prefab` | `minimap_square_frame` | Rooms on a 56-unit pitch, corridors 8-unit brass lines. Revealed = visited or next to a visited room. Centred on the current room. |
+| Crank gauge | `HUD_CrankGauge.prefab` | `panel_tooltip`, `ring` | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. |
+| Hand chip | `HUD_HandChip.prefab` | `panel_tooltip` | Pose name (28 px), live 21-point skeleton (UI line mesh, 2-unit lines, joints 6-unit dots, colour by pose §5.6), tracking dot green (conf ≥ 0.7) / orange (lost 0.25–1 s or conf < 0.7) / red (lost > 1 s); radial hold ring (`Image` Radial360, #FF9500) for any hold threshold (Victory 0.3 s, ThumbsUp 0.5 s, Horns 0.4 s, Pinch-hold 0.8 s, charge 0.6→1.5 s in #4CC3FF). Active-hand label "R" / "L". |
+| Loadout | `HUD_Loadout.prefab` | `disc` + `minimap_circle_frame` | Big round button = active weapon, with its name below. Around it: secondary weapon (key 1), spell with energy cost, hero skill, potion with count. A dark wedge covers the spell and skill while they cool down. |
+| Boss bar | `HUD_BossBar.prefab` | `boss_bar_frame`, `bar_worn_boss` | Name above, white marks at 60 % and 25 %, phase below. |
 | Reticle | `World_Reticle.prefab` (WorldOverlay canvas) | ring texture | Soft-aim candidate: white 48×48; locked: red #FF453A 56×56 rotating 90°/s. Follows `AimPoint` projected to screen. |
-| Interact prompt | `World_Prompt.prefab` | `panel_wide_s` | Above the interactable (screen-projected), text from §1.2, pinch glyph, hold ring when a hold is needed. |
-| Toasts | `Toast.prefab` | `panel_wide_m` | Stack at top-centre below floor label (y 112), max 3, each 2.0 s, slide 200 ms. |
+| Interact prompt | `World_Prompt.prefab` | `panel_tooltip` | Above the interactable (screen-projected), text from §1.2, pinch glyph, hold ring when a hold is needed. |
+| Toasts | `Toast.prefab` | `panel_tooltip` | Stack at top-centre below floor label (y 112), max 3, each 2.0 s, slide 200 ms. |
 | Damage numbers | `World_DamageNumber.prefab` | — | 42 px, rise 60 units over 0.6 s, fade last 0.2 s; colours §2.9. Pooled (48). |
 
 No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840×2160 (acceptance P3.7 checks rects).
@@ -2068,15 +2031,14 @@ No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840
 ### 6.4 Pause menu (working style)
 
 ```
-           ┌──────────── menu_panel 9-slice, 560×640, centred ────────────┐
+           ┌──────────── panel_stone_ornate, 760×680, centred ────────────┐
            │  Catching Breath                                   (56 px)   │
-           │  [ Resume        ]   btn_wide 480×72                          │
+           │  [ Resume        ]   btn_primary 480×72                        │
            │  [ Recalibrate   ]                                             │
            │  [ Restart Run   ]   (both ask: "This run is lost." —            │
            │  [ Choose Hero   ]    safe default = Cancel; Big Sur §11)      │
            │  ─────────────                                                │
-           │  Music  ◀ ▓▓▓▓▓░░ ▶    slider_track + slider_knob             │
-           │  Sound  ◀ ▓▓▓▓▓▓▓░ ▶                                          │
+           │  (volume rows come back with the sound stage, §5.10)          │
            │  Hand   [Right | Left]  toggle_off/on                          │
            │  Input  [Live rig ▾]    Live rig / Video sim / Keyboard        │
            │  Seed 184467 · F1 help                         (28 px, #6E6E73)│
@@ -2089,8 +2051,8 @@ Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand 
 ```
                          Pick a Boon   (56 px, centred, y 120)
      ┌──── card 440×600 ────┐  ┌──── card ────┐  ┌──── card ────┐      gap 48, centred
-     │   icon 128×128       │  │              │  │              │      panel_wide_l 9-slice (stretched)
-     │   Thick Bones (42)   │  │              │  │              │      selected: #FF9500 outline 8 units,
+     │   icon 128×128       │  │              │  │              │      panel_stone_ornate
+     │   Thick Bones (42)   │  │              │  │              │      selected: brighter,
      │   COMMON (28, grey)  │  │              │  │              │      scale 1.06, others 0.94 alpha 0.7
      │   Max HP +1 and      │  │              │  │              │
      │   heal 1  (28)       │  │              │  │              │
@@ -2105,11 +2067,11 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 
 ### 6.6 Title, Hub, Ability select and Run End (greeting style)
 
-**Title** — full-screen, over the still backdrop of `Title.unity` (Hub dressing, no player or heroes): `HubTitle` (112 px, y 320) · `HubSubtitle` (42 px, y 450) · primary `play_up` button 360×108 with hold ring (y 700) · `TitlePrompt` (28 px, y 840) · credits line (28 px, #6E6E73, y 1040). Nothing else: calibration and tracking status belong to the Hub.
+**Title** — a dark strip 860 wide on the left holds `HubTitle` (112), `HubSubtitle` (36), the brass divider, a PLAY button with hold bar and `TitlePrompt`; the five heroes stand in view on the right. Nothing else: calibration and tracking status belong to the Hub.
 
-**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_wide_l` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
+**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_stone_ornate` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
 
-*Hero card* (`panel_wide_l` 440×560, left edge x 48, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
+*Hero card* (`panel_stone_ornate` 480×580, left edge x 36, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
 
 **Ability select** — same layout, sizes and animation as Boon choice (§6.5), title `AbilityTitle`, hint `AbilityHint`. Three cards:
 
@@ -2121,7 +2083,7 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 
 The last used skill is selected on open. The right card is never selected on open.
 
-**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_wide_l`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary `play_up` 360×108 "Choose Hero"; right, secondary `btn_wide` 360×72 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
+**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_parchment_framed`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary 340×84 "Choose Hero"; right, secondary 340×84 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
 
 ### 6.7 Gesture navigation in screens (`UiPoseNavigator`)
 
@@ -2272,7 +2234,7 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 
 | ID | Ticket | Files | Depends | Acceptance |
 |---|---|---|---|---|
-| P3.1 | Modded skill copy | `Docs/Skills/lhan-sprout-bigsur-ui/SKILL.md` | — | File exists with the §6.1 changes; original `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` unchanged (checksum before/after). |
+| P3.1 | Modded skill copy (superseded by §6.1) | `Docs/Skills/` | — | File exists with the §6.1 changes; original `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` unchanged (checksum before/after). |
 | P3.2 | Theme & font | `UI/UiTheme.cs`, TMP font generation in `ItchImporter` | P0.4 | Every sprite key in §4.6 resolves; font renders crisp at 28/42/56/112 (zoomed screenshot check by subagent: no blurred edges). |
 | P3.3 | HUD | `HudController.cs`, `CrankGauge.cs`, `HandPoseChip.cs`, `Minimap.cs`, loadout/vitals/gold/floor label/boss bar components, prefabs `Prefabs/UI/HUD_*.prefab` (built by `UiPrefabBuilder`) | P3.2, P1.4 | All elements of §6.3 at the listed rects; values update from `GameEvents`; minimap reveal rule correct in a generated floor (test with plan fixture). |
 | P3.4 | Screens | `HubScreen.cs`, `BoonChoiceScreen.cs`, `PauseMenu.cs`, `RunEndScreen.cs`, `Toasts.cs`, `Prompt.cs`, `WorldReticle.cs`, `DamageNumbers.cs` | P3.3 | Layouts per §6.4–6.6; each screen fully operable by keyboard, mouse and gestures (Video sim or keyboard pose keys); restart confirm defaults to Cancel. |

@@ -38,7 +38,7 @@ namespace LHAN.UI
                 active.RemoveAt(0);
             }
             var root = UiFactory.Image(transform, "Toast", new Vector2(620f, 64f),
-                new Vector2(0f, active.Count * 72f), "dialog_medium", UiTheme.Panel, true, true).gameObject;
+                new Vector2(0f, active.Count * 72f), "panel_tooltip", UiTheme.Panel, true, true).gameObject;
             root.transform.SetAsFirstSibling();
             var label = UiFactory.Text(root.transform, "Message", message,
                 new Vector2(576f, 52f), Vector2.zero, UiTheme.BodySize, UiTheme.Ink,

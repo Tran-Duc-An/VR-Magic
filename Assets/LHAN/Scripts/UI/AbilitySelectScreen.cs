@@ -13,6 +13,7 @@ namespace LHAN.UI
         private readonly TMP_Text[] names = new TMP_Text[2];
         private readonly TMP_Text[] details = new TMP_Text[2];
         private readonly Image[] rings = new Image[3];
+        private readonly Image[] icons = new Image[2];
         private UiPoseNavigator navigator;
         private int selected;
 
@@ -28,19 +29,26 @@ namespace LHAN.UI
             {
                 int index = i;
                 bool back = i == 2;
-                var size = back ? new Vector2(360f, 96f) : new Vector2(440f, 420f);
-                var position = back ? new Vector2(0f, -330f) : new Vector2(i == 0 ? -250f : 250f, 40f);
+                var size = back ? new Vector2(320f, 80f) : new Vector2(460f, 460f);
+                var position = back ? new Vector2(0f, -310f) : new Vector2(i == 0 ? -250f : 250f, 40f);
                 buttons[i] = UiFactory.Button(transform, "Option" + i, back ? Strings.AbilityBack : string.Empty,
                     size, position);
                 buttons[i].onClick.AddListener(() => { selected = index; Confirm(); });
-                rings[i] = UiFactory.Image(buttons[i].transform, "HoldRing", new Vector2(size.x - 60f, 12f),
-                    new Vector2(0f, -size.y * 0.5f + 24f), null, UiTheme.Ember, true);
+                if (!back)
+                {
+                    buttons[i].transition = Selectable.Transition.None;
+                    var card = buttons[i].GetComponent<Image>();
+                    card.sprite = UiTheme.Sprite("panel_stone_ornate");
+                    icons[i] = UiFactory.Image(buttons[i].transform, "Icon", new Vector2(84f, 84f), new Vector2(0f, 128f), null, null, true);
+                }
+                rings[i] = UiFactory.Image(buttons[i].transform, "HoldRing", new Vector2(size.x - 110f, 6f),
+                    new Vector2(0f, -size.y * 0.5f + (back ? 18f : 52f)), null, UiTheme.Ember, true);
                 UiFactory.SetFill(rings[i], 0f);
                 if (back) continue;
                 names[i] = UiFactory.Text(buttons[i].transform, "Name", string.Empty, new Vector2(400f, 60f),
-                    new Vector2(0f, 120f), 38, UiTheme.Ink, TextAlignmentOptions.Center, true);
-                details[i] = UiFactory.Text(buttons[i].transform, "Detail", string.Empty, new Vector2(370f, 220f),
-                    new Vector2(0f, -40f), 24, UiTheme.Ink, TextAlignmentOptions.Center, true);
+                    new Vector2(0f, 54f), 36, UiTheme.Gold, TextAlignmentOptions.Center, true);
+                details[i] = UiFactory.Text(buttons[i].transform, "Detail", string.Empty, new Vector2(330f, 180f),
+                    new Vector2(0f, -66f), 24, UiTheme.Ink, TextAlignmentOptions.Center, true);
                 details[i].textWrappingMode = TextWrappingModes.Normal;
             }
         }
@@ -62,6 +70,8 @@ namespace LHAN.UI
             {
                 var skill = hero.skills[i];
                 names[i].text = skill.displayName;
+                icons[i].sprite = UiTheme.Icon("LHAN/Icons/" + skill.iconKey);
+                icons[i].enabled = icons[i].sprite != null;
                 details[i].text = $"{skill.effectDescription}\n\nCooldown {skill.cooldown:0}s\n{skill.flavor}";
                 if (skill == manager.SelectedSkill) last = i;
             }
@@ -87,6 +97,7 @@ namespace LHAN.UI
             {
                 buttons[i].transform.localScale = Vector3.one * (i == selected ? 1.06f : 0.94f);
                 UiFactory.SetFill(rings[i], 0f);
+                UiTheme.Highlight(buttons[i].GetComponent<Image>(), i == selected, i < 2);
             }
         }
 
