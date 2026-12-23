@@ -1929,11 +1929,12 @@ namespace LHAN.Dungeon
 
 ### 5.10 Audio
 
-> **Stage note (2026-12-22): music is disabled for this stage and will be added in a later one.** Sound effects stay on.
-> `AudioManager.MusicEnabled` (serialized, default `false`) stops every music track and sting from loading or playing, with no
-> missing-file warning. `MusicDirector` still receives events, so turning music on later needs no change in game code. While it is
-> off, the Pause menu hides the Music row and credits lines leave out the music credit. Every other mention of music in this
-> document describes the later stage.
+> **Stage note (2026-12-24): ALL sound is disabled, music and sound effects, until the owner specifically starts the sound stage.**
+> Do not implement, tune or generate sound before that. `AudioManager.SoundEnabled` (static, default `false`) is the one switch: it
+> stops every track, sting, sound effect, loop and UI sound, with no missing-file warning. `MusicDirector` and every `Play` caller
+> still send their events, so turning sound on later needs no change in game code. While it is off, the Pause menu hides the volume
+> rows and credits lines leave out the music credit. Every other mention of music or sound effects in this document describes the
+> later stage.
 
 `AudioManager` owns: 2 music `AudioSource`s (A/B for crossfades, `ignoreListenerPause = true`), 1 sting source, a pool of 24 SFX sources (3D, spatialBlend 0.8, rolloff Linear 2–30 m) and 4 UI sources (2D). Master volumes in `PlayerPrefs` (`LHAN.Vol.Music` 0.5, `LHAN.Vol.Sfx` 0.8).
 

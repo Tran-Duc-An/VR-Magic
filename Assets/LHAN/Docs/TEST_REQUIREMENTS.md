@@ -237,8 +237,8 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-RUN-10 | FR-UI-06 | Clear a room; lose the hand; shoot with no energy; buy with no gold; skill becomes ready | The matching GDD §1.2 toast each time | Red: messages not connected |
 | T-RUN-11 | FR-UI-03 | Enter the first two rooms of a floor | Only visited rooms and their direct neighbours are shown | Check |
 | T-RUN-12 | FR-UI-04, FR-UI-05 | On Boon, Pause and Run End: arrows + Enter; hold F 0.8 s; mouse click | Each selects and confirms; hold progress goes 0 → 1; release at 0.5 s does nothing | Check |
-| T-RUN-13 | FR-AUD-02 | Attack, pick up gold, confirm a menu | A sound effect source plays each time | Check |
-| T-RUN-14 | FR-AUD-03 | Visit Hub, boon, floor, combat, boss and end states with music disabled | No music source ever plays; no missing-music warning | Red: music is not switched off yet |
+| T-RUN-13 | FR-AUD-02 | **Deferred** until the owner starts the sound stage. Attack, pick up gold, confirm a menu | A sound effect source plays each time | Deferred |
+| T-RUN-14 | FR-AUD-03 | Visit Hub, boon, floor, combat, boss and end states with sound disabled | No `AudioSource` of any kind ever plays; no missing-music warning | EditMode part: `SoundOffTests` |
 
 ### 4.10 Project rules — `ProjectRuleTests` (E)
 
@@ -286,9 +286,9 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 
 ## 6. Not for this stage
 
-Music is disabled and will be added in a later stage (GDD §5.10). Keep the existing `MusicDirectorTests`: they check the
+All sound (music and sound effects) is disabled until the owner specifically starts the sound stage (GDD §5.10). Keep the existing `MusicDirectorTests`: they check the
 event table and need no music files. Write **no new tests** for tracks, fades, stings or the music credit. FR-AUD-01, NFR-REL-07 and
-CON-04 are deferred. The only music test now is T-RUN-14, which proves music stays off.
+CON-04 are deferred. The only sound tests now are `SoundOffTests` and T-RUN-14, which prove sound stays off.
 
 ## 7. Coverage of every requirement
 

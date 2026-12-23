@@ -35,7 +35,8 @@ ability, then plays three random floors ending in a boss. A run lasts about eigh
 **Out of scope:** multiplayer, VR headset play, meta-progression between runs, languages other than English, platforms
 other than macOS, saving a run in progress.
 
-**Deferred to a later stage:** music. It is disabled for now; sound effects stay on (GDD §5.10).
+**Deferred until the owner specifically starts it:** ALL sound, music and sound effects. It is switched off by one switch and the
+code is kept (GDD §5.10). Do not add, tune, generate or test new sound before the owner says to start the sound stage.
 
 ## 3. Functional requirements
 
@@ -126,12 +127,12 @@ other than macOS, saving a run in progress.
 | FR-UI-04 | Every screen shall be fully operable by gesture, by keyboard and by mouse. | Must | §6.7, §8 P3.4 | Play test |
 | FR-UI-05 | Every hold gesture shall show visible fill progress. | Must | §6.1 | Play test |
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low energy, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
-| FR-UI-07 | The pause menu shall let the player change music volume, sound volume, dominant hand and input source. | Should | §6.4 | Play test |
+| FR-UI-07 | The pause menu shall let the player change dominant hand and input source, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
 | FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
 | FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |
-| FR-AUD-02 | Combat, pickup and UI actions shall play sound effects generated at startup. | Should | §5.10 | AudioRecipeTests |
-| FR-AUD-03 | At this stage music shall be disabled: no track or sting plays, and no missing-music warning is logged. Sound effects are not affected. | Must | §5.10 | T-RUN-14 |
+| FR-AUD-02 | **Deferred.** When the owner starts the sound stage, combat, pickup and UI actions shall play sound effects generated at startup. | Later | §5.10 | AudioRecipeTests |
+| FR-AUD-03 | Until the owner starts the sound stage, all sound shall be disabled by one switch (`AudioManager.SoundEnabled`, default off): no music, sting, sound effect or UI sound plays, and no missing-music warning is logged. | Must | §5.10 | SoundOffTests; T-RUN-14 |
 
 ### 3.7 Saved data
 
