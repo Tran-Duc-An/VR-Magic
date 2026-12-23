@@ -4,6 +4,9 @@ namespace LHAN.Player
 {
     public static class HeroRig
     {
+        /// <summary>Weapon sockets CharacterFactory adds to every human model: +Y along the blade, +Z along the edge.</summary>
+        public const string RightSlot = "handslot.r", LeftSlot = "handslot.l";
+
         public static Transform Find(Transform root, string name)
         {
             if (root == null) return null;

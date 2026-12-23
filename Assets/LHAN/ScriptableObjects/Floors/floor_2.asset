@@ -19,7 +19,7 @@ MonoBehaviour:
   championChance: 0.35
   lootRoom: 4
   exitRoom: 6
-  waveBudgets: 07000000090000000a000000
+  waveBudgets: 0500000007000000
   enemyPool:
   - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
   - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
@@ -27,7 +27,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
   - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
   - {fileID: 11400000, guid: 78b4483f841f74397b758b18275ebb5b, type: 2}
-  enemyHpScale: 1.25
+  enemyHpScale: 1.15
   floorMix:
   - 0.7
   - 0.2
@@ -39,7 +39,7 @@ MonoBehaviour:
   exploreMusicKey: Music_F2_Explore
   combatMusicKey: Music_F2_Combat
   specialRooms: 1
-  wavesPerRoom: 3
+  wavesPerRoom: 2
   combatTemplates:
   - {fileID: 11400000, guid: 835909bc57566423aae641c10e906407, type: 2}
   - {fileID: 11400000, guid: 5f58ee214b38442c48e9558879193ccd, type: 2}

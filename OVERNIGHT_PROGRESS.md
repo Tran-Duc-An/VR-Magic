@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 02:36:15
+HEARTBEAT: 2026-12-24 02:51:21
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -12,11 +12,12 @@ HEARTBEAT: 2026-12-24 02:36:15
 - [x] 2. Sound off: AudioManager.SoundEnabled=false, docs updated, SoundOffTests. EditMode 85/85.
 - [x] 3. UI: Classic Dark Fantasy kit + own crest/worn bars, Soul Knight layout, every screen screenshotted (title, hub, ability, boon,
       pause, HUD, boss, end). UiLayoutTests at 4 resolutions; EditMode 86/86. No Sprout reference outside Legacy (docs history aside).
+- [x] 4. Human characters: every hero, enemy, boss and the shopkeeper is a normal-proportion human (humanoid rig, own + Quaternius clips);
+      contact sheets of idle, run, wind-up, strike, sweep, death looked at; played in the real scene, console clean.
 
 ## Current
-- [ ] 4. Human characters: 15 character FBX, 21 weapons, 32 own combat clips + 23 library clips exported to Assets/LHAN/Art/Characters.
-      Next: CharacterFactory (materials, humanoid import, prefabs), FighterAnimator, then combat (5) and enemy mind (6) which share the animator.
-      Decision: PSX sampler not used (256 px PS1 look clashes).
+- [ ] 5 + 6 code is in (MeleeRules, PlayerDefense, WeaponRunner phases, EnemyMind, PlayerHabits, AttackDirector, EnemyBrain, bosses).
+      Next: stamina bar, lighting, tests for every attack x answer and every AI behaviour, GDD + REQUIREMENTS, strings, balance by observed fights.
 
 ## Failed approaches
 (none)

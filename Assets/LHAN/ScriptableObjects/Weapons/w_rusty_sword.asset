@@ -21,14 +21,14 @@ MonoBehaviour:
   heldPrefab: {fileID: 8233427546306396453, guid: f203da45407b04778b60e00a393f510a, type: 3}
   pickupPrefab: {fileID: 2787602105723466096, guid: 018bba6f443c243d3a90acd36c9374d8, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_rusty_sword.png
-  modelKey: Adventurers/sword_1handed
+  modelKey: Characters/w_rusty_sword
   grip: R
   dualWield: 0
-  damage: 4
+  damage: 9
   projectilesPerShot: 1
-  rate: 2.2
+  rate: 0.87
   energyCost: 0
-  range: 2.2
+  range: 2
   shape: 0
   arcDegrees: 100
   thrustBox: {x: 0, y: 0}
@@ -48,7 +48,39 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 0
   returns: 0
-  animClip: Melee_1H_Attack_Slice_Horizontal
+  twoHanded: 0
+  attacks:
+  - type: 0
+    heavy: 0
+    windup: 0.45
+    strike: 0.25
+    recovery: 0.45
+    reach: 2
+    damage: 9
+    knockback: 0.6
+    weight: 1
+    lunge: 0.25
+  - type: 1
+    heavy: 0
+    windup: 0.52
+    strike: 0.25
+    recovery: 0.52
+    reach: 2
+    damage: 12
+    knockback: 0.8
+    weight: 1
+    lunge: 0.25
+  - type: 2
+    heavy: 0
+    windup: 0.42
+    strike: 0.25
+    recovery: 0.48
+    reach: 2.4
+    damage: 9
+    knockback: 0.4
+    weight: 1
+    lunge: 0.4
+  animClip: 
   hitTime: 0.4
   fireSfx: 0
   hitSfx: 1

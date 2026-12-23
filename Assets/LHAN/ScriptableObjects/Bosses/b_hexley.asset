@@ -15,8 +15,8 @@ MonoBehaviour:
   id: b_hexley
   nameLine: Chancellor Hexley
   quipLine: 
-  modelKey: Skeleton_Mage
-  rightHandProp: Skeleton_Staff
+  modelKey: b_hexley
+  rightHandProp: w_ember_staff
   leftHandProp: 
   musicKey: Music_Boss_Hexley
   movesetJson: '{"phases":[{"threshold":0.6,"moves":["Tax Bolts: 0.8 s telegraph;
@@ -31,12 +31,13 @@ MonoBehaviour:
     roar; summon 2 Hex Skulls and 2 Bone Archers"],"death":"Death animation and relic
     drop"}'
   prefab: {fileID: 2263778439058813871, guid: be50bcd16b2e341b68a95d1ca8482724, type: 3}
-  hp: 460
+  hp: 240
   contactDamage: 1
   speed: 2
-  modelScale: 2
-  hoverHeight: 0.5
+  modelScale: 1.2
+  hoverHeight: 0
   chillSlowMultiplier: 0.2
+  twoHanded: 0
   immuneToKnockback: 1
   immuneToFreeze: 1
   phaseThresholds:

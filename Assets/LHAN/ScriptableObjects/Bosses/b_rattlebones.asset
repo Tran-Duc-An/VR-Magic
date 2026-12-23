@@ -15,30 +15,22 @@ MonoBehaviour:
   id: b_rattlebones
   nameLine: Sir Rattlebones
   quipLine: 
-  modelKey: Skeleton_Warrior
-  rightHandProp: Adventurers/sword_2handed
-  leftHandProp: Skeleton_Shield_Large_B
+  modelKey: b_rattlebones
+  rightHandProp: p_bossword
+  leftHandProp: 
   musicKey: Music_Boss_Rattlebones
-  movesetJson: '{"phases":[{"threshold":0.6,"moves":["Triple Chop: three 0.6 s telegraphs;
-    box 2.0 x 3.5 m; damage 1","Shield Charge: 0.8 s telegraph; 12 m at 10 m/s; capsule
-    radius 1.2 m; damage 2; wall impact stuns boss for 1.5 s and boss takes x1.5
-    damage","Rest: 1.5 s"]},{"threshold":0.25,"moves":["Spin to Win: 1.0 s telegraph;
-    3.0 s spin at 3 m/s toward player; radius 3.0 m; damage 1 every 0.5 s","Shockwave
-    Slam: 3 rings to 10 m over 1.2 s each, 0.6 s apart; width 0.8 m; damage 2","Summon
-    3 Bonelets if fewer than 3 alive, about every 12 s"]},{"threshold":0,"moves":["Phase
-    1 chop and charge alternate with Phase 2 shockwave","Speed x1.3; telegraphs x0.8","Relic
-    Beam every 15 s: 1.2 s telegraph; 18 m x 1 m beam rotates 120 degrees/s for 3
-    s; damage 2"]}],"transitions":["At 60 percent: 1.5 s invulnerable roar, knock
-    player back 4 m, summon 4 Bonelets","At 25 percent: roar; four arena spike tiles
-    pulse 1 s on and 2 s off, damage 1"],"death":"Skeletons_Death; chest_gold x1.2
-    with gold particle"}'
+  movesetJson: '{"phases": [{"threshold": 0.6, "moves": ["Chop + Cut", "Lunge", "Charge
+    (stunned by walls 1.8 s)"]}, {"threshold": 0.25, "moves": ["Cut + low Reap",
+    "Lunge + Cleave", "Hammer", "Charge"]}, {"threshold": 0, "moves": ["Chop + Cut
+    + Reap", "Cleave + Lunge", "Cut + Hammer; wind-ups x0.85"]}]}'
   prefab: {fileID: 5777214101820622040, guid: a11c131ac88a34e71b0d148e115803b2, type: 3}
-  hp: 520
+  hp: 300
   contactDamage: 1
   speed: 2.4
-  modelScale: 2.2
+  modelScale: 1.25
   hoverHeight: 0
   chillSlowMultiplier: 0.2
+  twoHanded: 1
   immuneToKnockback: 1
   immuneToFreeze: 1
   phaseThresholds:

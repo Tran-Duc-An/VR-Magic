@@ -27,10 +27,10 @@ namespace LHAN.Tests
             rig.Tick(1f / 60f);
 
             Vector3 expected = ThirdPersonCameraRig.CalculateDesiredPosition(
-                targetObject.transform.position, 90f, 26f,
+                targetObject.transform.position, 90f, ThirdPersonCameraRig.BasePitch,
                 ThirdPersonCameraRig.NormalDistance, ThirdPersonCameraRig.ShoulderOffset);
             Assert.That(Vector3.Distance(rig.transform.position, expected), Is.LessThan(0.0001f));
-            Assert.That(Quaternion.Angle(rig.transform.rotation, Quaternion.Euler(26f, 90f, 0f)),
+            Assert.That(Quaternion.Angle(rig.transform.rotation, Quaternion.Euler(ThirdPersonCameraRig.BasePitch, 90f, 0f)),
                 Is.LessThan(0.001f));
             Assert.That(rig.AttachedCamera.nearClipPlane, Is.EqualTo(0.1f));
             Assert.That(rig.AttachedCamera.farClipPlane, Is.EqualTo(120f));
@@ -60,7 +60,7 @@ namespace LHAN.Tests
             ThirdPersonCameraRig rig = CreateRig();
             rig.CollisionMask = 1 << 0;
             Vector3 pivot = targetObject.transform.position + Vector3.up * ThirdPersonCameraRig.FollowHeight;
-            Vector3 direction = (ThirdPersonCameraRig.CalculateDesiredPosition(Vector3.zero, 0f, 26f,
+            Vector3 direction = (ThirdPersonCameraRig.CalculateDesiredPosition(Vector3.zero, 0f, ThirdPersonCameraRig.BasePitch,
                 ThirdPersonCameraRig.NormalDistance, ThirdPersonCameraRig.ShoulderOffset) - Vector3.up * ThirdPersonCameraRig.FollowHeight).normalized;
             var wall = new GameObject("Test Wall");
             var collider = wall.AddComponent<BoxCollider>();

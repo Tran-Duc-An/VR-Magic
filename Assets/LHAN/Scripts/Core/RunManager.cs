@@ -260,6 +260,9 @@ namespace LHAN.Core
                 return;
             }
             int runSeed = seed ?? RandomSeed();
+            // The garrison forgets the player between runs.
+            PlayerHabits.Current.Reset();
+            AttackDirector.Current.Clear();
             Context.NewRun(runSeed);
             Context.Stats.startTime = Time.unscaledTime;
             UsedEventIds.Clear();

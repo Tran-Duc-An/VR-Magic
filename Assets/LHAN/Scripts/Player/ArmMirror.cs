@@ -1,224 +1,83 @@
-using System;
-using System.Collections.Generic;
+using LHAN.Combat;
 using LHAN.Tracking;
 using UnityEngine;
 
 namespace LHAN.Player
 {
+    /// <summary>
+    /// GDD §5.6: the hero's arms follow the player's tracked arms. Bones are only rotated, never moved, so a human arm keeps
+    /// its length. Keyboard hands and swings leave the arms to the animation.
+    /// </summary>
+    [DefaultExecutionOrder(250)]
     public sealed class ArmMirror : MonoBehaviour
     {
         [SerializeField] private Animator animator;
-        [SerializeField] private Transform rightShoulder, leftShoulder;
-        [SerializeField] private Transform rightUpperarm, rightLowerarm, rightWrist, rightHand;
-        [SerializeField] private Transform leftUpperarm, leftLowerarm, leftWrist, leftHand;
-        [SerializeField] private Transform rightHandSlot, leftHandSlot;
-        [SerializeField] private Transform handGlowRight, handGlowLeft;
+        private const float FadeIn = 0.15f, FadeOut = 0.30f;
+        private readonly OneEuroFilter rightFilter = new OneEuroFilter(1.2f, 0.02f, 1f), leftFilter = new OneEuroFilter(1.2f, 0.02f, 1f);
+        private WeaponRunner weapon;
+        private PlayerDefense defense;
 
-        private static readonly Color[] PoseColours =
+        public float RightIkWeight { get; private set; }
+        public float LeftIkWeight { get; private set; }
+
+        public void Bind(Animator value, Transform model) => animator = value;
+
+        private void Awake()
         {
-            new Color(1f, 0.353f, 0.235f),  // None
-            new Color(0.298f, 0.765f, 1f),  // OpenPalm #4CC3FF
-            new Color(1f, 0.353f, 0.235f),  // Fist #FF5A3C
-            new Color(1f, 0.824f, 0.235f),  // Point #FFD23C
-            new Color(1f, 1f, 1f),          // Pinch #FFFFFF
-            new Color(0.424f, 1f, 0.478f),  // Victory #6CFF7A
-            new Color(1f, 0.435f, 0.694f),  // ThumbsUp #FF6FB1
-            new Color(0.690f, 0.424f, 1f)   // Horns #B06CFF
-        };
-
-        private readonly OneEuroFilter rightFilter = new OneEuroFilter(1.2f, 0.02f, 1f);
-        private readonly OneEuroFilter leftFilter = new OneEuroFilter(1.2f, 0.02f, 1f);
-        private float rightIkWeight, leftIkWeight;
-        private double rightWeightSince, leftWeightSince;
-        private HandPose lastRightPose, lastLeftPose;
-        private bool rightWasPinching, leftWasPinching;
-        private double glowStartRight, glowStartLeft;
-
-        public float RightIkWeight => rightIkWeight;
-
-        /// <summary>Rebinds to a swapped hero model (same Rig_Medium bone names).</summary>
-        public void Bind(Animator value, Transform model)
-        {
-            animator = value;
-            rightUpperarm = rightShoulder = HeroRig.Find(model, "upperarm.r");
-            rightLowerarm = HeroRig.Find(model, "lowerarm.r");
-            rightWrist = HeroRig.Find(model, "wrist.r");
-            rightHand = HeroRig.Find(model, "hand.r");
-            rightHandSlot = HeroRig.Find(model, "handslot.r");
-            leftUpperarm = leftShoulder = HeroRig.Find(model, "upperarm.l");
-            leftLowerarm = HeroRig.Find(model, "lowerarm.l");
-            leftWrist = HeroRig.Find(model, "wrist.l");
-            leftHand = HeroRig.Find(model, "hand.l");
-            leftHandSlot = HeroRig.Find(model, "handslot.l");
-            if (handGlowRight != null && rightHandSlot != null) handGlowRight.SetParent(rightHandSlot, false);
-            if (handGlowLeft != null && leftHandSlot != null) handGlowLeft.SetParent(leftHandSlot, false);
+            weapon = GetComponent<WeaponRunner>();
+            defense = GetComponent<PlayerDefense>();
         }
-        public float LeftIkWeight => leftIkWeight;
 
         private void LateUpdate()
         {
-            var now = TrackingInputHub.Now;
-            var snapshot = TrackingInputHub.Instance?.Current;
-            if (snapshot == null) return;
-
-            UpdateArm(Handedness.Right, snapshot.Right, rightFilter, ref rightIkWeight, ref rightWeightSince,
-                rightShoulder, rightUpperarm, rightLowerarm, rightWrist, rightHand, rightHandSlot, handGlowRight,
-                ref lastRightPose, ref rightWasPinching, ref glowStartRight);
-            UpdateArm(Handedness.Left, snapshot.Left, leftFilter, ref leftIkWeight, ref leftWeightSince,
-                leftShoulder, leftUpperarm, leftLowerarm, leftWrist, leftHand, leftHandSlot, handGlowLeft,
-                ref lastLeftPose, ref leftWasPinching, ref glowStartLeft);
-        }
-
-        private void UpdateArm(Handedness handedness, HandPoseFrame frame, OneEuroFilter filter,
-            ref float ikWeight, ref double weightSince, Transform shoulder, Transform upperarm, Transform lowerarm,
-            Transform wrist, Transform hand, Transform handSlot, Transform glow, ref HandPose lastPose,
-            ref bool wasPinching, ref double glowStart)
-        {
-            var targetWeight = GetIkWeight(handedness, frame, ref lastPose, ref wasPinching, ref glowStart, glow);
-            ikWeight = Mathf.MoveTowards(ikWeight, targetWeight, (float)((TrackingInputHub.Now - weightSince) *
-                (targetWeight > ikWeight ? 1f / 0.15f : 1f / 0.30f)));
-            weightSince = TrackingInputHub.Now;
-
-            if (ikWeight <= 0f)
-            {
-                if (animator != null)
-                {
-                    var layerMask = handedness == Handedness.Right ? AvatarMaskGoal.RightHand : AvatarMaskGoal.LeftHand;
-                    // Handled by animator; nothing to drive procedurally
-                }
-                return;
-            }
-
-            if (!frame.Valid || frame.Points == null || upperarm == null || wrist == null) return;
-            var face = GetFaceCentre(handedness);
-            var fw = GetFaceWidth(handedness);
-            var wristPt = frame.Points[0];
-            var size = ComputeHandSize(frame) > 0 ? ComputeHandSize(frame) : 0.085f;            var r0 = TrackingInputHub.Instance.Calibration.HandScale0;
-            var r = size / fw;
-            var z = Mathf.Clamp(0.55f + 0.6f * (r / r0 - 1f), 0.20f, 0.95f);
-
-            var shoulderPos = shoulder != null ? shoulder.position : transform.position + Vector3.up * 1.3f;
-            var forward = transform.forward;
-            var right = transform.right;
-            var up = transform.up;
-
-            var ux = Mathf.Clamp((wristPt.x - face.x) / (2.2f * fw), -1f, 1f);
-            var uy = Mathf.Clamp((wristPt.y - face.y) / (2.2f * fw), -1f, 1f);
-            var side = handedness == Handedness.Right ? 1f : -1f;
-            var target = shoulderPos +
-                L * (0.9f * ux * right + 0.9f * uy * up + z * forward);
-            var dir = target - shoulderPos;
-            var maxReach = 0.98f * L;
-            if (dir.magnitude > maxReach) target = shoulderPos + dir.normalized * maxReach;
-
-            var filtered = filter.Filter(target, TrackingInputHub.Now);
-            var pole = shoulderPos + new Vector3(side * 0.5f, -0.6f, -0.3f) * L;
-
-            if (TwoBoneIK.Solve(shoulderPos, upperarm.position, wrist.position, filtered, pole,
-                out var solvedElbow, out var solvedWrist))
-            {
-                upperarm.position = solvedElbow;
-                wrist.position = solvedWrist;
-                if (hand != null) hand.position = solvedWrist;
-                if (handSlot != null) handSlot.position = solvedWrist;
-            }
-        }
-
-        private const float L = 0.55f;
-
-        private static float ComputeHandSize(HandPoseFrame frame)
-        {
-            if (frame == null || frame.Points == null || frame.Points.Length < 10) return 0f;
-            var p0 = frame.Points[0];
-            var p9 = frame.Points[9];
-            var dx = (p9.x - p0.x) * (Screen.width / (float)Screen.height);
-            var dy = p9.y - p0.y;
-            return Mathf.Sqrt(dx * dx + dy * dy);
-        }
-
-        private float GetIkWeight(Handedness handedness, HandPoseFrame frame, ref HandPose lastPose,
-            ref bool wasPinching, ref double glowStart, Transform glow)
-        {
-            var now = TrackingInputHub.Now;
-            bool tracked = frame.Valid && frame.Confidence >= 0.5f;
-            var pose = tracked ? frame.Confidence >= 0.55f ? lastPose : HandPose.None : HandPose.None;
-            var target = 0f;
-
-            if (!tracked || TrackingInputHub.Now - frame.Timestamp > 0.25)
-            {
-                target = 0f;
-            }
-            else
-            {
-                var p = ClassifyPose(frame, ref wasPinching);
-                if (p == HandPose.Point)
-                    target = 1f;
-                else if (p == HandPose.Fist)
-                    target = 0.25f;
-                else
-                    target = 1f;
-                pose = p;
-            }
-
-            if (pose != lastPose)
-            {
-                glowStart = now;
-                lastPose = pose;
-            }
-
-            if (glow != null && now - glowStart < 0.6)
-            {
-                var glowColour = tracked ? PoseColours[(int)pose] : Color.white;
-                var mrr = glow.GetComponent<MeshRenderer>();
-                if (mrr != null && mrr.material.HasProperty("_BaseColor"))
-                    mrr.material.SetColor("_BaseColor", glowColour);
-                glow.localScale = Vector3.one * (0.12f + 0.04f * Mathf.Sin((float)(now - glowStart) * 10f));
-                glow.gameObject.SetActive(true);
-            }
-            else if (glow != null)
-            {
-                if (tracked)
-                {
-                    var glowColour = PoseColours[(int)pose];
-                    glowColour.a = 0.3f;
-                    var mrr = glow.GetComponent<MeshRenderer>();
-                    if (mrr != null && mrr.material.HasProperty("_BaseColor"))
-                        mrr.material.SetColor("_BaseColor", glowColour);
-                    glow.localScale = Vector3.one * 0.12f;
-                    glow.gameObject.SetActive(true);
-                }
-                else glow.gameObject.SetActive(false);
-            }
-
-            return target;
-        }
-
-        private static HandPose ClassifyPose(HandPoseFrame frame, ref bool wasPinching)
-        {
-            var result = HandPoseClassifier.Classify(frame, new Vector2Int(Screen.width, Screen.height), wasPinching);
-            wasPinching = result.Pose == HandPose.Pinch;
-            return result.Pose;
-        }
-
-        private static Vector2 GetFaceCentre(Handedness handedness)
-        {
             var hub = TrackingInputHub.Instance;
-            if (hub == null) return new Vector2(0.5f, 0.72f);
-            var head = hub.Current.Head;
-            if (head.Valid && head.FaceSize.x > 0)
-                return head.FaceCenter;
-            return new Vector2(0.5f, 0.72f);
+            if (hub == null || animator == null || !animator.isHuman) return;
+            bool camera = !(hub.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource);
+            bool free = camera && (weapon == null || weapon.Phase == WeaponRunner.SwingPhase.None) &&
+                (defense == null || !defense.Blocking && !defense.Ducking && !defense.Staggered);
+            RightIkWeight = Follow(hub, hub.Current.Right, rightFilter, RightIkWeight, free, 1f,
+                HumanBodyBones.RightUpperArm, HumanBodyBones.RightLowerArm, HumanBodyBones.RightHand);
+            LeftIkWeight = Follow(hub, hub.Current.Left, leftFilter, LeftIkWeight, free, -1f,
+                HumanBodyBones.LeftUpperArm, HumanBodyBones.LeftLowerArm, HumanBodyBones.LeftHand);
         }
 
-        private static float GetFaceWidth(Handedness handedness)
+        private float Follow(TrackingInputHub hub, HandPoseFrame frame, OneEuroFilter filter, float weight, bool free, float side,
+            HumanBodyBones upperBone, HumanBodyBones lowerBone, HumanBodyBones handBone)
         {
-            var hub = TrackingInputHub.Instance;
-            if (hub == null) return 0.12f;
+            double now = TrackingInputHub.Now;
+            bool tracked = free && frame.Valid && frame.Confidence >= 0.5f && now - frame.Timestamp <= 0.25;
+            weight = Mathf.MoveTowards(weight, tracked ? 0.85f : 0f, Time.deltaTime / (tracked ? FadeIn : FadeOut));
+            if (weight <= 0f || !tracked) return weight;
+            Transform upper = animator.GetBoneTransform(upperBone), lower = animator.GetBoneTransform(lowerBone),
+                hand = animator.GetBoneTransform(handBone);
+            if (upper == null || lower == null || hand == null) return weight;
+
             var head = hub.Current.Head;
-            if (head.Valid && head.FaceSize.x > 0) return head.FaceSize.x;
-            return 0.12f;
+            Vector2 face = head.Valid && head.FaceSize.x > 0f ? head.FaceCenter : new Vector2(0.5f, 0.72f);
+            float faceWidth = head.Valid && head.FaceSize.x > 0f ? head.FaceSize.x : 0.12f;
+            float upperLength = Vector3.Distance(upper.position, lower.position), lowerLength = Vector3.Distance(lower.position, hand.position);
+            float reach = upperLength + lowerLength;
+            float x = Mathf.Clamp((frame.Points[0].x - face.x) / (2.2f * faceWidth), -1f, 1f);
+            float y = Mathf.Clamp((frame.Points[0].y - face.y) / (2.2f * faceWidth), -1f, 1f);
+            Vector3 target = upper.position + reach * (0.9f * x * transform.right + 0.9f * y * transform.up + 0.55f * transform.forward);
+            target = filter.Filter(target, now);
+            Vector3 pole = upper.position + reach * (side * 0.5f * transform.right - 0.6f * transform.up - 0.3f * transform.forward);
+            Vector3 toTarget = Vector3.ClampMagnitude(target - upper.position, reach * 0.98f);
+            float d = Mathf.Max(0.05f, toTarget.magnitude);
+            float along = (upperLength * upperLength - lowerLength * lowerLength + d * d) / (2f * d);
+            float out2 = Mathf.Max(0f, upperLength * upperLength - along * along);
+            Vector3 axis = toTarget / d;
+            Vector3 bend = Vector3.ProjectOnPlane(pole - upper.position, axis).normalized;
+            Vector3 elbow = upper.position + axis * along + bend * Mathf.Sqrt(out2);
+            Turn(upper, lower.position, elbow, weight);
+            Turn(lower, hand.position, upper.position + toTarget, weight);
+            return weight;
         }
 
-        private enum AvatarMaskGoal { LeftHand, RightHand }
+        private static void Turn(Transform bone, Vector3 child, Vector3 wanted, float weight)
+        {
+            var turn = Quaternion.FromToRotation(child - bone.position, wanted - bone.position);
+            bone.rotation = Quaternion.Slerp(Quaternion.identity, turn, weight) * bone.rotation;
+        }
     }
 }

@@ -52,7 +52,7 @@ namespace LHAN.Tracking
             }
             if (movingMouse || mouse?.leftButton.wasPressedThisFrame == true || mouse?.rightButton.wasPressedThisFrame == true)
                 lastUsed[2] = now;
-            if (forward > 0 || IsPressed(keyboard?.spaceKey)) lastUsed[0] = now;
+            if (forward > 0 || IsPressed(keyboard?.zKey)) lastUsed[0] = now;
             if (IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey))
                 lastUsed[1] = now;
             simulated.Head = new HeadPoseFrame
@@ -82,17 +82,17 @@ namespace LHAN.Tracking
             simulated.Left.Valid = false;
 
             active[0] = IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
-                IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.spaceKey);
+                IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.zKey);
             active[1] = IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey);
             active[2] = movingMouse || IsPressed(keyboard?.sKey);
             active[3] = pose != HandPose.None;
             if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.pKey.wasPressedThisFrame == true)
                 ActionRequested?.Invoke(GestureAction.Pause);
-            if (keyboard?.cKey.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
-            if (keyboard?.spaceKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
+            if (keyboard?.kKey.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
+            if (keyboard?.zKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
             // A key has no "long blink": S dodges on press instead of on release.
             if (keyboard?.sKey.wasPressedThisFrame == true) BackDodgeRequested?.Invoke();
-            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, Space, A/D, Q/E, S, mouse, R/F, 1-3, Esc/P, C." : "Fallback input ready.");
+            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, A/D, Q/E/S/Z dash, X duck, Space jump, C block, mouse, R/F, 1-3, Esc/P, K." : "Fallback input ready.");
             snapshot.CopyFrom(simulated);
         }
 

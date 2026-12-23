@@ -109,11 +109,11 @@ namespace LHAN.UI
         public const string VictoryCredit = "A very rude castle, defeated.";
         public const string DeathCredit = "The Gloomkeep remains rude.";
         public const string PauseHelp = "Seed {0} \u00b7 Arrows select \u00b7 Enter confirm";
-        public const string InputHelp = "W / Shift+W crank \u00b7 Space dash \u00b7 A / D turn\n" +
-            "Q / E side dodge \u00b7 S back dodge \u00b7 Mouse X gaze\n" +
-            "LMB Fist \u00b7 RMB Point \u00b7 R OpenPalm \u00b7 F Pinch\n" +
-            "1 Victory \u00b7 2 ThumbsUp \u00b7 3 Horns\n" +
-            "Esc / P pause \u00b7 C recalibrate \u00b7 F1 help";
+        public const string InputHelp = "W / Shift+W walk, run \u00b7 A / D turn \u00b7 Mouse X aim\n" +
+            "LMB slash \u00b7 Wheel up thrust \u00b7 Wheel down overhead\n" +
+            "C block \u00b7 X duck \u00b7 Space jump \u00b7 Q / E / S / Z dash\n" +
+            "RMB shoot \u00b7 R spell \u00b7 F interact \u00b7 1 swap \u00b7 2 potion \u00b7 3 skill\n" +
+            "Esc / P pause \u00b7 K recalibrate \u00b7 F1 help";
         public const string HelpTitle = "CONTROLS";
 
         public static readonly string[] RoomNamesCombat =

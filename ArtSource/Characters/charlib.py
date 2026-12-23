@@ -110,7 +110,7 @@ class Char:
     def _first(s,o):
         for m in [m for m in o.modifiers if m.type=='ARMATURE']: o.modifiers.remove(m)
         return True
-    def skirt(s,name,mat,z0,z1,rx0,ry0,rx1,ry1,cy=None,gap=None,seg=36,rows=8,dens=2.2,thick=.008,wave=0,thigh=.7):
+    def skirt(s,name,mat,z0,z1,rx0,ry0,rx1,ry1,cy=None,gap=None,seg=36,rows=8,dens=2.2,thick=.008,wave=0,thigh=.92,top=None):
         """an open cone from the waist down; follows the thighs more towards the hem. gap(angle)->True leaves a slit (0 = front)"""
         cy=s.h('pelvis').y if cy is None else cy; bm=bmesh.new(); vs={}
         for r in range(rows+1):
@@ -124,7 +124,7 @@ class Char:
         bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bmesh.ops.recalc_face_normals(bm,faces=bm.faces); bmesh.ops.solidify(bm,geom=bm.faces[:],thickness=thick)
         rr='r' if s.h('thigh_r').x>0 else 'l'; ll='l' if rr=='r' else 'r'; knee=s.h('calf_r').z
         def W(p):
-            t=min(1,max(0,(z0-p.z)/(z0-knee))); sd=min(1,max(0,.5+p.x/.16)); th=thigh*min(1,t*1.5); lo=min(1,max(0,(knee+.05-p.z)/.4))*.55
+            t=min(1,max(0,((top or z0)-p.z)/((top or z0)-knee))); sd=min(1,max(0,.5+p.x/.16)); th=thigh*min(1,t*2.2); lo=min(1,max(0,(knee+.05-p.z)/.4))*.55
             d={'pelvis':1-th}
             for side,w in((rr,sd),(ll,1-sd)): d['thigh_'+side]=th*w*(1-lo); d['calf_'+side]=th*w*lo
             return d

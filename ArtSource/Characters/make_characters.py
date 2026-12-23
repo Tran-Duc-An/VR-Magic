@@ -19,8 +19,8 @@ def robe(c,m,trim=None,flare=.10,hem=.10):
     def warp(p,b):
         t=max(0,(abs(p.x)-el)/(hand-el)); ax=c.h('hand_r'); return V((p.x,ax.y+(p.y-ax.y)*(1+t*1.0),ax.z+(p.z-ax.z)*(1+t*1.0)-t*flare*.6))
     c.shell('Robe',m,lambda p,b:(.95<p.z<1.50 and abs(p.x)<.19) or b.startswith(('clavicle','upperarm','lowerarm')) and p.z>1.2 and abs(p.x)<hand-.01,.026,warp=lambda p,b:warp(p,b) if b.startswith(('lowerarm','hand')) else p)
-    c.skirt('RobeSkirt',m,1.03,hem,.205,.178,.34,.30,wave=.03,rows=12); 
-    if trim: belt(c,trim,.985,.06,.05); c.skirt('RobeHem',trim,hem+.05,hem-.01,.336,.296,.345,.305,wave=.03,rows=1)
+    c.skirt('RobeSkirt',m,1.03,hem,.205,.178,.34,.30,wave=.03,rows=12,thigh=.85); 
+    if trim: belt(c,trim,.985,.06,.05); c.skirt('RobeHem',trim,hem+.05,hem-.01,.336,.296,.345,.305,wave=.03,rows=1,thigh=.85,top=1.03)
 def hood(c,m,off=.03): c.under_hood(); return c.shell('Hood',m,lambda p,b:(b=='Head' and (p.y>c.hc.y-.045 or p.z>c.hmax.z-.05)) or (b=='neck_01' and p.y>c.hc.y-.02) ,off,warp=lambda p,b:p+V((0,-.012 if p.z>c.hc.z else 0,.01)))
 def kettle(c,m): r=max(c.hmax.x-c.hmin.x,c.hmax.y-c.hmin.y)/2; return c.lathe('Kettle',m,[(r*1.75,-.085),(r*1.62,-.075),(r*1.14,-.055),(r*1.12,-.02),(r*.98,.02),(r*.6,.045),(0,.055)],sx=.94,sy=1.06)
 def nasal(c,m,g=GOLD): r=(c.hmax.y-c.hmin.y)/2; c.lathe('Nasal',m,[(r*1.12,-.09),(r*1.12,-.03),(r*.92,.02),(r*.5,.055),(0,.075)],sx=.88,sy=1.05); c.lathe('NasalBand',g,[(r*1.15,-.092),(r*1.15,-.068)],sx=.88,sy=1.05); c.box('NasalBar',g,V((c.hc.x,c.hmin.y-.012,c.hmax.z-.115)),(.018,.012,.075),'Head')

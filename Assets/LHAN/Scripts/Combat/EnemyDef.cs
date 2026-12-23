@@ -21,6 +21,20 @@ namespace LHAN.Combat
         public int projectileCount;
         public float spreadDegrees;
         public Vector3 hitbox;
+        /// <summary>Melee swings with their own timing (§2.14). Ranged and exploding enemies leave this empty.</summary>
+        public MeleeAttack[] melee = new MeleeAttack[0];
+        public bool twoHanded, canBlock, elite;
+        public float walkSpeed = 1.5f, sight = 16f, hearing = 1f, feintChance = 0.12f;
+        /// <summary>Animator states for ranged or special attacks.</summary>
+        public string windupState = "Cast_Hold", strikeState = "Cast";
+
+        public EnemyTraits Traits(bool champion) => new EnemyTraits
+        {
+            sight = sight, hearing = hearing, walkSpeed = walkSpeed, runSpeed = speed, canBlock = canBlock,
+            elite = elite || champion, ranged = attack == EnemyAttackKind.Bolt || attack == EnemyAttackKind.Spread,
+            preferredMin = preferredMin, preferredMax = preferredMax, feintChance = champion ? feintChance * 2f : feintChance,
+            attacks = melee
+        };
         public int dropGold, dropOrb, dropNone, maxPerWave;
         public float dropGoldMultiplier = 1f;
     }

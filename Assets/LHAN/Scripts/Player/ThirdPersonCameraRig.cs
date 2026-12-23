@@ -8,19 +8,20 @@ namespace LHAN.Player
     [RequireComponent(typeof(Camera))]
     public sealed class ThirdPersonCameraRig : MonoBehaviour
     {
-        public const float FollowHeight = 1.5f;
+        public const float FollowHeight = 1.45f;
         public const float PositionSmoothTime = 0.08f;
         public const float YawSmoothTime = 0.18f;
         public const float PitchSmoothTime = 0.20f;
-        public const float NormalDistance = 7f;
-        public const float BossDistance = 8.5f;
-        public const float ShoulderOffset = 0.6f;
-        public const float BaseFov = 55f;
-        public const float SprintFov = 61f;
+        public const float NormalDistance = 4.4f;
+        public const float BossDistance = 5.2f;
+        public const float ShoulderOffset = 0.65f;
+        public const float BasePitch = 16f;
+        public const float BaseFov = 58f;
+        public const float SprintFov = 64f;
         public const float FovTransitionTime = 0.3f;
         public const float CollisionRadius = 0.3f;
         public const float CollisionBuffer = 0.2f;
-        public const float MinimumDistance = 2f;
+        public const float MinimumDistance = 1.4f;
         public const float CollisionRecoverySpeed = 4f;
         public const float NearClip = 0.1f;
         public const float FarClip = 120f;
@@ -106,7 +107,7 @@ namespace LHAN.Player
             GetTrackingOffsets(out float gazeX, out float pitchRelative);
 
             float targetYaw = target.eulerAngles.y + 12f * gazeX;
-            float targetPitch = 26f + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f;
+            float targetPitch = BasePitch + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f;
             bool useBossDistance = bossRoom ||
                 (RunManager.Instance != null &&
                  (RunManager.Instance.State == RunState.BossIntro || RunManager.Instance.State == RunState.BossFight));

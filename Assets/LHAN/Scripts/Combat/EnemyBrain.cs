@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using LHAN.Audio;
 using LHAN.Core;
 using LHAN.Dungeon;
@@ -6,43 +7,63 @@ using UnityEngine;
 
 namespace LHAN.Combat
 {
-    public sealed class EnemyBrain : MonoBehaviour, IAimTarget, IDamageable
+    /// <summary>
+    /// The body of an enemy: it carries out what its <see cref="EnemyMind"/> decides, and runs wind-up, strike and recovery.
+    /// Every blow has a visible wind-up of at least <see cref="MinWindup"/>; the aim is fixed shortly before it lands.
+    /// </summary>
+    public sealed class EnemyBrain : MonoBehaviour, IAimTarget, IDamageable, IMeleeDefender
     {
-        private enum State { Spawning, Chase, Telegraph, Attack, Recover, Hurt, Dead }
+        public enum State { Spawning, Thinking, Windup, Strike, Recover, Block, Hurt, Dead }
+        public const float MinWindup = 0.6f, MinHeavyWindup = 1.0f;
+        /// <summary>The attacker stops turning this long before the strike, so a well-timed step beats it.</summary>
+        public const float CommitSeconds = 0.18f;
+        private const float TrackDegrees = 220f, MaxGuard = 60f;
+        public static readonly List<EnemyBrain> Alive = new List<EnemyBrain>();
+
         [SerializeField] private Transform aimPoint;
         [SerializeField] private Health health;
         [SerializeField] private StatusEffects statuses;
         [SerializeField] private EnemyAttacks attacks;
         [SerializeField] private Animator animator;
-        private State state;
+        [SerializeField] private FighterAnimator fighter;
+        private EnemyMind mind;
+        private EnemyTraits traits;
         private RoomRuntime room;
         private RoomFlowField flowField;
         private Transform playerTransform;
         private IDamageable playerDamageable;
-        private float stateUntil, attackReadyAt, hpScale = 1f;
+        private IMeleeDefender playerDefender;
+        private float stateUntil, stateLength, guard = MaxGuard, nextThink, sightAt;
         private float recentDamage, damageWindowEnd;
-        private int championBonus;
-        private bool champion, deathSent;
-        private int goldReward;
+        private int championBonus, startingAllies, attackIndex;
+        private bool champion, deathSent, feinting, landed, sight;
+        private Vector3 velocity, playerAtWindup;
+        private MindOrder order;
         private Coroutine knockbackRoutine;
+        private Renderer[] renderers;
+        private MaterialPropertyBlock tint;
 
         public EnemyDef Def { get; private set; }
+        public State Current { get; private set; }
+        public EnemyMind Mind => mind;
         public Transform AimPoint => aimPoint != null ? aimPoint : transform;
-        public bool IsAlive => health != null && health.IsAlive && state != State.Dead;
+        public bool IsAlive => health != null && health.IsAlive && Current != State.Dead;
         public float AimPriority => 1f;
         public Team Team => LHAN.Combat.Team.Enemy;
         public event System.Action Died;
         public bool IsChampion => champion;
+        public bool Attacking => Current == State.Windup || Current == State.Strike;
+        public Stance CurrentStance => new Stance
+        {
+            Position = transform.position, Forward = transform.forward, Blocking = Current == State.Block, Stamina = guard
+        };
 
         /// <summary>Smoke Break: enemies lose the player as a target. Bosses have their own brain and ignore it.</summary>
         public static bool PlayerHidden;
 
         public void ForceStagger()
         {
-            if (!IsAlive) return;
-            attacks.CancelAttack();
-            ChangeState(State.Hurt);
-            stateUntil = Time.time + 0.5f;
+            if (IsAlive) Hurt(0.8f);
         }
 
         private void Awake()
@@ -55,94 +76,269 @@ namespace LHAN.Combat
             if (health == null) health = gameObject.AddComponent<Health>();
             if (statuses == null) statuses = gameObject.AddComponent<StatusEffects>();
             if (attacks == null) attacks = gameObject.AddComponent<EnemyAttacks>();
+            if (fighter == null) fighter = GetComponent<FighterAnimator>();
+            if (fighter == null && animator != null) fighter = gameObject.AddComponent<FighterAnimator>();
             health.Died += Die;
         }
 
-        private void OnEnable() => AimTargets.Register(this);
-        private void OnDisable() => AimTargets.Unregister(this);
+        private void OnEnable()
+        {
+            AimTargets.Register(this);
+            Alive.Add(this);
+            CombatEvents.Noise += OnNoise;
+            CombatEvents.PlayerWindup += OnPlayerWindup;
+            CombatEvents.PlayerWhiffed += OnPlayerWhiffed;
+        }
+
+        private void OnDisable()
+        {
+            AimTargets.Unregister(this);
+            Alive.Remove(this);
+            CombatEvents.Noise -= OnNoise;
+            CombatEvents.PlayerWindup -= OnPlayerWindup;
+            CombatEvents.PlayerWhiffed -= OnPlayerWhiffed;
+            AttackDirector.Current.Release(GetInstanceID(), Time.time);
+        }
+
+        private void OnNoise(Vector3 at, float loudness) => mind?.HearNoise(at, loudness, transform.position, Time.time);
+        private void OnPlayerWindup(AttackType type) => mind?.SeePlayerWindup(Time.time);
+        private void OnPlayerWhiffed() => mind?.SeePlayerMiss(Time.time);
 
         public void Init(EnemyDef def, float healthScale, bool isChampion, RoomRuntime ownerRoom)
         {
             Def = def;
             room = ownerRoom;
-            hpScale = Mathf.Max(0.01f, healthScale);
             champion = isChampion;
             if (def == null) { Debug.LogError("EnemyBrain.Init requires an EnemyDef.", this); return; }
-            int hp = Mathf.CeilToInt(def.hp * hpScale * (champion ? 2.5f : 1f));
+            health.Configure(LHAN.Combat.Team.Enemy,
+                Mathf.CeilToInt(def.hp * Mathf.Max(0.01f, healthScale) * (champion ? def.championHpMultiplier : 1f)));
             championBonus = champion ? 1 : 0;
-            goldReward = champion ? 10 : 0;
-            health.Configure(LHAN.Combat.Team.Enemy, hp);
-            state = State.Spawning;
-            stateUntil = Time.time + 1f;
-            attackReadyAt = stateUntil;
-            transform.localScale *= champion ? 1.15f : 1f;
-            if (champion) ApplyChampionTint();
+            traits = def.Traits(champion);
+            int seed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;
+            mind = new EnemyMind(traits, unchecked(seed * 397 ^ Alive.Count * 7919 ^ def.id.GetHashCode()), PlayerHabits.Current);
+            if (fighter != null) fighter.TwoHanded = def.twoHanded;
+            transform.localScale *= champion ? def.championScale : 1f;
+            if (champion) ApplyTint(new Color(1f, 0.80f, 0.35f));
             if (room != null) flowField = room.GetComponent<RoomFlowField>();
-            if (animator != null)
-            {
-                animator.Rebind();
-                animator.SetBool("Moving", false);
-                animator.SetTrigger("Spawning");
-            }
+            Enter(State.Spawning, 1f);
+            fighter?.Play("Spawn", 1f, false, 0f);
             AudioManager.Instance?.Play(SfxId.EnemySpawn, transform.position);
         }
 
+        private void Enter(State next, float seconds)
+        {
+            Current = next;
+            stateLength = Mathf.Max(0.01f, seconds);
+            stateUntil = Time.time + stateLength;
+        }
+
+        private float Pace => Mathf.Max(0.1f, statuses != null ? statuses.SpeedMultiplier : 1f);
+
         private void Update()
         {
-            if (Def == null || state == State.Dead) return;
+            if (Def == null || Current == State.Dead) return;
             EnsurePlayer();
-            if (state == State.Spawning)
-            {
-                if (Time.time >= stateUntil) ChangeState(State.Chase);
-                return;
-            }
-            if (statuses != null && statuses.IsFrozen) return;
-            if (state == State.Hurt || state == State.Recover)
-            {
-                if (Time.time >= stateUntil) ChangeState(State.Chase);
-                return;
-            }
-            if (state == State.Telegraph)
-            {
-                if (PlayerHidden) { attacks.CancelAttack(); ChangeState(State.Chase); return; }
-                if (Time.time >= stateUntil)
-                {
-                    ChangeState(State.Attack);
-                    attacks.Execute(Def, playerDamageable, playerTransform, championBonus);
-                    stateUntil = Time.time + Mathf.Max(0.1f, Def.recovery);
-                }
-                return;
-            }
-            if (state == State.Attack)
-            {
-                if (Time.time >= stateUntil)
-                {
-                    attackReadyAt = Time.time + Mathf.Max(0f, Def.recovery);
-                    ChangeState(State.Recover);
-                }
-                return;
-            }
-            if (PlayerHidden)
-            {
-                if (state == State.Chase && animator != null) animator.SetBool("Moving", false);
-                return;
-            }
-            if (state != State.Chase || playerTransform == null || playerDamageable == null
-                || !playerDamageable.IsAlive) return;
+            if (startingAllies < Alive.Count) startingAllies = Alive.Count;
+            Vector3 before = transform.position;
+            if (statuses != null && statuses.IsFrozen) stateUntil += Time.deltaTime;
+            else Step();
+            // The legs follow what the body really did, so nobody slides or walks on the spot.
+            velocity = Vector3.Lerp(velocity, (transform.position - before) / Mathf.Max(0.0001f, Time.deltaTime), 0.35f);
+            fighter?.SetMove(Current == State.Thinking ? transform.InverseTransformDirection(velocity) : Vector3.zero);
+        }
 
-            MoveTowardPlayer();
-            float distance = Vector3.Distance(transform.position, playerTransform.position);
-            bool ranged = Def.attack == EnemyAttackKind.Bolt || Def.attack == EnemyAttackKind.Spread;
-            bool inRange = ranged
-                ? distance >= Mathf.Max(0f, Def.preferredMin) && distance <= Mathf.Max(Def.preferredMin, Def.preferredMax)
-                : distance <= Mathf.Max(Def.attackRange, Def.hitbox.z, Def.hitbox.x);
-            if (inRange && Time.time >= attackReadyAt && HasLineOfSight())
+        private void Step()
+        {
+            bool over = Time.time >= stateUntil;
+            switch (Current)
             {
-                FacePlayer();
-                float speedMultiplier = Mathf.Max(0.1f, statuses != null ? statuses.SpeedMultiplier : 1f);
-                float telegraph = Mathf.Max(0f, Def.telegraph) * (champion ? 0.85f : 1f) / speedMultiplier;
-                ChangeState(State.Telegraph);
-                stateUntil = Time.time + telegraph;
+                case State.Spawning:
+                    if (over) Enter(State.Thinking, 0f);
+                    return;
+                case State.Hurt:
+                    if (over) Enter(State.Thinking, 0f);
+                    return;
+                case State.Block:
+                    Face(playerTransform, TrackDegrees);
+                    if (over) { fighter?.Release(); Enter(State.Thinking, 0f); }
+                    return;
+                case State.Windup: StepWindup(over); return;
+                case State.Strike: StepStrike(over); return;
+                case State.Recover:
+                    if (!over) return;
+                    AttackDirector.Current.Release(GetInstanceID(), Time.time);
+                    mind.NoteAttackFinished(Time.time);
+                    Enter(State.Thinking, 0f);
+                    return;
+                default: StepThinking(); return;
+            }
+        }
+
+        private void StepThinking()
+        {
+            guard = Mathf.Min(MaxGuard, guard + 12f * Time.deltaTime);
+            if (playerTransform == null || playerDamageable == null || !playerDamageable.IsAlive) return;
+            if (Def.attack == EnemyAttackKind.Explode) { StepSapper(); return; }
+            int id = GetInstanceID();
+            if (Time.time >= nextThink)
+            {
+                nextThink = Time.time + 0.08f;
+                if (Time.time >= sightAt) { sightAt = Time.time + 0.15f; sight = HasLineOfSight(); }
+                order = mind.Think(new MindSenses
+                {
+                    Now = Time.time, Self = transform.position, Forward = transform.forward, Player = playerTransform.position,
+                    PlayerForward = playerTransform.forward, LineOfSight = sight, PlayerHidden = PlayerHidden,
+                    Health = health.Current / (float)Mathf.Max(1, health.Max), Allies = Alive.Count, StartingAllies = startingAllies,
+                    HasTurn = AttackDirector.Current.Holds(id), Crowd = Crowd()
+                });
+                if (order.WantsTurn) AttackDirector.Current.Request(id, Time.time, order.Urgent);
+                else AttackDirector.Current.Release(id, Time.time);
+                if (order.Act == MindAct.Attack) { BeginWindup(order.Attack, order.Feint); return; }
+                if (order.Act == MindAct.Block)
+                {
+                    Enter(State.Block, 0.9f);
+                    fighter?.PlayHanded("Block", 0.9f);
+                    return;
+                }
+            }
+            MoveTo(order.Destination, order.Act == MindAct.Stand ? 0f : order.Speed);
+            if (order.FacePlayer) Face(playerTransform, 360f);
+            else FaceDirection(velocity, 360f);
+        }
+
+        /// <summary>The powder carrier has one idea: get close, light the fuse.</summary>
+        private void StepSapper()
+        {
+            if (PlayerHidden) return;
+            Vector3 delta = playerTransform.position - transform.position;
+            delta.y = 0f;
+            if (delta.magnitude <= 2f) { BeginWindup(-1, false); return; }
+            MoveTo(playerTransform.position, traits.runSpeed);
+            FaceDirection(delta, 360f);
+        }
+
+        private MeleeAttack Swing => attackIndex >= 0 && attackIndex < traits.attacks.Length ? traits.attacks[attackIndex] : default;
+
+        private void BeginWindup(int index, bool feint)
+        {
+            attackIndex = index;
+            feinting = feint;
+            landed = false;
+            playerAtWindup = transform.InverseTransformPoint(playerTransform.position);
+            bool melee = !traits.ranged && Def.attack != EnemyAttackKind.Explode;
+            float seconds = (melee ? WindupSeconds(Swing, champion) : Mathf.Max(MinWindup, Def.telegraph)) / Pace;
+            Enter(State.Windup, seconds);
+            if (melee) fighter?.Windup(Swing.type, seconds);
+            else fighter?.Play(Def.windupState, seconds);
+        }
+
+        /// <summary>Champions are quicker, but nothing ever beats the floor a human can read.</summary>
+        public static float WindupSeconds(in MeleeAttack attack, bool isChampion)
+            => Mathf.Max(attack.heavy ? MinHeavyWindup : MinWindup, attack.windup * (isChampion ? 0.9f : 1f));
+
+        private void StepWindup(bool over)
+        {
+            float left = stateUntil - Time.time;
+            if (left > CommitSeconds) Face(playerTransform, TrackDegrees);
+            if (PlayerHidden) { StopAttack(); return; }
+            if (Def.attack == EnemyAttackKind.Explode) ApplyTint(Mathf.Repeat(Time.time * (left < 0.5f ? 10f : 5f), 1f) > 0.5f ? new Color(1f, 0.25f, 0.15f) : Color.white);
+            if (feinting && left < stateLength * 0.4f)
+            {
+                fighter?.Release();
+                mind.NoteFeintFinished(attackIndex, Time.time);
+                Enter(State.Thinking, 0f);
+                return;
+            }
+            if (!over) return;
+            if (traits.ranged || Def.attack == EnemyAttackKind.Explode)
+            {
+                fighter?.Play(Def.strikeState, 0.45f);
+                attacks.Execute(Def, playerDamageable, playerTransform, championBonus);
+                Enter(State.Recover, Mathf.Max(0.1f, Def.recovery));
+                return;
+            }
+            Enter(State.Strike, Swing.strike);
+            fighter?.Strike(Swing.type, Swing.strike);
+        }
+
+        private void StepStrike(bool over)
+        {
+            var swing = Swing;
+            float done = 1f - (stateUntil - Time.time) / stateLength;
+            if (done < 0.6f && swing.lunge > 0f) Slide(transform.forward * (swing.lunge * Time.deltaTime / (stateLength * 0.6f)));
+            if (!landed && done >= 0.5f) { landed = true; Land(swing); }
+            if (!over) return;
+            Enter(State.Recover, swing.recovery);
+            fighter?.Recover(swing.type, swing.recovery);
+        }
+
+        private void Land(in MeleeAttack swing)
+        {
+            if (playerTransform == null || playerDamageable == null || !playerDamageable.IsAlive) return;
+            var stance = playerDefender != null ? playerDefender.CurrentStance
+                : new Stance { Position = playerTransform.position, Forward = playerTransform.forward };
+            var outcome = MeleeRules.Resolve(swing.type, swing.heavy, swing.reach, transform.position, transform.forward, stance);
+            NoteAnswer(swing, outcome, stance);
+            playerDefender?.OnMeleeResolved(outcome, swing, transform.position);
+            if (outcome == HitOutcome.Blocked)
+            {
+                // A good block opens the attacker up.
+                Enter(State.Recover, swing.recovery + 0.4f);
+                fighter?.Play("Stagger", swing.recovery + 0.4f);
+                return;
+            }
+            if (outcome == HitOutcome.Miss) return;
+            Vector3 push = playerTransform.position - transform.position;
+            push.y = 0f;
+            playerDamageable.ApplyDamage(new DamageInfo(swing.damage + championBonus, LHAN.Combat.Team.Enemy, DamageKind.Melee,
+                playerTransform.position + Vector3.up, push.normalized, swing.knockback, null, false));
+        }
+
+        /// <summary>What the group remembers: only the visible result, never a key press.</summary>
+        private void NoteAnswer(in MeleeAttack swing, HitOutcome outcome, in Stance stance)
+        {
+            PlayerAnswer answer;
+            if (outcome == HitOutcome.Blocked) answer = PlayerAnswer.Block;
+            else if (outcome != HitOutcome.Miss) answer = PlayerAnswer.Hit;
+            else if (stance.Ducking && swing.type == AttackType.Slash) answer = PlayerAnswer.Duck;
+            else if (stance.Airborne && swing.type == AttackType.Sweep) answer = PlayerAnswer.Jump;
+            else
+            {
+                Vector3 now = transform.InverseTransformPoint(stance.Position);
+                answer = Mathf.Abs(now.x) > Mathf.Max(0f, now.z - playerAtWindup.z) + 0.1f ? PlayerAnswer.SideStep : PlayerAnswer.StepBack;
+            }
+            PlayerHabits.Current.NoteAnswer(answer);
+            CombatEvents.RaisePlayerAnswered(swing.type, answer);
+        }
+
+        private void StopAttack()
+        {
+            attacks.CancelAttack();
+            fighter?.Release();
+            AttackDirector.Current.Release(GetInstanceID(), Time.time);
+            mind?.NoteAttackFinished(Time.time);
+            Enter(State.Thinking, 0f);
+        }
+
+        private void Hurt(float seconds)
+        {
+            StopAttack();
+            Enter(State.Hurt, seconds);
+            fighter?.Play("Stagger", seconds);
+        }
+
+        public void OnMeleeResolved(HitOutcome outcome, in MeleeAttack attack, Vector3 attackerPosition)
+        {
+            if (outcome == HitOutcome.Blocked)
+            {
+                guard -= attack.BlockCost;
+                fighter?.PlayHanded("BlockHit", 0.35f);
+                Enter(State.Block, 0.4f);
+            }
+            else if (outcome == HitOutcome.GuardBroken)
+            {
+                guard = MaxGuard * 0.5f;
+                Hurt(1.1f);
             }
         }
 
@@ -153,20 +349,21 @@ namespace LHAN.Combat
             if (now > damageWindowEnd) recentDamage = 0f;
             recentDamage += info.Amount;
             damageWindowEnd = now + 1.5f;
+            // Being hit tells you where the attacker is.
+            if (playerTransform != null) mind?.HearNoise(playerTransform.position, 100f, transform.position, now);
             health.ApplyDamage(info);
-            if (info.Knockback > 0f && info.Direction.sqrMagnitude > 0.001f)
+            if (info.Knockback > 0f && info.Direction.sqrMagnitude > 0.001f && isActiveAndEnabled)
             {
                 if (knockbackRoutine != null) StopCoroutine(knockbackRoutine);
                 knockbackRoutine = StartCoroutine(ApplyKnockback(info.Direction.normalized, info.Knockback));
             }
             if (!health.IsAlive) { Die(); return; }
-            if (Def != null && Def.staggerThreshold > 0 && recentDamage >= Def.staggerThreshold)
+            if (Def != null && Def.staggerThreshold > 0 && recentDamage >= Def.staggerThreshold && Current != State.Hurt)
             {
                 recentDamage = 0f;
-                attacks.CancelAttack();
-                ChangeState(State.Hurt);
-                stateUntil = Time.time + 0.3f;
+                Hurt(0.55f);
             }
+            else if (Current == State.Thinking) fighter?.Play("Hurt", 0.35f, upperOnly: true);
         }
 
         public void KillSelf()
@@ -177,40 +374,53 @@ namespace LHAN.Combat
             Die();
         }
 
-        private void MoveTowardPlayer()
+        private void MoveTo(Vector3 destination, float speed)
         {
-            Vector3 destination = playerTransform.position;
-            bool ranged = Def.attack == EnemyAttackKind.Bolt || Def.attack == EnemyAttackKind.Spread;
-            if (ranged)
-            {
-                Vector3 away = (transform.position - playerTransform.position).normalized;
-                float preferred = Mathf.Clamp(Vector3.Distance(transform.position, playerTransform.position),
-                    Def.preferredMin, Def.preferredMax);
-                destination = playerTransform.position + away * preferred;
-            }
-            if (flowField != null && !ranged)
+            if (speed <= 0f) return;
+            // Around cover the flow field leads; in the open, walk straight to the spot the mind picked.
+            if (flowField != null && !sight && playerTransform != null)
             {
                 flowField.UpdateField(playerTransform.position);
                 Vector3 step = flowField.NextStep(transform.position);
                 if (step != Vector3.zero) destination = step;
             }
-            Vector3 direction = destination - transform.position;
-            direction.y = 0f;
-            if (direction.sqrMagnitude < 0.01f) return;
-            direction.Normalize();
+            Vector3 delta = destination - transform.position;
+            delta.y = 0f;
+            float distance = delta.magnitude;
+            if (distance < 0.12f) return;
+            // Ease in on the spot instead of jittering around it.
+            Slide(delta / distance * Mathf.Min(distance, speed * Pace * Mathf.Clamp01(distance / 0.5f + 0.25f) * Time.deltaTime));
+        }
 
-            Vector3 separation = Vector3.zero;
-            foreach (var other in FindObjectsByType<EnemyBrain>(FindObjectsSortMode.None))
+        /// <summary>Moves, but slides along walls and cover instead of passing through.</summary>
+        private void Slide(Vector3 step)
+        {
+            int mask = LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover");
+            Vector3 from = transform.position + Vector3.up * 0.6f;
+            for (int i = 0; i < 2 && step.sqrMagnitude > 1e-8f; i++)
             {
-                if (other == this || !other.IsAlive) continue;
+                if (!Physics.SphereCast(from, 0.3f, step.normalized, out RaycastHit hit, step.magnitude + 0.05f, mask, QueryTriggerInteraction.Ignore))
+                {
+                    transform.position += step;
+                    return;
+                }
+                step = Vector3.ProjectOnPlane(step, new Vector3(hit.normal.x, 0f, hit.normal.z).normalized);
+                step.y = 0f;
+            }
+        }
+
+        private Vector3 Crowd()
+        {
+            Vector3 push = Vector3.zero;
+            foreach (var other in Alive)
+            {
+                if (other == null || other == this || !other.IsAlive) continue;
                 Vector3 delta = transform.position - other.transform.position;
                 delta.y = 0f;
                 float distance = delta.magnitude;
-                if (distance > 0f && distance < 1.2f) separation += delta.normalized * (1.2f - distance);
+                if (distance > 0.01f && distance < 2f) push += delta / distance * (2f - distance);
             }
-            direction = (direction + separation).normalized;
-            transform.position += direction * (Def.speed * (statuses != null ? statuses.SpeedMultiplier : 1f) * Time.deltaTime);
-            FaceDirection(direction);
+            return push;
         }
 
         private void EnsurePlayer()
@@ -221,76 +431,57 @@ namespace LHAN.Combat
                 if (candidate == null || candidate.Team != LHAN.Combat.Team.Player || !candidate.IsAlive) continue;
                 playerTransform = candidate.transform;
                 playerDamageable = candidate;
+                playerDefender = candidate.GetComponent<IMeleeDefender>();
                 return;
             }
         }
 
         private IEnumerator ApplyKnockback(Vector3 direction, float distance)
+        {
+            const float duration = 0.15f;
+            direction.y = 0f;
+            for (float elapsed = 0f; elapsed < duration && Current != State.Dead; elapsed += Time.deltaTime)
             {
-                const float duration = 0.15f;
-                float elapsed = 0f;
-                int wallMask = LayerMask.GetMask("LHAN_Wall", "Wall");
-                while (elapsed < duration && state != State.Dead)
-                {
-                    float step = distance * Time.deltaTime / duration;
-                    if (Physics.Raycast(transform.position + Vector3.up * 0.5f, direction, out RaycastHit hit,
-                            step + 0.1f, wallMask, QueryTriggerInteraction.Ignore))
-                        break;
-                    transform.position += direction * step;
-                    elapsed += Time.deltaTime;
-                    yield return null;
-                }
-                knockbackRoutine = null;
+                Slide(direction * (distance * Time.deltaTime / duration));
+                yield return null;
             }
+            knockbackRoutine = null;
+        }
 
         private bool HasLineOfSight()
         {
             if (playerTransform == null) return false;
-            Vector3 start = transform.position + Vector3.up;
-            Vector3 delta = playerTransform.position + Vector3.up - start;
+            Vector3 start = transform.position + Vector3.up * 1.5f;
+            Vector3 delta = playerTransform.position + Vector3.up * 1.4f - start;
             int mask = LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover");
             return !Physics.Raycast(start, delta.normalized, delta.magnitude, mask, QueryTriggerInteraction.Ignore);
         }
 
-        private void FacePlayer()
+        private void Face(Transform target, float degreesPerSecond)
         {
-            if (playerTransform != null)
-            {
-                Vector3 direction = playerTransform.position - transform.position;
-                direction.y = 0f;
-                FaceDirection(direction);
-            }
+            if (target != null) FaceDirection(target.position - transform.position, degreesPerSecond);
         }
 
-        private void FaceDirection(Vector3 direction)
+        private void FaceDirection(Vector3 direction, float degreesPerSecond)
         {
+            direction.y = 0f;
             if (direction.sqrMagnitude > 0.001f)
-                transform.rotation = Quaternion.RotateTowards(transform.rotation,
-                    Quaternion.LookRotation(direction), 720f * Time.deltaTime);
-        }
-
-        private void ChangeState(State next)
-        {
-            state = next;
-            if (animator != null)
-            {
-                if (next == State.Chase) animator.SetBool("Moving", true);
-                else animator.SetBool("Moving", false);
-                animator.SetTrigger(next.ToString());
-            }
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction),
+                    degreesPerSecond * Pace * Time.deltaTime);
         }
 
         private void Die()
         {
             if (deathSent) return;
             deathSent = true;
-            state = State.Dead;
-            if (animator != null)
-            {
-                animator.SetBool("Moving", false);
-                animator.SetTrigger("Dead");
-            }
+            Current = State.Dead;
+            fighter?.SetMove(Vector3.zero);
+            fighter?.Die();
             attacks.CancelAttack();
+            AttackDirector.Current.Release(GetInstanceID(), Time.time);
+            Alive.Remove(this);
+            // The fallen do not block the living.
+            foreach (var col in GetComponentsInChildren<Collider>()) col.enabled = false;
             AimTargets.Unregister(this);
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);
             var drop = LHAN.Combat.Loot.LootResolver.RollEnemyDrop(Def,
@@ -314,18 +505,24 @@ namespace LHAN.Combat
 
         private IEnumerator DespawnAfterDeath()
         {
-            yield return new WaitForSeconds(1.2f);
+            yield return new WaitForSeconds(3.5f);
             if (this != null) Destroy(gameObject);
         }
 
-        private void ApplyChampionTint()
+        private void ApplyTint(Color color)
         {
-            foreach (var renderer in GetComponentsInChildren<Renderer>())
+            renderers ??= GetComponentsInChildren<Renderer>();
+            tint ??= new MaterialPropertyBlock();
+            foreach (var item in renderers)
             {
-                if (renderer == null) continue;
-                var material = renderer.material;
-                if (material.HasProperty("_BaseColor")) material.SetColor("_BaseColor", Color.Lerp(material.color, new Color(1f, 0.84f, 0.04f), 0.6f));
-                else if (material.HasProperty("_Color")) material.color = Color.Lerp(material.color, new Color(1f, 0.84f, 0.04f), 0.6f);
+                if (item == null) continue;
+                for (int i = 0; i < item.sharedMaterials.Length; i++)
+                {
+                    var material = item.sharedMaterials[i];
+                    if (material == null || !material.HasProperty("_BaseColor")) continue;
+                    tint.SetColor("_BaseColor", material.GetColor("_BaseColor") * color);
+                    item.SetPropertyBlock(tint, i);
+                }
             }
         }
     }

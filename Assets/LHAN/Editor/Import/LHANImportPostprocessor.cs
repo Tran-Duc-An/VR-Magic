@@ -106,6 +106,8 @@ namespace LHAN.EditorTools
 
         private Material OnAssignMaterialModel(Material material, Renderer renderer)
         {
+            // CharacterFactory maps its own materials.
+            if (!assetPath.StartsWith(ModelRoot, StringComparison.OrdinalIgnoreCase)) return null;
             ItchImporter.ImportItem item = FindManifestItem(assetPath);
             if (!string.IsNullOrWhiteSpace(item?.sharedMaterial))
             {

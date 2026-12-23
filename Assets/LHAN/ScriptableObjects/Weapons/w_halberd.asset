@@ -21,16 +21,16 @@ MonoBehaviour:
   heldPrefab: {fileID: 9184021762326642161, guid: fdd9b561adfc44ef989b15311723d9c5, type: 3}
   pickupPrefab: {fileID: 1682700644369340692, guid: fea81d0846b264b4c992b65161a64965, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_halberd.png
-  modelKey: FantasyWeapons/halberd
+  modelKey: Characters/w_halberd
   grip: R
   dualWield: 0
-  damage: 6
+  damage: 13
   projectilesPerShot: 1
-  rate: 1.4
+  rate: 0.61
   energyCost: 0
-  range: 3.4
-  shape: 2
-  arcDegrees: 0
+  range: 2.8
+  shape: 0
+  arcDegrees: 150
   thrustBox: {x: 1, y: 3.4}
   knockback: 1.5
   critBonus: 0
@@ -48,7 +48,39 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 999
   returns: 0
-  animClip: Melee_2H_Attack_Stab
+  twoHanded: 1
+  attacks:
+  - type: 0
+    heavy: 0
+    windup: 0.65
+    strike: 0.3
+    recovery: 0.7
+    reach: 2.8
+    damage: 13
+    knockback: 1.5
+    weight: 1
+    lunge: 0.25
+  - type: 1
+    heavy: 1
+    windup: 0.7
+    strike: 0.3
+    recovery: 0.75
+    reach: 2.8
+    damage: 17
+    knockback: 1.5
+    weight: 1
+    lunge: 0.25
+  - type: 2
+    heavy: 0
+    windup: 0.55
+    strike: 0.28
+    recovery: 0.6
+    reach: 3.4
+    damage: 13
+    knockback: 1.2
+    weight: 1
+    lunge: 0.5
+  animClip: 
   hitTime: 0.4
   fireSfx: 0
   hitSfx: 1

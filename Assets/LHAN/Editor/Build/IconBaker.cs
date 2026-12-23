@@ -50,7 +50,7 @@ namespace LHAN.EditorTools
             material = null;
             var modelKey = def.modelKey ?? string.Empty;
             if (string.IsNullOrEmpty(modelKey)) return false;
-            string path = ModelRoot + modelKey + ".fbx";
+            string path = modelKey.StartsWith("Characters/") ? CharacterFactory.WeaponFolder + modelKey.Substring("Characters".Length) + ".fbx" : ModelRoot + modelKey + ".fbx";
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
             if (prefab == null) return false;
             var filter = prefab.GetComponentInChildren<MeshFilter>();

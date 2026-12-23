@@ -1,0 +1,121 @@
+using UnityEngine;
+
+namespace LHAN.Combat
+{
+    /// <summary>
+    /// Plays the shared human controller. Attacks come as wind-up, strike and recovery, each stretched to the time the
+    /// design gives it, so what the player sees is exactly what the rules use.
+    /// </summary>
+    public sealed class FighterAnimator : MonoBehaviour
+    {
+        private static readonly int MoveX = Animator.StringToHash("MoveX"), MoveZ = Animator.StringToHash("MoveZ"),
+            ActionSpeed = Animator.StringToHash("ActionSpeed"), UpperSpeed = Animator.StringToHash("UpperSpeed");
+        private const int Base = 0, Upper = 1;
+
+        [SerializeField] private Animator animator;
+        public bool TwoHanded;
+        /// <summary>Hands low, no guard: the Hub, the title and idle guards.</summary>
+        public bool Relaxed;
+        private string baseState = string.Empty;
+        private float baseUntil, upperUntil, upperWeight;
+        private bool dead, upperWanted;
+        private Vector2 move;
+
+        public Animator Animator => animator;
+        public bool Busy => Time.time < baseUntil;
+        private string Suffix => TwoHanded ? "_2H" : "_1H";
+
+        public void Bind(Animator value)
+        {
+            animator = value;
+            baseState = string.Empty;
+            baseUntil = upperUntil = 0f;
+            dead = false;
+        }
+
+        private void Awake()
+        {
+            if (animator == null) animator = GetComponentInChildren<Animator>();
+        }
+
+        /// <summary>Velocity in the fighter's own space, metres per second.</summary>
+        public void SetMove(Vector3 localVelocity)
+            => move = Vector2.MoveTowards(move, new Vector2(localVelocity.x, localVelocity.z), Time.deltaTime * 14f);
+
+        private void Update()
+        {
+            if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
+            animator.SetFloat(MoveX, move.x);
+            animator.SetFloat(MoveZ, move.y);
+            if (!dead && Time.time >= baseUntil)
+            {
+                string wanted = Relaxed ? "Relaxed" : "Guard" + Suffix;
+                if (baseState != wanted) Fade(wanted, 0.15f, Base);
+                baseState = wanted;
+            }
+            upperWanted = !dead && Time.time < upperUntil;
+            upperWeight = Mathf.MoveTowards(upperWeight, upperWanted ? 1f : 0f, Time.deltaTime * (upperWanted ? 14f : 7f));
+            if (animator.layerCount > Upper) animator.SetLayerWeight(Upper, upperWeight);
+        }
+
+        public void Windup(AttackType type, float seconds, bool upperOnly = false) => Part(type, "Windup", seconds, upperOnly, 0.08f);
+        public void Strike(AttackType type, float seconds, bool upperOnly = false) => Part(type, "Strike", seconds, upperOnly, 0.02f);
+        public void Recover(AttackType type, float seconds, bool upperOnly = false) => Part(type, "Recover", seconds, upperOnly, 0.05f);
+
+        private void Part(AttackType type, string part, float seconds, bool upperOnly, float fade)
+            => Play(type + Suffix + "_" + part, seconds, upperOnly, fade);
+
+        /// <summary>Plays a state fitted to the duration. Upper-body plays leave the legs walking.</summary>
+        public void Play(string state, float seconds, bool upperOnly = false, float fade = 0.08f, bool holdLast = false)
+        {
+            if (animator == null || dead) return;
+            float length = FighterClips.Instance != null ? FighterClips.Instance.Length(state) : 0f;
+            float speed = length > 0f && seconds > 0f ? length / seconds : 1f;
+            if (upperOnly)
+            {
+                animator.SetFloat(UpperSpeed, speed);
+                Fade(state, fade, Upper);
+                upperUntil = Time.time + seconds;
+                return;
+            }
+            animator.SetFloat(ActionSpeed, speed);
+            Fade(state, fade, Base);
+            baseState = state;
+            baseUntil = Time.time + (holdLast ? 3600f : seconds);
+            upperUntil = 0f;
+        }
+
+        /// <summary>Handed variants: Block, BlockHit, Duck.</summary>
+        public void PlayHanded(string state, float seconds, bool upperOnly = false, bool holdLast = false)
+            => Play(state + Suffix, seconds, upperOnly, 0.08f, holdLast);
+
+        /// <summary>Keeps the current upper-body pose for a little longer (a held block).</summary>
+        public void HoldUpper(float seconds) => upperUntil = Mathf.Max(upperUntil, Time.time + seconds);
+
+        /// <summary>Ends a held pose (block, duck) or any full-body action.</summary>
+        public void Release()
+        {
+            baseUntil = 0f;
+            upperUntil = 0f;
+        }
+
+        public void Die()
+        {
+            Play("Death", 1.6f, false, 0.1f);
+            dead = true;
+        }
+
+        public void Revive()
+        {
+            dead = false;
+            baseState = string.Empty;
+            baseUntil = upperUntil = 0f;
+        }
+
+        private void Fade(string state, float fade, int layer)
+        {
+            if (animator.isActiveAndEnabled && layer < animator.layerCount && animator.HasState(layer, Animator.StringToHash(state)))
+                animator.CrossFadeInFixedTime(state, fade, layer, 0f);
+        }
+    }
+}

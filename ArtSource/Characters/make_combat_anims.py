@@ -186,5 +186,15 @@ if SHEET:
 for o in list(bpy.data.objects):
     if o.type not in('ARMATURE',): bpy.data.objects.remove(o)
 arm.animation_data.action=None
-bpy.ops.export_scene.fbx(filepath=OUT,object_types={'ARMATURE'},add_leaf_bones=False,bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=0.0,bake_anim_force_startend_keying=True)
+for _b in arm.pose.bones: _b.matrix_basis.identity()
+arm.name='Rig'; arm.data.name='Rig'; bpy.context.view_layer.update()
+from mathutils import Matrix as _M
+arm.parent=None; arm.matrix_world=_M.Identity(4)
+# A speck of skinned mesh keeps the root node and the T-pose bind data in the file, so Unity can use the characters' avatar.
+_m=bpy.data.meshes.new('Speck'); _v=[]
+for _b in arm.data.bones: _h=_b.head_local; _v+=[_h[:],(_h[0]+.001,_h[1],_h[2]),(_h[0],_h[1]+.001,_h[2])]
+_m.from_pydata(_v,[],[(i,i+1,i+2) for i in range(0,len(_v),3)]); _o=bpy.data.objects.new('Speck',_m); bpy.context.scene.collection.objects.link(_o)
+for _i,_b in enumerate(arm.data.bones): _o.vertex_groups.new(name=_b.name).add([_i*3,_i*3+1,_i*3+2],1,'REPLACE')
+_o.parent=arm; _o.modifiers.new('A','ARMATURE').object=arm
+bpy.ops.export_scene.fbx(filepath=OUT,object_types={'ARMATURE','MESH'},add_leaf_bones=False,bake_anim=True,bake_anim_use_all_actions=True,bake_anim_use_nla_strips=False,bake_anim_simplify_factor=0.0,bake_anim_force_startend_keying=True)
 print('OK',len(bpy.data.actions),'clips','SC',SC,'F',F[:],'R',R[:],'up',up_axis[:])

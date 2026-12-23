@@ -59,6 +59,7 @@ namespace LHAN.Player
             switch (action)
             {
                 case GestureAction.MeleeHoldStart:
+                    weaponRunner?.SetHeldType(FistType());
                     stateMachine?.BeginAttack();
                     weaponRunner?.BeginHold(false);
                     break;
@@ -103,6 +104,36 @@ namespace LHAN.Player
                     RunManager.Instance?.RequestPause();
                     break;
             }
+        }
+
+        /// <summary>
+        /// §2.3: where the fist is raised picks the swing. Above the eyes = overhead, below the chin line = thrust, between = slash.
+        /// The mouse button is always a slash; the wheel gives the other two.
+        /// </summary>
+        private static AttackType FistType()
+        {
+            var hub = TrackingInputHub.Instance;
+            if (hub == null || hub.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource || !hub.Current.Head.Valid) return AttackType.Slash;
+            var hand = hub.Gestures.ActiveHand == Handedness.Right ? hub.Current.Right : hub.Current.Left;
+            return FistType(hand.Points[0].y, hub.Current.Head.FaceCenter.y, hub.Current.Head.FaceSize.y);
+        }
+
+        public static AttackType FistType(float wristY, float faceY, float faceHeight)
+        {
+            if (faceHeight <= 0.01f) return AttackType.Slash;
+            float faces = (wristY - faceY) / faceHeight;
+            return faces > 0.1f ? AttackType.Overhead : faces < -1.6f ? AttackType.Thrust : AttackType.Slash;
+        }
+
+        private void Update()
+        {
+            var mouse = UnityEngine.InputSystem.Mouse.current;
+            if (mouse == null || weaponRunner == null || SceneFlow.Busy) return;
+            var run = RunManager.Instance;
+            if (run != null && run.State != RunState.FloorPlay && run.State != RunState.RoomCombat && run.State != RunState.BossFight) return;
+            float wheel = mouse.scroll.ReadValue().y;
+            if (Mathf.Abs(wheel) < 0.1f) return;
+            weaponRunner.SwingOnce(wheel > 0f ? AttackType.Thrust : AttackType.Overhead);
         }
 
         private void ConfirmInHub()

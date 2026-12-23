@@ -38,6 +38,7 @@ namespace LHAN.Tracking
         }
         public GestureRecognizer Gestures { get; } = new GestureRecognizer();
         public HeadGestureDetector HeadGestures { get; } = new HeadGestureDetector();
+        public BodyDefenseDetector Defense { get; } = new BodyDefenseDetector();
         public TrackingCalibration Calibration => calibration ?? (calibration = new TrackingCalibration());
         public event Action<ITrackingSource> SourceFailed;
         public event Action CrankDashRequested;
@@ -98,6 +99,7 @@ namespace LHAN.Tracking
             current.CopyFrom(merged);
             Gestures.Tick(current, now, DominantHand.Right);
             HeadGestures.Tick(current, Calibration, now);
+            Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
         }
 
         public void SetProfile(TrackingProfile profile)

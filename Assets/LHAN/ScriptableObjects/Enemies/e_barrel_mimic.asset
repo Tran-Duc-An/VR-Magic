@@ -13,15 +13,15 @@ MonoBehaviour:
   m_Name: e_barrel_mimic
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
   id: e_barrel_mimic
-  displayName: Barrel Buddy
-  modelKey: Dungeon/barrel_large
+  displayName: Powder Carrier
+  modelKey: e_barrel_mimic
   rightHandProp: 
   leftHandProp: 
-  attackDescription: Hops; self-destructs within 2 m and explodes in radius 2.5 m.
-    Flashing-red 1.0 s telegraph.
+  attackDescription: Runs in, lights the keg, blows up after 1.1 s in radius 2.5
+    m.
   prefab: {fileID: 6094449918616238301, guid: 9728b756fe8734dbe930956b2df4cd56, type: 3}
   hp: 12
-  speed: 3
+  speed: 3.4
   aggroRange: 12
   scale: 1
   championHpMultiplier: 2.5
@@ -32,9 +32,9 @@ MonoBehaviour:
   budget: 1
   attack: 5
   damage: 2
-  telegraph: 1
+  telegraph: 1.1
   recovery: 0
-  staggerThreshold: 0
+  staggerThreshold: 7
   attackRange: 2.5
   preferredMin: 0
   preferredMax: 0
@@ -42,6 +42,16 @@ MonoBehaviour:
   projectileCount: 0
   spreadDegrees: 0
   hitbox: {x: 2.5, y: 2.5, z: 2.5}
+  melee: []
+  twoHanded: 0
+  canBlock: 0
+  elite: 0
+  walkSpeed: 1.6
+  sight: 16
+  hearing: 1
+  feintChance: 0.12
+  windupState: Cast_Raise
+  strikeState: Cast_Raise
   dropGold: 80
   dropOrb: 20
   dropNone: 0

@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: e_sneak_bones
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
   id: e_sneak_bones
-  displayName: Sneak Bones
-  modelKey: Skeleton_Rogue
-  rightHandProp: Skeleton_Blade
-  leftHandProp: Skeleton_Blade
-  attackDescription: Dash-stab, dashes 5 m; capsule radius 0.6 m along dash.
+  displayName: Cutthroat
+  modelKey: e_sneak_bones
+  rightHandProp: w_twin_daggers
+  leftHandProp: w_twin_daggers
+  attackDescription: Long lunging thrust. Feints.
   prefab: {fileID: 8828213495920802995, guid: 15d3a6739d7554c29bb7a93f91fded48, type: 3}
-  hp: 10
-  speed: 4.2
+  hp: 18
+  speed: 4.4
   aggroRange: 30
   scale: 1
   championHpMultiplier: 2.5
@@ -31,16 +31,46 @@ MonoBehaviour:
   budget: 2
   attack: 2
   damage: 1
-  telegraph: 0.45
-  recovery: 1.2
-  staggerThreshold: 5
-  attackRange: 5
+  telegraph: 0.62
+  recovery: 0.95
+  staggerThreshold: 9
+  attackRange: 2
   preferredMin: 0
   preferredMax: 0
   projectileSpeed: 0
   projectileCount: 0
   spreadDegrees: 0
   hitbox: {x: 0.6, y: 5, z: 0}
+  melee:
+  - type: 2
+    heavy: 0
+    windup: 0.62
+    strike: 0.24
+    recovery: 0.95
+    reach: 2
+    damage: 1
+    knockback: 0.2
+    weight: 4
+    lunge: 1.6
+  - type: 0
+    heavy: 0
+    windup: 0.62
+    strike: 0.22
+    recovery: 0.75
+    reach: 1.4
+    damage: 1
+    knockback: 0.2
+    weight: 2
+    lunge: 0.25
+  twoHanded: 0
+  canBlock: 0
+  elite: 0
+  walkSpeed: 1.9
+  sight: 16
+  hearing: 1
+  feintChance: 0.22
+  windupState: Cast_Hold
+  strikeState: Cast
   dropGold: 60
   dropOrb: 30
   dropNone: 10
