@@ -56,6 +56,8 @@ raised hands) were tested with simulated tracking only, never with a camera and 
 4. **Faces and cloth** are generic and built by script. Finishing them needs hand work, as your character pipeline skill says.
 5. **Old files you may want to delete** (now unused, I left them): 5 KayKit prefabs in `Assets/LHAN/Prefabs/NPC` (Barbarian, Mage, Ranger, Rogue,
    Rogue_Hooded), the KayKit controllers in `Assets/LHAN/Animation`, KayKit characters and Sprout files in `Imported/`.
+6. **Delete the scheduled task `vr-magic-overnight-backup-2`.** I tried, but the app needs a person's approval for that. It should pause itself at its
+   next run, because the progress file says `STATUS: FINISHED`.
 
 ## Decisions I made
 - **Barbarian pack:** not bought, as planned. **PSX sampler:** downloaded but not used; its 256-pixel PS1 look clashes with the other characters. It stays
