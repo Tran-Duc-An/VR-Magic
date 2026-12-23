@@ -94,7 +94,11 @@ namespace LHAN.Combat
             if (spell == null) return;
             if (spell.maxCastsPerFloor > 0 && GetCastCount(spell.id) >= spell.maxCastsPerFloor) return;
             int cost = spell.energyCost; // Spark Plug covers ranged weapons only (§2.16).
-            if (!inventory.ConsumeEnergy(cost)) return;
+            if (!inventory.ConsumeEnergy(cost))
+            {
+                LHAN.UI.Toasts.Show(LHAN.UI.Strings.LowEnergy);
+                return;
+            }
             float p = Mathf.Lerp(1f, 1.5f, Mathf.Clamp01((held - minimumCharge) /
                 Mathf.Max(0.01f, maximumCharge - minimumCharge)));
             cooldownUntil = Time.time + (inventory.FreeEnergy ? 0.5f : 1.5f);

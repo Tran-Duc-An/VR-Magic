@@ -72,11 +72,7 @@ namespace LHAN.UI
 
         private void OnDestroy()
         {
-            if (navigator != null)
-            {
-                navigator.Confirmed -= Confirm;
-                navigator.HoldProgressChanged -= SetHoldProgress;
-            }
+            BindNavigator(null);
         }
 
         private void SetHoldProgress(float progress)

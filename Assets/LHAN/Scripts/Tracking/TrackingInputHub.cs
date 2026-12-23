@@ -41,6 +41,7 @@ namespace LHAN.Tracking
         public TrackingCalibration Calibration => calibration ?? (calibration = new TrackingCalibration());
         public event Action<ITrackingSource> SourceFailed;
         public event Action CrankDashRequested;
+        public event Action BackDodgeRequested;
         public static double Now => Time.realtimeSinceStartupAsDouble;
 
         private void Awake()
@@ -254,6 +255,7 @@ namespace LHAN.Tracking
                     keyboardSource.ActionRequested -= Gestures.RequestAction;
                     keyboardSource.CalibrationRequested -= OnCalibrationRequested;
                     keyboardSource.CrankDashRequested -= OnCrankDashRequested;
+                    keyboardSource.BackDodgeRequested -= OnBackDodgeRequested;
                 }
                 try { entry.source.Stop(); entry.source.Dispose(); } catch { }
             }
@@ -266,10 +268,12 @@ namespace LHAN.Tracking
             source.ActionRequested += Gestures.RequestAction;
             source.CalibrationRequested += OnCalibrationRequested;
             source.CrankDashRequested += OnCrankDashRequested;
+            source.BackDodgeRequested += OnBackDodgeRequested;
         }
 
         private void OnCalibrationRequested() => Calibration.Capture(current);
         private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
+        private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();
 
         private void OnDestroy()
         {

@@ -51,6 +51,7 @@ namespace LHAN.UI
 
         private void OnDestroy()
         {
+            if (navigator != null) navigator.HoldProgressChanged -= SetHoldProgress;
             if (navigator != null)
             {
                 navigator.SelectionChanged -= SelectRow;

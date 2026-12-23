@@ -42,6 +42,8 @@ namespace LHAN.UI
             navigator.HoldProgressChanged += SetHoldProgress;
         }
 
+        private void OnDestroy() => BindNavigator(null);
+
         private void SetHoldProgress(float progress) => UiFactory.SetFill(ring, progress);
 
         private static void Confirm()

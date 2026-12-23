@@ -163,6 +163,7 @@ namespace LHAN.Player
                 hub.HeadGestures.SideDodge += OnSideDodge;
                 hub.HeadGestures.BackDodge += OnBackDodge;
                 hub.CrankDashRequested += OnCrankDash;
+                hub.BackDodgeRequested += OnBackDodge;
             }
             if (health != null)
             {
@@ -178,6 +179,7 @@ namespace LHAN.Player
                 hub.HeadGestures.SideDodge -= OnSideDodge;
                 hub.HeadGestures.BackDodge -= OnBackDodge;
                 hub.CrankDashRequested -= OnCrankDash;
+                hub.BackDodgeRequested -= OnBackDodge;
             }
             if (health != null)
             {
@@ -532,7 +534,9 @@ namespace LHAN.Player
             {
                 float dt = Mathf.Min(Time.deltaTime, DodgeDuration - elapsed);
                 elapsed += dt;
-                if (dt > 0f) characterController.Move(direction * (DodgeDistance / DodgeDuration) * dt);
+                // Ease out: same distance, but it starts fast and settles instead of stopping dead.
+                float before = 1f - (elapsed - dt) / DodgeDuration, after = 1f - elapsed / DodgeDuration;
+                if (dt > 0f) characterController.Move(direction * (DodgeDistance * (before * before - after * after)));
                 yield return null;
             }
             if (State == PlayerState.Dodging) State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;

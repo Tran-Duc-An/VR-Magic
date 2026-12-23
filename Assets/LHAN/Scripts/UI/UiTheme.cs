@@ -114,6 +114,37 @@ namespace LHAN.UI
             return ring;
         }
 
+        private static Sprite white;
+
+        /// <summary>A Filled Image ignores fillAmount without a sprite: give bars and rings one.</summary>
+        public static void FixFilledImages(Transform root)
+        {
+            foreach (var image in root.GetComponentsInChildren<Image>(true))
+            {
+                if (image.type != Image.Type.Filled || image.sprite != null) continue;
+                if (white == null)
+                    white = UnityEngine.Sprite.Create(Texture2D.whiteTexture, new Rect(0f, 0f, 4f, 4f), Vector2.one * 0.5f);
+                image.sprite = image.fillMethod == Image.FillMethod.Radial360 ? Ring() : white;
+            }
+        }
+
+        /// <summary>Tight sliced frame for small HUD panels (the dialog art has wide transparent padding).</summary>
+        public static void PlainPanel(Image background)
+        {
+            if (background == null) return;
+            background.sprite = Sprite("button_wide");
+            background.type = Image.Type.Sliced;
+            background.color = Panel;
+        }
+
+        public static void Place(RectTransform rect, Vector2 fromCentre, Vector2 size)
+        {
+            if (rect == null) return;
+            rect.anchorMin = rect.anchorMax = rect.pivot = new Vector2(0.5f, 0.5f);
+            rect.anchoredPosition = fromCentre;
+            rect.sizeDelta = size;
+        }
+
         public static bool HasSprite(string key) => Sprite(key) != null;
         public static string SourceTextureKey(string key) => ResolveSpriteKey(key);
 

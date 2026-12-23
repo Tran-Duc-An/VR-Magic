@@ -39,7 +39,8 @@ namespace LHAN.UI
             if (hp != lastHp || maxHp != lastMaxHp)
             {
                 if (hpText != null) hpText.SetText(Strings.HpFormat, hp, maxHp);
-                if (hearts != null) hearts.text = new string('♥', hp) + new string('♡', Mathf.Max(0, maxHp - hp));
+                if (hearts != null) hearts.text = new string('♥', hp) +
+                    "<color=#FFFFFF33>" + new string('♥', Mathf.Max(0, maxHp - hp)) + "</color>";
                 lastHp = hp;
                 lastMaxHp = maxHp;
             }

@@ -94,22 +94,22 @@ namespace LHAN.EditorTools
             var vitals = Panel(hud, "HUD_Vitals", new Vector2(456f, 168f),
                 new Vector2(24f, 24f), "dialog_big", typeof(HudVitals));
             UiFactory.Text(vitals, "Hearts", "♥♥♥♥♥♥", new Vector2(400f, 54f),
-                new Vector2(24f, 14f), 42, UiTheme.Hp);
+                new Vector2(24f, 12f), 42, UiTheme.Hp);
             UiFactory.Text(vitals, "HPText", "HP  6/6", new Vector2(186f, 36f),
-                new Vector2(24f, 74f), 28);
+                new Vector2(24f, 80f), 28);
             UiFactory.Text(vitals, "ArmorText", "ARMOR  4/4", new Vector2(170f, 36f),
-                new Vector2(24f, 116f), 28, UiTheme.Armor);
+                new Vector2(24f, 122f), 28, UiTheme.Armor);
             UiFactory.Text(vitals, "EnergyText", "ENERGY  180/180", new Vector2(226f, 36f),
-                new Vector2(206f, 116f), 28, UiTheme.Energy);
-            AddBar(vitals, "HP", new Vector2(408f, 14f), new Vector2(24f, 62f), UiTheme.Hp);
-            AddBar(vitals, "Armor", new Vector2(150f, 12f), new Vector2(24f, 102f), UiTheme.Armor);
-            AddBar(vitals, "Energy", new Vector2(210f, 12f), new Vector2(206f, 102f), UiTheme.Energy);
+                new Vector2(206f, 122f), 28, UiTheme.Energy);
+            AddBar(vitals, "HP", new Vector2(408f, 14f), new Vector2(24f, 68f), UiTheme.Hp);
+            AddBar(vitals, "Armor", new Vector2(150f, 12f), new Vector2(24f, 112f), UiTheme.Armor);
+            AddBar(vitals, "Energy", new Vector2(210f, 12f), new Vector2(206f, 112f), UiTheme.Energy);
 
             var gold = Panel(hud, "HUD_Gold", new Vector2(176f, 56f),
                 new Vector2(24f, 200f), "dialog_small", null);
-            UiFactory.Text(gold, "Coin", "$", new Vector2(44f, 48f), new Vector2(8f, 2f),
+            UiFactory.Text(gold, "Coin", "$", new Vector2(44f, 48f), new Vector2(20f, 4f),
                 42, UiTheme.Gold, TextAlignmentOptions.Center);
-            UiFactory.Text(gold, "Amount", "0", new Vector2(104f, 48f), new Vector2(56f, 2f),
+            UiFactory.Text(gold, "Amount", "0", new Vector2(96f, 48f), new Vector2(64f, 4f),
                 42, UiTheme.Gold, TextAlignmentOptions.Left);
 
             var floor = Panel(hud, "HUD_FloorLabel", new Vector2(560f, 72f),
@@ -124,7 +124,7 @@ namespace LHAN.EditorTools
                 Vector2.zero, true);
             content.anchorMin = content.anchorMax = new Vector2(0.5f, 0.5f);
             UiFactory.Text(minimap, "MapTitle", Strings.MapTitle, new Vector2(280f, 28f),
-                new Vector2(16f, 10f), 22, UiTheme.Ink, TextAlignmentOptions.Center);
+                new Vector2(16f, 22f), 22, UiTheme.Ink, TextAlignmentOptions.Center);
 
             var crank = Panel(hud, "HUD_CrankGauge", new Vector2(312f, 184f),
                 new Vector2(24f, 872f), "dialog_big", typeof(CrankGauge));
@@ -167,34 +167,34 @@ namespace LHAN.EditorTools
 
             var loadout = Panel(hud, "HUD_Loadout", new Vector2(392f, 248f),
                 new Vector2(1504f, 808f), "dialog_big", typeof(HudLoadout));
-            Slot(loadout, "ActiveSlot", new Vector2(168f, 176f), new Vector2(16f, 18f),
+            Slot(loadout, "ActiveSlot", new Vector2(156f, 156f), new Vector2(24f, 24f),
                 "slot_big_0", Strings.WeaponGlyph, 128);
-            UiFactory.Text(loadout, "WeaponName", Strings.ActiveWeapon, new Vector2(152f, 30f),
-                new Vector2(24f, 156f), 22, UiTheme.Ink, TextAlignmentOptions.Center);
-            UiFactory.Text(loadout, "EnergyCost", "E 2", new Vector2(70f, 28f),
-                new Vector2(64f, 184f), 20, UiTheme.Energy, TextAlignmentOptions.Center);
-            Slot(loadout, "SecondarySlot", new Vector2(120f, 128f), new Vector2(196f, 20f),
+            UiFactory.Text(loadout, "WeaponName", Strings.ActiveWeapon, new Vector2(152f, 26f),
+                new Vector2(26f, 182f), 16, UiTheme.Ink, TextAlignmentOptions.Center);
+            UiFactory.Text(loadout, "EnergyCost", "E 2", new Vector2(70f, 24f),
+                new Vector2(67f, 206f), 18, UiTheme.Energy, TextAlignmentOptions.Center);
+            Slot(loadout, "SecondarySlot", new Vector2(96f, 96f), new Vector2(232f, 24f),
                 "slot_0", Strings.SecondaryGlyph, 64);
-            UiFactory.Text(loadout, "SecondaryHint", Strings.SwapHint, new Vector2(160f, 28f),
-                new Vector2(176f, 146f), 18, UiTheme.Muted, TextAlignmentOptions.Center);
-            Slot(loadout, "SpellSlot", new Vector2(64f, 64f), new Vector2(186f, 178f),
+            UiFactory.Text(loadout, "SecondaryHint", Strings.SwapHint, new Vector2(176f, 24f),
+                new Vector2(192f, 124f), 18, UiTheme.Muted, TextAlignmentOptions.Center);
+            Slot(loadout, "SpellSlot", new Vector2(56f, 56f), new Vector2(192f, 152f),
                 "slot_0", Strings.SpellGlyph, 25);
-            Slot(loadout, "PotionSlot", new Vector2(64f, 64f), new Vector2(268f, 178f),
+            Slot(loadout, "PotionSlot", new Vector2(56f, 56f), new Vector2(252f, 152f),
                 "slot_0", Strings.PotionGlyph, 25);
-            Slot(loadout, "SkillSlot", new Vector2(64f, 64f), new Vector2(330f, 98f),
+            Slot(loadout, "SkillSlot", new Vector2(56f, 56f), new Vector2(312f, 152f),
                 "slot_0", Strings.RallyGlyph, 25);
-            var spellRing = UiFactory.Image(loadout, "SpellCooldown", new Vector2(70f, 70f),
-                new Vector2(218f, 210f), color: new Color(0.04f, 0.52f, 1f, 0.8f), centered: true);
+            var spellRing = UiFactory.Image(loadout, "SpellCooldown", new Vector2(60f, 60f),
+                new Vector2(190f, 150f), color: new Color(0.04f, 0.52f, 1f, 0.45f));
             spellRing.type = Image.Type.Filled;
             spellRing.fillMethod = Image.FillMethod.Radial360;
-            var skillRing = UiFactory.Image(loadout, "SkillCooldown", new Vector2(70f, 70f),
-                new Vector2(362f, 130f), color: new Color(1f, 0.58f, 0f, 0.8f), centered: true);
+            var skillRing = UiFactory.Image(loadout, "SkillCooldown", new Vector2(60f, 60f),
+                new Vector2(310f, 150f), color: new Color(1f, 0.58f, 0f, 0.45f));
             skillRing.type = Image.Type.Filled;
             skillRing.fillMethod = Image.FillMethod.Radial360;
-            UiFactory.Text(loadout, "PotionCount", "1", new Vector2(28f, 24f),
-                new Vector2(298f, 216f), 20, UiTheme.Ink, TextAlignmentOptions.Center);
-            UiFactory.Text(loadout, "SkillCaption", "RALLY · HORNS", new Vector2(110f, 28f),
-                new Vector2(276f, 216f), 16, UiTheme.Ink, TextAlignmentOptions.Center);
+            UiFactory.Text(loadout, "PotionCount", "1", new Vector2(24f, 22f),
+                new Vector2(288f, 190f), 18, UiTheme.Ink, TextAlignmentOptions.Center);
+            UiFactory.Text(loadout, "SkillCaption", "RALLY · HORNS", new Vector2(176f, 22f),
+                new Vector2(192f, 210f), 16, UiTheme.Ink, TextAlignmentOptions.Center);
 
             var boss = Panel(hud, "HUD_BossBar", new Vector2(900f, 48f),
                 new Vector2(510f, 108f), "bar_frame_alt", typeof(BossBar));
@@ -305,10 +305,10 @@ namespace LHAN.EditorTools
                 UiTheme.Ink, TextAlignmentOptions.Center, true);
             UiFactory.Text(hub, "BestRun", string.Format(Strings.HubBestRun, "--:--"),
                 new Vector2(260f, 48f), new Vector2(1640f, 28f), UiTheme.BodySize,
-                UiTheme.Ink, TextAlignmentOptions.Center);
+                UiTheme.Gold, TextAlignmentOptions.Center);
             UiFactory.Text(hub, "Wins", string.Format(Strings.HubWins, 0),
                 new Vector2(260f, 48f), new Vector2(1640f, 80f), UiTheme.BodySize,
-                UiTheme.Ink, TextAlignmentOptions.Center);
+                UiTheme.Gold, TextAlignmentOptions.Center);
             var startButton = UiFactory.Button(hub, "StartButton", Strings.HubPrompt, new Vector2(460f, 100f),
                 new Vector2(0f, -224f), UiTheme.BodySize);
             var hubRing = UiFactory.Image(startButton.transform, "HoldRing", new Vector2(48f, 48f),
@@ -387,13 +387,12 @@ namespace LHAN.EditorTools
                 new Vector2(120f, -55f), UiTheme.BodySize);
 
             var end = ScreenPanel(screens, "RunEndScreen", typeof(RunEndScreen));
-            UiFactory.Text(end, "Trophy", "✦", new Vector2(160f, 150f), new Vector2(0f, 74f),
-                96, UiTheme.Gold, TextAlignmentOptions.Center, true);
+            ((RectTransform)end.Find("Panel")).sizeDelta = new Vector2(920f, 840f);
             UiFactory.Text(end, "Title", Strings.VictoryTitle, new Vector2(1000f, 112f),
                 new Vector2(0f, 190f), UiTheme.HeroSize, UiTheme.Ink, TextAlignmentOptions.Center, true);
             UiFactory.Text(end, "Quip", Strings.VictoryQuips[0], new Vector2(880f, 56f),
                 new Vector2(0f, 294f), UiTheme.NumberSize, UiTheme.Ink, TextAlignmentOptions.Center, true);
-            var statsPanel = UiFactory.Image(end, "StatsPanel", new Vector2(760f, 320f),
+            var statsPanel = UiFactory.Image(end, "StatsPanel", new Vector2(720f, 320f),
                 new Vector2(0f, -34f), "dialog_big", UiTheme.Panel, true, true);
             UiFactory.Text(statsPanel.transform, "Stats",
                 $"{Strings.TimeLabel}  0:00\n{Strings.FloorStatLabel}  1\n{Strings.RoomsLabel}  0\n{Strings.KillsLabel}  0\n{Strings.GoldLabel}  0\n{Strings.SeedLabel}  0",
@@ -405,15 +404,15 @@ namespace LHAN.EditorTools
                 UiFactory.Text(boonRow, "Boon" + i, Strings.BoonIconFallback,
                     new Vector2(64f, 64f), new Vector2((i - 1) * 80f, 0f),
                     UiTheme.NumberSize, UiTheme.Ember, TextAlignmentOptions.Center, true);
-            var restart = UiFactory.Button(end, "Restart", Strings.RunItBack, new Vector2(360f, 108f),
-                new Vector2(-210f, -370f), UiTheme.BodySize);
+            var restart = UiFactory.Button(end, "Restart", Strings.RunItBack, new Vector2(340f, 100f),
+                new Vector2(-200f, -350f), UiTheme.BodySize);
             var restartRing = UiFactory.Image(restart.transform, "HoldRing", new Vector2(48f, 48f),
-                new Vector2(-142f, 0f), color: new Color(1f, 0.58f, 0f, 0.5f), centered: true);
+                new Vector2(-130f, 0f), color: new Color(1f, 0.58f, 0f, 0.5f), centered: true);
             restartRing.type = Image.Type.Filled;
             restartRing.fillMethod = Image.FillMethod.Radial360;
             restartRing.fillAmount = 0f;
-            UiFactory.Button(end, "Hub", Strings.BackToHub, new Vector2(300f, 90f),
-                new Vector2(240f, -370f), UiTheme.BodySize);
+            UiFactory.Button(end, "Hub", Strings.BackToHub, new Vector2(340f, 100f),
+                new Vector2(200f, -350f), UiTheme.BodySize);
             UiFactory.Text(end, "Credit", Strings.VictoryCredit, new Vector2(800f, 40f),
                 new Vector2(0f, -510f), UiTheme.BodySize, UiTheme.Muted,
                 TextAlignmentOptions.Center, true);
@@ -555,11 +554,25 @@ namespace LHAN.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        /// <summary>button_wide.png is a sheet of eight buttons; keep only the first one, under the same GUID.</summary>
+        /// <summary>
+        /// The Sprout art has wide transparent margins (and button_wide is a sheet of eight buttons), so content
+        /// landed outside the visible frame. Keep only the painted area, under the same GUID.
+        /// </summary>
         private static void CropButtonSheet(Sprite sprite, string path)
         {
-            if (sprite.texture == null || sprite.texture.name != "button_wide" || sprite.rect.height < 64f) return;
-            var cropped = Sprite.Create(sprite.texture, new Rect(11f, 103f, 26f, 19f), new Vector2(0.5f, 0.5f),
+            if (sprite.texture == null) return;
+            Rect area;
+            switch (sprite.texture.name)
+            {
+                case "button_wide": area = new Rect(11f, 103f, 26f, 19f); break;
+                case "dialog_big": area = new Rect(6f, 6f, 168f, 35f); break;
+                case "dialog_medium": area = new Rect(6f, 6f, 120f, 35f); break;
+                case "dialog_small": area = new Rect(6f, 6f, 104f, 35f); break;
+                case "dialog_box": area = new Rect(7f, 9f, 30f, 28f); break;
+                default: return;
+            }
+            if (sprite.rect == area) return;
+            var cropped = Sprite.Create(sprite.texture, area, new Vector2(0.5f, 0.5f),
                 25f, 0, SpriteMeshType.FullRect, new Vector4(6f, 6f, 6f, 6f));
             cropped.name = sprite.name;
             EditorUtility.CopySerialized(cropped, sprite);

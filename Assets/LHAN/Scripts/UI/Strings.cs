@@ -28,6 +28,7 @@ namespace LHAN.UI
         public const string RoomCleared = "Room cleared!";
         public const string DoorsLocked = "Doors locked. Skeletons incoming.";
         public const string FloorLabel = "{0}-{1} · {2}";
+        public const string TrackingSourceLost = "Tracking stopped. Keys and mouse still work.";
         public const string LowEnergy = "Out of juice! Melee or find orbs.";
         public const string SkillReady = "Skill ready!";
         public const string TitlePrompt = "Pinch and hold to begin";
@@ -79,7 +80,7 @@ namespace LHAN.UI
         public const string PotionGlyph = "P";
         public const string RallyGlyph = "R";
         public const string EnergyCostPrefix = "E";
-        public const string PauseSettings = "Music  ◀ ▓▓▓▓▓░░ ▶     Sound  ◀ ▓▓▓▓▓▓▓░ ▶";
+        public const string PauseSettings = "Music  < ▓▓▓▓▓░░ >     Sound  < ▓▓▓▓▓▓▓░ >";
         public const string MapSpawn = "S";
         public const string MapCombat = "X";
         public const string MapChampion = "C";
@@ -128,7 +129,7 @@ namespace LHAN.UI
         public const string HandFist = "FIST";
         public const string HandPoint = "POINT";
         public const string HandOpen = "OPEN";
-        public const string HandLost = "LOST";
+        public const string HandLost = "NO HAND";
         public const string HandPinch = "PINCH";
         public const string ToastDamage = "-{0}";
         public const string BossPhase = "PHASE {0}";

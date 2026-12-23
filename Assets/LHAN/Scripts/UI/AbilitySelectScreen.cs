@@ -71,6 +71,8 @@ namespace LHAN.UI
             navigator.Configure(3, UiSelectionAxis.BoonYaw, last);
         }
 
+        private void OnDestroy() => BindNavigator(null);
+
         private void Update()
         {
             var keyboard = Keyboard.current;

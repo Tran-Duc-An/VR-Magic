@@ -42,6 +42,7 @@ namespace LHAN.Player
         private void OnActionFired(GestureAction action)
         {
             var state = RunManager.Instance != null ? RunManager.Instance.State : RunState.FloorPlay;
+            if (SceneFlow.Busy) return;
             if (state == RunState.Hub)
             {
                 // §3.10: tap to chat, pinch-hold to swap hero or use the start portal.

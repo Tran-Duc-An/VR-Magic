@@ -67,6 +67,8 @@ namespace LHAN.UI
             floorLabel = hud != null ? hud.Find("HUD_FloorLabel/Label")?.GetComponent<TMP_Text>() : null;
             goldLabel = hud != null ? hud.Find("HUD_Gold/Amount")?.GetComponent<TMP_Text>() : null;
             navigator = screens != null ? screens.Find("UiPoseNavigator")?.GetComponent<UiPoseNavigator>() : null;
+            // In the four-scene build the navigator is a Boot service.
+            if (navigator == null) navigator = FindFirstObjectByType<UiPoseNavigator>();
             hub = screens != null ? screens.Find("HubScreen")?.GetComponent<HubScreen>() : null;
             boon = screens != null ? screens.Find("BoonChoiceScreen")?.GetComponent<BoonChoiceScreen>() : null;
             pause = screens != null ? screens.Find("PauseMenu")?.GetComponent<PauseMenu>() : null;
@@ -81,6 +83,7 @@ namespace LHAN.UI
                 title = BuildScreen<TitleScreen>("TitleScreen");
                 ability = BuildScreen<AbilitySelectScreen>("AbilitySelectScreen");
             }
+            UiTheme.FixFilledImages(transform);
             player = FindFirstObjectByType<PlayerController>();
             tracking = TrackingInputHub.Instance;
         }
@@ -128,6 +131,11 @@ namespace LHAN.UI
             GameEvents.VitalsChanged -= OnVitalsChanged;
             GameEvents.GoldChanged -= OnGoldChanged;
             GameEvents.DamageDealt -= OnDamage;
+            if (navigator != null)
+            {
+                navigator.HoldProgressChanged -= OnHoldProgress;
+                navigator.Configure(0, UiSelectionAxis.Horizontal);
+            }
         }
 
         private void Start()
@@ -149,7 +157,7 @@ namespace LHAN.UI
                 if (helpOverlay.activeSelf != showHelp) helpOverlay.SetActive(showHelp);
             }
             UpdateRoomTag();
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame &&
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !SceneFlow.Busy &&
                 RunManager.Instance != null && RunManager.Instance.State != RunState.Paused &&
                 RunManager.Instance.State != RunState.Hub && RunManager.Instance.State != RunState.BoonChoice &&
                 RunManager.Instance.State != RunState.Victory && RunManager.Instance.State != RunState.Death &&
@@ -328,6 +336,8 @@ namespace LHAN.UI
             SetHudVisible("HUD_CrankGauge", playState || hubState);
             SetHudVisible("HUD_HandChip", playState || hubState);
             if (bossBar != null && state != RunState.BossFight) bossBar.gameObject.SetActive(false);
+            // The boss name sits where the floor banner is, so the banner steps aside during the fight.
+            if (floorLabel != null) floorLabel.transform.parent.gameObject.SetActive(state != RunState.BossFight);
             if (bossBar != null && state == RunState.BossFight)
             {
                 var boss = FindFirstObjectByType<LHAN.Combat.BossBrain>();

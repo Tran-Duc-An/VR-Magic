@@ -85,7 +85,7 @@ namespace LHAN.UI
 
         private void Update()
         {
-            if (count == 0) return;
+            if (count == 0 || LHAN.Core.SceneFlow.Busy) return;
             int target = GestureSelection();
             var keyboard = Keyboard.current;
             if (keyboard != null)

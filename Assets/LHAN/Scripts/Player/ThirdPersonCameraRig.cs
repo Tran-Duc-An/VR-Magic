@@ -126,8 +126,10 @@ namespace LHAN.Player
             }
             else
             {
-                pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity, PositionSmoothTime,
-                    Mathf.Infinity, dt);
+                // Keep up during a dodge so a back dash does not throw the hero into the lens.
+                bool dodging = player != null && player.State == PlayerState.Dodging;
+                pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity,
+                    dodging ? 0.03f : PositionSmoothTime, Mathf.Infinity, dt);
                 yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, YawSmoothTime,
                     Mathf.Infinity, dt);
                 pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity, PitchSmoothTime,

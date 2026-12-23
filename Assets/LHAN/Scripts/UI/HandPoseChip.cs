@@ -23,7 +23,24 @@ namespace LHAN.UI
             holdRing = transform.Find("HoldRing")?.GetComponent<Image>();
             for (int i = 0; i < joints.Length; i++)
                 joints[i] = transform.Find("Skeleton/Joint" + i)?.GetComponent<Image>();
+            Layout();
             SetPose(Strings.HandLost, false, 0f, 0f, false, null, 2f);
+        }
+
+        /// <summary>Skeleton on the left, pose name in the middle, status dot and hand letter on the right.</summary>
+        private void Layout()
+        {
+            ((RectTransform)transform).sizeDelta = new Vector2(360f, 92f);
+            UiTheme.PlainPanel(GetComponent<Image>());
+            UiTheme.Place(transform.Find("Skeleton") as RectTransform, new Vector2(-128f, 0f), new Vector2(64f, 64f));
+            UiTheme.Place(pose != null ? pose.rectTransform : null, Vector2.zero, new Vector2(180f, 40f));
+            UiTheme.Place(trackingDot != null ? trackingDot.rectTransform : null, new Vector2(112f, 0f), new Vector2(16f, 16f));
+            UiTheme.Place(hand != null ? hand.rectTransform : null, new Vector2(142f, 0f), new Vector2(28f, 36f));
+            if (holdRing == null) return;
+            UiTheme.Place(holdRing.rectTransform, new Vector2(-128f, 0f), new Vector2(64f, 64f));
+            holdRing.sprite = UiTheme.Ring();
+            holdRing.type = Image.Type.Filled;
+            holdRing.fillMethod = Image.FillMethod.Radial360;
         }
 
         public void SetPose(string poseName, bool tracked, float confidence, float holdProgress,
@@ -39,15 +56,22 @@ namespace LHAN.UI
                 holdRing.gameObject.SetActive(holdProgress > 0f);
                 holdRing.fillAmount = Mathf.Clamp01(holdProgress);
             }
-            if (normalizedJoints == null) return;
-            for (int i = 0; i < Mathf.Min(joints.Length, normalizedJoints.Length); i++)
+            var skeleton = transform.Find("Skeleton");
+            bool drawable = tracked && normalizedJoints != null && normalizedJoints.Length >= joints.Length;
+            if (skeleton != null) skeleton.gameObject.SetActive(drawable);
+            if (!drawable) return;
+            // Fit the hand's own bounding box into the 64 px slot, wherever it is in the camera frame.
+            Vector2 min = normalizedJoints[0], max = min;
+            for (int i = 1; i < joints.Length; i++)
             {
-                if (joints[i] == null) continue;
-                joints[i].gameObject.SetActive(true);
-                joints[i].rectTransform.anchoredPosition = new Vector2(
-                    Mathf.Clamp01(normalizedJoints[i].x) * 64f - 32f,
-                    Mathf.Clamp01(normalizedJoints[i].y) * 64f - 32f);
+                min = Vector2.Min(min, normalizedJoints[i]);
+                max = Vector2.Max(max, normalizedJoints[i]);
             }
+            float scale = 46f / Mathf.Max(0.001f, Mathf.Max(max.x - min.x, max.y - min.y));
+            for (int i = 0; i < joints.Length; i++)
+                if (joints[i] != null)
+                    UiTheme.Place(joints[i].rectTransform, (normalizedJoints[i] - (min + max) * 0.5f) * scale,
+                        new Vector2(6f, 6f));
         }
 
         public static string GuessPose(Vector2[] points)

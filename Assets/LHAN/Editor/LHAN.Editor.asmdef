@@ -1,20 +1,22 @@
 {
-  "name": "LHAN.Editor",
-  "rootNamespace": "LHAN",
-  "references": [
-    "LHAN.Runtime",
-    "LHAN.Import.Editor",
-    "Unity.TextMeshPro",
-    "Unity.RenderPipelines.Universal.Runtime",
-    "Unity.RenderPipelines.Core.Runtime"
-  ],
-  "includePlatforms": [
-    "Editor"
-  ],
-  "excludePlatforms": [],
-  "allowUnsafeCode": false,
-  "overrideReferences": false,
-  "precompiledReferences": [],
-  "autoReferenced": true,
-  "noEngineReferences": false
+    "name": "LHAN.Editor",
+    "rootNamespace": "LHAN",
+    "references": [
+        "LHAN.Runtime",
+        "LHAN.Import.Editor",
+        "Unity.TextMeshPro",
+        "Unity.RenderPipelines.Universal.Runtime",
+        "Unity.RenderPipelines.Core.Runtime",
+        "Unity.InputSystem",
+        "Unity.ugui"
+    ],
+    "includePlatforms": [
+        "Editor"
+    ],
+    "excludePlatforms": [],
+    "allowUnsafeCode": false,
+    "overrideReferences": false,
+    "precompiledReferences": [],
+    "autoReferenced": true,
+    "noEngineReferences": false
 }

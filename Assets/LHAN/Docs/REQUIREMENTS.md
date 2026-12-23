@@ -227,40 +227,9 @@ other than macOS, saving a run in progress.
 
 ## 5. Known gaps in the current code
 
-Found by reading the working tree on 2026-12-22. **Nothing here was confirmed in Play mode, and the EditMode tests were
-not run.** This is not a full audit: a requirement missing from this list has not been shown to be met.
-
-### 5.1 Blocks a normal run
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-DUN-05 | Entering a combat room sets `RoomCombat` at once, but waves start only while the state is still `FloorPlay`. The doors lock and no enemies come. Pausing and resuming happens to start the waves. | `RunManager.Update`, `NotifyRoomEntered` |
-| FR-RUN-04, FR-CMB-12 | The boss room has the same ordering problem. The intro is skipped and the fight begins with no boss, so the run cannot be won. | `RunManager.Update`, `SpawnBoss` |
-| FR-RUN-06 | A new run does not reset the player. After a death the knight stays dead, and weapons, gold and boon effects carry over. | `RunManager.StartRun`, `PlayerController` |
-
-### 5.2 Wrong behaviour
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-RUN-05, FR-SAV-02 | The end screen and best time are updated before the end time is set. The time shows 0:00, and the saved best time is negative. | `RunManager.NotifyBossDefeated`, `NotifyPlayerDied` |
-| FR-RUN-05 | Rooms, kills and gold are displayed but never counted. | `RunStats` |
-| FR-RUN-07 | Resume always returns to `FloorPlay`, even from combat or a boss fight. | `RunManager.Resume` |
-| FR-CMB-02 | Regeneration is rounded up to 1 energy every frame: about 60 per second instead of 3. | `PlayerVitals.Update` |
-| FR-DUN-06 | A wave starts only after every enemy is dead. There is no 20 s timer. | `WaveDirector.RunWaves` |
-| FR-ECO-02 | A pinch tap buys at once; the 0.8 s hold is not used in the world. | `GestureRouter`, `ShopPedestal` |
-| FR-UI-02 | Maximum HP, armor and energy are fixed at 6, 4 and 180 in the HUD. | `HudController.RefreshPlayer` |
-| NFR-SEC-03 | The bridge's control port and Unity's data port listen on all network interfaces. | `main.swift`, `VisionBridgeSource.Start` |
-| NFR-MNT-01 | The health orb drop uses `UnityEngine.Random`. | `EnemyBrain` |
-| NFR-MNT-01 | Critical hits and Hexley's positions also use `UnityEngine.Random`. | `WeaponRunner`, `HexleyBrain` |
-| FR-ECO-04 | Rally Plus makes the skill cooldown five times longer (75 s) instead of 10 s. | `b_rally_plus`, `Inventory.ApplyBoon` |
-| FR-ECO-04 | Gold Rush cuts shop prices by 75 % instead of 25 %. | `b_gold_rush`, `Inventory.ApplyBoon` |
-| FR-ECO-04 | Big Juice Tank raises maximum energy but does not refill it. | `b_big_tank` |
-| FR-ECO-04 | Angel Pedal gives 0.8 s of immunity instead of 2.0 s. | `Health.ApplyDamage` |
-| FR-ECO-04 | Spark Plug also makes spells cheaper; it should cover ranged weapons only. | `SpellCaster.ReleaseCharge` |
-| FR-CMB-03 | Two spent dodges recharge at the same time, not one after the other. | `PlayerVitals.TrySpendDodgeCharge` |
-| FR-CMB-10 | The per-wave limits on Bone Brutes and Barrel Buddies are never applied. | `WaveDirector.ChooseEnemy` |
-
-### 5.3 Not connected yet
+Updated on 2026-12-22 after a keyboard-and-mouse play-through of all five heroes across the four scenes (rooms were
+teleported between and enemies finished off by script, so balance and feel are untested). This is not a full audit: a
+requirement missing from this list has not been shown to be met.
 
 | Requirement | Gap | Where |
 |---|---|---|
@@ -268,28 +237,13 @@ not run.** This is not a full audit: a requirement missing from this list has no
 | FR-INP-06 | Forward dash works from the Space key only, not from the crank. | `TrackingInputHub` |
 | FR-INP-10 | The dominant hand is fixed to right. | `TrackingInputHub.Tick` |
 | FR-INP-11 | Recalibrate in the pause menu only shows a message. The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
-| FR-CMB-03 | Dodging gives no immunity to damage. | `PlayerController.DodgeRoutine` |
-| FR-CMB-08 | Rally Crank does not refill dodges. | `HeroSkill.RefillDodgeChargesRequested` has no listener |
-| FR-ECO-04 | Second Wind and Cold Feet have no effect. | `Inventory` |
-| FR-UI-06, NFR-USA-04 | Only event flavour text and the recalibrate message are shown; the other messages, including the fatigue nudge, are not. | `Toasts.Show` callers |
 | FR-UI-07 | Volume is drawn as fixed text, and there are no hand or input settings. | `Strings.PauseSettings` |
-| FR-SAV-01 | Only best time, wins and calibration are ever saved. Run count, volumes, dominant hand and input profile are not. | `SaveData.Save` has no caller |
-| NFR-REL-04 | The no-face signal is raised, but nothing pauses the game. | `HeadGestureDetector.AutoPauseNoFace` |
-| NFR-REL-05 | The player is not told when the bridge fails. | `TrackingInputHub.SourceFailed` |
+| FR-SAV-01 | Volumes, dominant hand and input profile are never written. | `SaveData.Save` has no caller |
+| NFR-USA-04 | The low-cadence keyboard suggestion is never shown. | `Strings.FatigueNudge` |
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |
 | CON-04 | **Deferred with music.** The credit line shows a joke or the stretch reminder, not the music credit. | `RunEndScreen.Refresh` |
 
-### 5.4 Specified on 2026-12-22, not built yet
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-RUN-09 | There is no title screen. The game opens in the Hub. | `RunManager.Start` |
-| FR-RUN-10, FR-CMB-13 | There is one playable hero. The other four are Hub NPCs that only talk, and there are no hero assets. | `PlayerController`, `Npc` |
-| FR-RUN-11, FR-CMB-14 | There is no ability select. Rally Crank is the only skill, and its effect is written into the code. | `HeroSkill` |
-| FR-RUN-12, FR-RUN-05 | The end screen's first button is restart, the second is "Back to Hub", and hero and ability are not shown. | `RunEndScreen` |
-| FR-AUD-03 | There is no switch to turn music off: tracks play whenever their files are imported. | `AudioManager` |
-| FR-INP-14 | The full loop cannot be tested until the screens above exist. | GDD §8, Phase 5 |
-| NFR-MNT-07, NFR-MNT-08, NFR-MNT-09, NFR-PER-08 | The whole game is one scene, `RelicRun.unity`. Title, Hub, floors and end screen are states inside it, and nothing loads scenes. | `SceneBuilder`, `RunManager`, `GameRoot`; GDD §8, Phase 6 |
+The PlayMode cases in TEST_REQUIREMENTS.md are not written yet.
 
 ## 6. Open questions for the owner
 

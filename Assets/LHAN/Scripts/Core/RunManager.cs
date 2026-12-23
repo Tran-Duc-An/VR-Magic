@@ -1,3 +1,4 @@
+using LHAN.Tracking;
 using System;
 using System.Collections.Generic;
 using LHAN.Combat;
@@ -89,9 +90,29 @@ namespace LHAN.Core
             ApplyHeroToPlayer();
         }
 
+        /// <summary>True when the run has to move to another scene first (GDD §1.6 "Load" rows).</summary>
+        private static bool NeedsScene(SceneId id)
+            => SceneFlow.Instance != null && (SceneFlow.Instance.Context == null || SceneFlow.Instance.Context.id != id);
+
+        public void ShowTitle() => SetState(RunState.Title);
+
+        /// <summary>Play was pressed directly in a content scene.</summary>
+        public void AdoptScene(SceneId id)
+        {
+            if (id == SceneId.Title) ShowTitle();
+            else if (id == SceneId.Hub) EnterHub();
+            else
+            {
+                ApplyHeroToPlayer();
+                StartRun(SceneFlow.EditorSeed);
+            }
+        }
+
         public void ConfirmTitle()
         {
-            if (State == RunState.Title) SetState(RunState.Hub);
+            if (State != RunState.Title) return;
+            if (NeedsScene(SceneId.Hub)) SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
+            else SetState(RunState.Hub);
         }
 
         public void OpenAbilitySelect()
@@ -138,14 +159,46 @@ namespace LHAN.Core
             if (audioManager == null) audioManager = FindFirstObjectByType<AudioManager>();
             if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
             LoadSelection();
+            // With the four-scene build, SceneFlow drives the first state.
+            if (SceneFlow.Instance != null) return;
             ApplyHeroToPlayer();
             EnterHub();
             // §1.6: the title screen shows once per app launch, over the Hub.
             SetState(RunState.Title);
         }
 
+        private TrackingInputHub trackingHub;
+
+        private void SubscribeTracking()
+        {
+            trackingHub = TrackingInputHub.Instance;
+            if (trackingHub == null) return;
+            trackingHub.HeadGestures.AutoPauseNoFace += OnNoFace;
+            trackingHub.SourceFailed += OnSourceFailed;
+        }
+
+        private void OnDisable()
+        {
+            if (trackingHub == null) return;
+            trackingHub.HeadGestures.AutoPauseNoFace -= OnNoFace;
+            trackingHub.SourceFailed -= OnSourceFailed;
+            trackingHub = null;
+        }
+
+        // NFR-REL-04
+        private void OnNoFace()
+        {
+            var before = State;
+            RequestPause();
+            if (before != State) Toasts.Show(Strings.AutoPauseNoFace);
+        }
+
+        // NFR-REL-05
+        private void OnSourceFailed(ITrackingSource source) => Toasts.Show(Strings.TrackingSourceLost);
+
         private void Update()
         {
+            if (trackingHub == null) SubscribeTracking();
             if (State == RunState.BossIntro)
             {
                 if (Time.time >= bossIntroUntil) BeginBossFight();
@@ -196,6 +249,16 @@ namespace LHAN.Core
 
         public void StartRun(int? seed = null)
         {
+            if (NeedsScene(SceneId.Dungeon))
+            {
+                SceneFlow.Instance.Load(SceneId.Dungeon, () =>
+                {
+                    dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+                    ApplyHeroToPlayer();
+                    StartRun(seed);
+                });
+                return;
+            }
             int runSeed = seed ?? RandomSeed();
             Context.NewRun(runSeed);
             Context.Stats.startTime = Time.unscaledTime;
@@ -237,7 +300,7 @@ namespace LHAN.Core
         public void RestartRun()
         {
             DestroyBoss();
-            dungeonBuilder?.Clear();
+            if (dungeonBuilder != null) dungeonBuilder.Clear();
             Time.timeScale = 1f;
             StartRun(RandomSeed());
         }
@@ -250,7 +313,13 @@ namespace LHAN.Core
 
         public void EnterHub()
         {
-            dungeonBuilder?.Clear();
+            if (NeedsScene(SceneId.Hub))
+            {
+                SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
+                return;
+            }
+            if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            if (dungeonBuilder != null) dungeonBuilder.Clear();
             DestroyBoss();
             UsedEventIds.Clear();
             currentRoom = null;
@@ -265,8 +334,13 @@ namespace LHAN.Core
                 dungeonBuilder.Build(plan, currentRecipe);
                 DungeonPopulator.Populate(dungeonBuilder.Rooms, currentRecipe, Context.Seed, 0, UsedEventIds);
             }
-            // A dead or wounded hero is restored on the way back.
-            FindFirstObjectByType<LHAN.Player.PlayerController>()?.ResetForNewRun();
+            // A dead or wounded hero is restored on the way back; a freshly loaded one gets its model here.
+            var hubPlayer = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            if (hubPlayer != null)
+            {
+                if (SelectedHero != null) hubPlayer.ApplyHero(SelectedHero, SelectedSkill);
+                else hubPlayer.ResetForNewRun();
+            }
             PlacePlayerAtSpawn();
             Time.timeScale = 1f;
             SetState(RunState.Hub);
@@ -309,13 +383,6 @@ namespace LHAN.Core
                 musicOverrideRoom = room;
                 ShowEventFlavor(room);
             }
-            else if (room.Node.Type == RoomType.Boss)
-            {
-                // EnterBossIntro sets pendingBossRoom and PendingBoss; SpawnBoss needs both.
-                EnterBossIntro(room);
-                SetState(RunState.BossIntro);
-                audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
-            }
         }
 
         private static void ShowEventFlavor(RoomRuntime room)
@@ -356,6 +423,8 @@ namespace LHAN.Core
             pendingBossRoom = room;
             PendingBoss = PickBoss();
             bossIntroUntil = Time.time + 2.5f;
+            SetState(RunState.BossIntro);
+            audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
         }
 
         private BossDef PickBoss()
@@ -520,7 +589,7 @@ namespace LHAN.Core
             var plan = DungeonGraphGenerator.Generate(Context.Seed, Context.FloorIndex, recipe);
             Context.CurrentFloor = plan;
             Context.Stats.floorReached = Mathf.Max(Context.Stats.floorReached, Context.FloorIndex);
-            dungeonBuilder?.Build(plan, recipe);
+            if (dungeonBuilder != null) dungeonBuilder.Build(plan, recipe);
             if (dungeonBuilder != null)
             {
                 DungeonPopulator.Populate(dungeonBuilder.Rooms, recipe, Context.Seed, Context.FloorIndex, UsedEventIds);

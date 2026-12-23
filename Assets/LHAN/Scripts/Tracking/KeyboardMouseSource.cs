@@ -23,6 +23,7 @@ namespace LHAN.Tracking
         public event Action<GestureAction> ActionRequested;
         public event Action CalibrationRequested;
         public event Action CrankDashRequested;
+        public event Action BackDodgeRequested;
         public string DisplayName => "Keyboard / mouse";
         public TrackingSourceKind Kind => TrackingSourceKind.KeyboardMouse;
         public TrackingChannels Channels => TrackingChannels.Crank | TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
@@ -64,7 +65,7 @@ namespace LHAN.Tracking
             simulated.Eyes = new EyeGazeFrame
             {
                 Timestamp = now, Gaze = new Vector2(gazeX, 0),
-                LeftOpen = IsPressed(keyboard?.sKey) ? 0 : 1, RightOpen = IsPressed(keyboard?.sKey) ? 0 : 1,
+                LeftOpen = 1, RightOpen = 1,
                 Confidence = 1, Valid = true
             };
 
@@ -89,6 +90,8 @@ namespace LHAN.Tracking
                 ActionRequested?.Invoke(GestureAction.Pause);
             if (keyboard?.cKey.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
             if (keyboard?.spaceKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
+            // A key has no "long blink": S dodges on press instead of on release.
+            if (keyboard?.sKey.wasPressedThisFrame == true) BackDodgeRequested?.Invoke();
             StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, Space, A/D, Q/E, S, mouse, R/F, 1-3, Esc/P, C." : "Fallback input ready.");
             snapshot.CopyFrom(simulated);
         }

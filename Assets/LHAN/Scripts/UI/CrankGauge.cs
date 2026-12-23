@@ -19,14 +19,49 @@ namespace LHAN.UI
             dodge = transform.Find("Dodge")?.GetComponent<TMP_Text>();
             needle = transform.Find("Needle") as RectTransform;
             sprintArc = transform.Find("SprintArc")?.GetComponent<Image>();
-            if (sprintArc != null)
+            Layout();
+        }
+
+        /// <summary>Arranges the baked children: one 270 degree dial with the text clear of it.</summary>
+        private void Layout()
+        {
+            var panel = (RectTransform)transform;
+            panel.sizeDelta = new Vector2(280f, 232f);
+            panel.anchoredPosition = new Vector2(24f, -824f);
+            UiTheme.PlainPanel(GetComponent<Image>());
+            var centre = new Vector2(0f, 16f);
+            UiTheme.Place(transform.Find("GaugeTitle") as RectTransform, new Vector2(0f, 88f), new Vector2(240f, 28f));
+            UiTheme.Place(readout != null ? readout.rectTransform : null, new Vector2(0f, -52f), new Vector2(260f, 30f));
+            UiTheme.Place(dodge != null ? dodge.rectTransform : null, new Vector2(0f, -80f), new Vector2(260f, 26f));
+            var hub = transform.Find("NeedleHub") as RectTransform;
+            UiTheme.Place(hub, centre, new Vector2(12f, 12f));
+            if (needle != null)
             {
-                if (sprintArc.sprite == null) sprintArc.sprite = UiTheme.Ring();
-                sprintArc.type = Image.Type.Filled;
-                sprintArc.fillMethod = Image.FillMethod.Radial180;
-                sprintArc.fillOrigin = (int)Image.Origin180.Bottom;
-                sprintArc.fillClockwise = true;
+                UiTheme.Place(needle, centre, new Vector2(5f, 38f));
+                needle.pivot = new Vector2(0.5f, 0f);
+                needle.SetAsLastSibling();
+                if (hub != null) hub.SetAsLastSibling();
             }
+            if (sprintArc == null) return;
+            var track = Instantiate(sprintArc, transform);
+            track.name = "Track";
+            SetArc(track, centre);
+            track.fillAmount = 0.75f;
+            track.color = new Color(0.29f, 0.18f, 0.13f, 0.25f);
+            SetArc(sprintArc, centre);
+            sprintArc.transform.SetSiblingIndex(track.transform.GetSiblingIndex() + 1);
+        }
+
+        private static void SetArc(Image arc, Vector2 centre)
+        {
+            UiTheme.Place(arc.rectTransform, centre, new Vector2(104f, 104f));
+            // Starts at the bottom; turned 45 degrees so the dial runs from lower left to lower right.
+            arc.rectTransform.localRotation = Quaternion.Euler(0f, 0f, -45f);
+            arc.sprite = UiTheme.Ring();
+            arc.type = Image.Type.Filled;
+            arc.fillMethod = Image.FillMethod.Radial360;
+            arc.fillOrigin = (int)Image.Origin360.Bottom;
+            arc.fillClockwise = true;
         }
 
         public void SetReadings(float rpm, float speed, bool crankFresh, int dodgeCharges = 2,
@@ -35,7 +70,7 @@ namespace LHAN.UI
             hasCrank = crankFresh;
             smoothedRpm = Mathf.MoveTowards(smoothedRpm, crankFresh ? Mathf.Clamp(rpm, 0f, 140f) : 0f,
                 Time.unscaledDeltaTime * 1400f);
-            if (needle != null) needle.localRotation = Quaternion.Euler(0f, 0f, -135f + smoothedRpm / 140f * 270f);
+            if (needle != null) needle.localRotation = Quaternion.Euler(0f, 0f, 135f - smoothedRpm / 140f * 270f);
             if (readout != null)
             {
                 if (!crankFresh) readout.text = Strings.NoCrank;
@@ -45,7 +80,7 @@ namespace LHAN.UI
             if (sprintArc != null)
             {
                 sprintArc.color = smoothedRpm >= 100f ? UiTheme.Ember : new Color(0.38f, 0.72f, 0.43f);
-                sprintArc.fillAmount = smoothedRpm / 140f;
+                sprintArc.fillAmount = smoothedRpm / 140f * 0.75f;
             }
             if (readout != null) readout.color = crankFresh ? UiTheme.Ink : new Color32(0xC9, 0x34, 0x00, 0xFF);
         }

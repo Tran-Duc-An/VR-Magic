@@ -184,7 +184,7 @@ namespace LHAN.Combat
             impactSfx = null;
             damageKind = DamageKind.Projectile;
             var body = GetComponent<Rigidbody>();
-            if (body != null) body.linearVelocity = Vector3.zero;
+            if (body != null && !body.isKinematic) body.linearVelocity = Vector3.zero;
         }
 
         private void OnDisable() => launched = false;
