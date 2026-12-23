@@ -1,5 +1,5 @@
 STATUS: RUNNING
-HEARTBEAT: 2026-12-24 03:04:04
+HEARTBEAT: 2026-12-24 03:05:36
 
 ## Done
 - [x] 0. Baseline. Snapshot commit 0bb017a holds all 58 changed files. EditMode baseline 82/82 pass (9.9 s). Console: 1 error,
@@ -14,10 +14,13 @@ HEARTBEAT: 2026-12-24 03:04:04
       pause, HUD, boss, end). UiLayoutTests at 4 resolutions; EditMode 86/86. No Sprout reference outside Legacy (docs history aside).
 - [x] 4. Human characters: every hero, enemy, boss and the shopkeeper is a normal-proportion human (humanoid rig, own + Quaternius clips);
       contact sheets of idle, run, wind-up, strike, sweep, death looked at; played in the real scene, console clean.
+- [x] 5. Combat: 4 attack types x answers tested (MeleeRulesTests 24 cases), wind-up floors, block cost, keyboard + body input; played in the real
+      scene with FightBot: standing still dies in 36 s, block-only dies (guards break), attack-only loses 4 of 10 HP, right answers lose 0.
+      Boss duel: skilled wins unhurt in 53 s, attack-only dies.
+- [x] 6. Enemy AI: EnemyMindTests (18 seeded tests), max 2 attackers observed after fixing the powder carrier. GDD 2.21-2.23.
 
 ## Current
-- [ ] 5 + 6 code is in (MeleeRules, PlayerDefense, WeaponRunner phases, EnemyMind, PlayerHabits, AttackDirector, EnemyBrain, bosses).
-      Next: stamina bar, lighting, tests for every attack x answer and every AI behaviour, GDD + REQUIREMENTS, strings, balance by observed fights.
+- [ ] 7. Vietnamese soldier skins (game-character-pipeline skill).
 
 ## Failed approaches
 (none)

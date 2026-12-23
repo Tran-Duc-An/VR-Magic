@@ -359,3 +359,15 @@ sentence on why. List suspected game bugs separately. Do not fix them.
 
 > Read `Assets/LHAN/Docs/TEST_REQUIREMENTS.md` §1–§3, then do batch N from §8 and nothing else. Read each class under test
 > before using it. Run the tests, meet the "done when" list, and reply in the report format.
+
+## Added on 2026-12-24 (GDD v1.3)
+
+| Class (EditMode) | Covers |
+|---|---|
+| `SoundOffTests` | No source starts while sound is off; the same calls do start one when it is on |
+| `MeleeRulesTests` | Every attack type × every answer, block side and cost, wind-up floors, weapon pace, dash protection, fist height, animator states |
+| `EnemyMindTests` | Reaction time, sight, hearing, memory, no stall, circling, turns, learning, blocking, punishing, feints, fear, archers, determinism |
+| `BodyDefenseTests` | Head drop, rise, slow lean, nod, raised hands |
+
+`LHAN.EditorTools.FightBot` plays real rooms in play mode ("still", "block", "melee", "skilled") and logs the result; use it after any balance change.
+Case IDs above that name dodge immunity, old telegraph times or old enemy names follow GDD v1.3 instead.

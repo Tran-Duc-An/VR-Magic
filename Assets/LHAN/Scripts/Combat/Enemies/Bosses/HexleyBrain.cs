@@ -94,7 +94,20 @@ namespace LHAN.Combat
 
         private IEnumerator FineAt(Vector3 position)
         {
-            yield return new WaitForSeconds(1.2f);
+            // The circle fills up until it blows, so there is always time to walk out of it.
+            const float fuse = 1.2f;
+            var circle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            circle.name = "FloorFine";
+            Destroy(circle.GetComponent<Collider>());
+            circle.GetComponent<Renderer>().material.color = new Color(0.55f, 0.20f, 0.75f);
+            for (float t = 0f; t < fuse; t += Time.deltaTime)
+            {
+                float size = 4f * Mathf.Lerp(0.35f, 1f, t / fuse);
+                circle.transform.position = new Vector3(position.x, 0.02f, position.z);
+                circle.transform.localScale = new Vector3(size, 0.01f, size);
+                yield return null;
+            }
+            Destroy(circle);
             DamagePlayerArea(position, 2f, 2);
         }
 

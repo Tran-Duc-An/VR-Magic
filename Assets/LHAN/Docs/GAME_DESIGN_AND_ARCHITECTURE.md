@@ -35,7 +35,7 @@ This document is the **single source of truth** for the LHAN game. Implementatio
 
 > The Gloomkeep, a very rude castle, swallowed the Ember Relic and now refuses to give it back. Pick a hero,
 > strap into your pedal-powered rig, pump those legs, wave your hands to sling spells, and clear three floors of random
-> rooms full of skeletons who have opinions. Grab shinies. Bonk the boss. Lose? Run it back. It takes eight minutes.
+> rooms full of guards who have opinions. Grab shinies. Bonk the boss. Lose? Run it back. It takes eight minutes.
 
 Visual contrast rule: the world is dark, foggy and torch-lit (Dark Souls mood, §3.9); every text string is short and silly.
 
@@ -338,7 +338,7 @@ Rules, evaluated in this priority order (first match wins); `score` = the rule's
 
 | Pose | Input type | Timing rule | Action | Cooldown / lockout | Notes |
 |---|---|---|---|---|---|
-| `Fist` | **Hold** | Fires immediately on stable, then repeats at weapon cadence while held | Melee attack with active weapon if it is melee; if active weapon is ranged, performs a **Shove** (dmg 1, knockback 3 m, 0.6 s cadence) | Weapon cadence | Auto-targets per §2.5. |
+| `Fist` | **Hold** | Starts a swing at once, then repeats while held. Height of the fist picks the swing (§2.22) | Melee attack with active weapon if it is melee; if active weapon is ranged, performs a **Shove** (dmg 1, knockback 3 m, 0.6 s cadence) | Weapon cadence | Auto-targets per §2.5. |
 | `Point` | **Hold** | Fires immediately, repeats at weapon cadence while held | Ranged attack with active weapon if ranged; if melee weapon active, fires the hero's **Spark** (dmg 2, 0 energy, 2.0/s, 16 m) | Weapon cadence; no fire if energy < cost (toast `LowEnergy`, once per 5 s) | Arm aims at target. |
 | `OpenPalm` | **Hold → release** | Charge starts after 0.25 s held. Release (pose change or hand lost > 0.25 s) with charge ≥ 0.60 s casts. Charge caps at 1.50 s. Auto-release at 4.00 s held. | Cast equipped spell; power = 1.0 at 0.60 s → 1.5 at 1.50 s, linear | Spell cooldown 1.5 s after a cast; energy paid on release | Release < 0.60 s = fizzle, no cost, no cooldown. |
 | `Pinch` | **Tap** | Stable for 0.10–0.70 s, then released | Interact with nearest interactable in 2.0 m (chest, pickup, portal, NPC, special-room object) | 0.4 s | Tap does nothing if no interactable. |
@@ -401,19 +401,25 @@ Head yaw right (user turns head to their right) turns the knight right.
 
 **Crank dash (forward dodge)**: smoothed RPM rises by ≥ 30 within 0.40 s while RPM ≥ 60.
 
-All three dodges consume a dodge charge (§2.7). Without a charge, the trigger is ignored and the charge icon blinks.
+**Duck and jump (quick head move), block (both hands up):** see §2.22. They use the face box, measured in face heights, so distance to the camera does not matter, and slow leaning never triggers them.
+
+All three dashes consume a dash charge (§2.7). Without a charge, the trigger is ignored and the charge icon blinks.
 
 ### 2.6 Keyboard & mouse fallback (always on, also the dev simulator)
 
 | Key | Simulates |
 |---|---|
 | W / Shift+W | Crank 70 RPM / 110 RPM (ramps at 200 RPM/s) |
-| Space | Crank dash |
+| Z | Dash forward |
+| Space | Jump |
+| X or left Ctrl | Duck (hold to stay down) |
+| C or middle mouse (hold) | Block |
 | A / D | Head yaw −20° / +20° (turn left / right) |
 | Q / E | Side dodge left / right |
 | S | Back dodge |
 | Mouse X position | Gaze X (−1 at left edge, +1 at right edge) |
-| Mouse Left (hold) | Fist |
+| Mouse Left (hold) | Fist: slash |
+| Mouse wheel up / down | One thrust / one overhead |
 | Mouse Right (hold) | Point |
 | R (hold) | OpenPalm |
 | F | Pinch (tap / hold) |
@@ -422,7 +428,7 @@ All three dodges consume a dodge charge (§2.7). Without a charge, the trigger i
 | Enter | Confirm the selection at once (no hold) |
 | Mouse Left (click, on a screen) | Select and confirm the clicked card or button |
 | Esc / P | Pause; Esc on Ability select = Change Hero |
-| C | Recalibrate |
+| K | Recalibrate |
 | F1 | Help overlay listing every key (Big Sur rule: every key is listed) |
 
 **The whole game must be playable with keyboard and mouse only**, with no camera, crank or calibration. This is how the game is tested day to day. One full loop on keys:
@@ -433,7 +439,7 @@ All three dodges consume a dodge charge (§2.7). Without a charge, the trigger i
 | Hub: change hero (optional) | W and A / D to walk up to a hero, hold F 0.8 s |
 | Hub: start | W and A / D into the start portal, hold F 0.8 s |
 | Ability select, boon choice | ← / → then Enter, or click a card |
-| Floors and boss | W move, A / D turn, Q / E / S / Space dodge, mouse aim, Left melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
+| Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, C block, mouse aim, Left / wheel melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
 
 - Keys work in every tracking profile at any time, with no mode switch.
@@ -454,10 +460,11 @@ Max HP, Armor, Energy and the start loadout come from the selected hero (§2.20)
 | Max Energy (mana) | Per hero, 140–240 (Crank Knight 180) |
 | Energy regen | 0 in combat; +3/s when the current room has no live enemies. |
 | Energy orbs | +8 energy each (drop table §2.19). |
-| Hit invulnerability | 0.8 s after any damage (knight blinks at 10 Hz). |
+| Hit invulnerability | 0.5 s after any damage. |
+| Stamina | 100; pays for duck, jump, block and missed swings (§2.22) |
 | Dodge charges | 2; each recharges in 2.0 s (one at a time). |
-| Dodge | 3.5 m over 0.25 s (side/back/forward), i-frames 0.30 s from start. |
-| Collider | CapsuleCollider radius 0.35, height 1.8, centre y 0.9. Layer `Player`. |
+| Dash | 3.5 m over 0.25 s (side/back/forward). Safe from arrows and blasts for 0.30 s, never from blades (§2.21). |
+| Collider | CharacterController radius 0.30, height 1.8, centre y 0.9. Layer `Player`. |
 | Interact radius | 2.0 m |
 | Pickup magnet | Gold / orbs inside 3.0 m fly to player at 12 m/s. |
 | Max turn rate | 140 °/s |
@@ -495,7 +502,7 @@ Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving a
 |---|---|
 | Crit chance (base) | 5 % for player; crit = ×2 damage, gold number popup. Enemies never crit. |
 | Knockback | Per weapon (m), applied over 0.15 s, blocked by walls. Bosses immune. |
-| Stagger | Each enemy has `staggerThreshold` damage within 1.5 s → interrupts its telegraph and plays `Hit_B` 0.5 s. |
+| Stagger | Each enemy has `staggerThreshold` damage within 1.5 s → interrupts its wind-up for 0.55 s. A broken guard staggers 1.1 s. |
 | Status: Burn | 1 dmg every 0.5 s for 2.0 s (refreshes, does not stack). Orange tint. |
 | Status: Chill | Move and attack speed −40 % for 1.5 s. Blue tint. Second Chill within 1.5 s = **Freeze** 1.2 s (no actions), then immune to Chill 3 s. |
 | Status: Shock | Next hit on the target deals +3 dmg, consumed on hit, lasts 3 s. |
@@ -505,24 +512,28 @@ Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving a
 
 ### 2.10 Weapons catalog (`WeaponDef` assets in `Assets/LHAN/ScriptableObjects/Weapons/`)
 
-Mesh paths are relative to the pack import folder in §4.1 (`Imported/Models/<Pack>/`). Icons are baked by `IconBaker` (§4.8) into `Assets/LHAN/Art/Icons/Weapons/<id>.png`.
+Changed in v1.3. Every melee weapon has three swings; each is wind-up / strike / recovery, reach from the body centre, damage. The blow lands
+halfway through the strike. Timings aim at the pace of Chivalry 2 (about one sword blow per second; heavy weapons near two seconds); they are our
+own numbers, set by play, not copied values. Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
 
-| id | Name | Kind | Mesh (pack / file) | Grip | Dmg | Rate (/s) | Energy | Range (m) | Hit shape | Knock (m) | Special | Rarity | Price | Anim (Rig_Medium) | Flavor |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `w_rusty_sword` | Rusty Sword | Melee | Adventurers / sword_1handed | R | 4 | 2.2 | 0 | 2.2 | Arc 100° | 0.5 | — | Starter | — | Melee_1H_Attack_Slice_Horizontal | Smells like old victories. |
-| `w_twin_daggers` | Twin Daggers | Melee | FantasyWeapons / dagger_A (×2, L+R) | R+L | 2 | 4.5 | 0 | 1.6 | Arc 70° | 0.2 | +20 % crit | Common | 25 | Melee_Dualwield_Attack_Stab | Stabby, then stabbier. |
-| `w_bonk_hammer` | Big Bonk Hammer | Melee | FantasyWeapons / hammer_B | R | 9 | 1.0 | 0 | 2.4 | Arc 120° | 4.0 | Staggers always | Rare | 45 | Melee_2H_Attack_Chop | Problems? Bonk. Solved. |
-| `w_halberd` | Hall Monitor | Melee | FantasyWeapons / halberd | R | 6 | 1.4 | 0 | 3.4 | Thrust box 1.0 × 3.4 | 1.5 | Pierces all in box | Rare | 45 | Melee_2H_Attack_Stab | Long stick. Long reach. Long story. |
-| `w_greataxe` | Spinny Greataxe | Melee | Adventurers / axe_2handed | R | 8 | 1.1 | 0 | 2.6 | Circle 360° | 2.0 | — | Epic | 70 | Melee_2H_Attack_Spin | Personal space enforcer. |
-| `w_appr_wand` | Apprentice Wand | Ranged | Adventurers / wand | R | 3 | 4.0 | 0 | 16 | Bolt 26 m/s, r 0.15 | 0.2 | — | Starter | — | Ranged_Magic_Shoot | Free sparkles, no refunds. |
-| `w_crossbow` | Pocket Crossbow | Ranged | Adventurers / crossbow_1handed | R | 5 | 2.0 | 1 | 18 | Bolt 30 m/s, r 0.12 | 0.5 | — | Common | 25 | Ranged_1H_Shoot | Point. Click. Ouch. |
-| `w_longbow` | Long-ish Bow | Ranged | FantasyWeapons / bow_A_withString | R | 8 | 1.2 | 2 | 22 | Arrow 34 m/s, r 0.12 | 1.0 | Pierces 1 enemy | Rare | 45 | Ranged_Bow_Release | Arrows sold separately (not really). |
-| `w_ember_staff` | Ember Staff | Ranged | FantasyWeapons / staff_A | R | 6 | 1.5 | 3 | 16 | Fireball 18 m/s, r 0.3, explodes r 1.5 | 1.0 | Burn | Rare | 45 | Ranged_Magic_Shoot | Warm hugs for skeletons. |
-| `w_frost_staff` | Brr Staff | Ranged | FantasyWeapons / staff_B | R | 4 | 3.0 | 2 | 15 | Shard 22 m/s, r 0.2 | 0.3 | Chill | Rare | 45 | Ranged_Magic_Shoot | Keeps your enemies fresh. |
-| `w_throw_axes` | Boomer Axes | Ranged | Adventurers / axe_1handed | R | 7 | 1.0 | 2 | 14 | Arc throw 16 m/s, gravity 9, r 0.3 | 1.5 | Returns to hand (hits again on return) | Common | 25 | Throw | They always come back. Like exes. |
-| `w_spellbook` | Homework Tome | Ranged | Adventurers / spellbook_open | L | 2 ×3 | 1.2 | 4 | 18 | 3 homing missiles 14 m/s, turn 240°/s | 0.2 | Homing | Epic | 70 | Ranged_Magic_Spellcasting | Due yesterday. Hits today. |
+| id | Name | Kind | Swings, or shot | Energy | Rarity | Price | Flavor |
+|---|---|---|---|---|---|---|---|
+| `w_rusty_sword` | Rusty Sword | Melee, one hand | Slash 0.45/0.25/0.45 s, 2 m, 9 · Overhead 0.52/0.25/0.52 s, 2 m, 12 · Thrust 0.42/0.25/0.48 s, 2.4 m, 9 | 0 | Starter | — | Smells like old victories. |
+| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.28/0.2/0.3 s, 1.5 m, 5 · Overhead 0.32/0.2/0.34 s, 1.5 m, 6 · Thrust 0.26/0.2/0.32 s, 1.8 m, 5 | 0 | Common | 25 | Stabby, then stabbier. |
+| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.72/0.3/0.75 s, 2.2 m, 18 · Overhead 0.8/0.3/0.85 s, 2.2 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 12 | 0 | Rare | 45 | Problems? Bonk. Solved. |
+| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.65/0.3/0.7 s, 2.8 m, 13 · Overhead 0.7/0.3/0.75 s, 2.8 m, 17 heavy · Thrust 0.55/0.28/0.6 s, 3.4 m, 13 | 0 | Rare | 45 | Long stick. Long reach. Long story. |
+| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.75/0.32/0.8 s, 2.4 m, 18 · Overhead 0.82/0.32/0.85 s, 2.4 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 11 | 0 | Epic | 70 | Personal space enforcer. |
+| `w_appr_wand` | Apprentice Wand | Ranged | 5 dmg, 1.6/s, 16 m, 26 m/s | 0 | Starter | — | Free sparkles, no refunds. |
+| `w_crossbow` | Pocket Crossbow | Ranged | 10 dmg, 0.8/s, 18 m, 30 m/s | 1 | Common | 25 | Point. Click. Ouch. |
+| `w_longbow` | Long-ish Bow | Ranged | 15 dmg, 0.7/s, 22 m, 34 m/s, pierces 1 | 2 | Rare | 45 | Arrows sold separately (not really). |
+| `w_ember_staff` | Ember Staff | Ranged | 11 dmg, 0.9/s, 16 m, 18 m/s | 3 | Rare | 45 | Warm hugs for cold people. |
+| `w_frost_staff` | Brr Staff | Ranged | 7 dmg, 1.3/s, 15 m, 22 m/s | 2 | Rare | 45 | Keeps your enemies fresh. |
+| `w_throw_axes` | Boomer Axes | Ranged | 12 dmg, 0.7/s, 14 m, 16 m/s, returns | 2 | Common | 25 | They always come back. Like exes. |
+| `w_spellbook` | Homework Tome | Ranged | 4 ×3 dmg, 0.7/s, 18 m, 14 m/s | 4 | Epic | 70 | Due yesterday. Hits today. |
 
-Projectile rules: max lifetime = range / speed; destroyed on `Wall`/`Cover`; pooled (`ProjectilePool`, 64 per prefab). Melee hit: overlap test once at 40 % of the attack clip (`hitTime` field), max 6 targets.
+Holding the attack repeats it. After a hit or a block the recovery is 30 % shorter; a miss pays the full recovery and 8 stamina. A block, dash or
+stagger cancels a wind-up, never a strike. The Greataxe slash hits all around. Projectile rules: max lifetime = range / speed;
+destroyed on `Wall`/`Cover`; pooled (`ProjectilePool`, 64 per prefab). A melee blow touches at most 6 targets.
 
 ### 2.11 Spells (`SpellDef` assets, `ScriptableObjects/Spells/`)
 
@@ -576,35 +587,48 @@ Mesh for floor pickups: Dungeon / `bottle_A_labeled_brown` (red, tinted #FF453A)
 
 ### 2.14 Enemy roster (`EnemyDef` assets, `ScriptableObjects/Enemies/`)
 
-All enemies use the KayKit `Rig_Medium` skeleton and clips (§4.4). HP is scaled per floor: F1 ×1.0, F2 ×1.25, F3 ×1.5 (rounded up). Damage is not scaled.
+Changed in v1.3: the garrison is human. Models: `Art/Characters/Models/<id>.fbx` (§4.3). The ids keep their old names so saves, floors and tests stay
+valid. HP is scaled per floor: F1 ×1.0, F2 ×1.15, F3 ×1.3 (rounded up). Damage is not scaled.
 
-| id | Name | Model (Skeletons pack) | Props on `handslot.r` / `.l` | HP | Speed (m/s) | Aggro (m) | Attack | Dmg | Telegraph (s) | Hitbox | Recovery (s) | Stagger thr. | Budget | Drop weights (gold / orb / none) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `e_bonelet` | Bonelet | Skeleton_Minion | — / — | 8 | 2.6 | 30 (always) | Lunge-swipe | 1 | 0.50 | Arc 90°, r 1.4 | 0.80 | 4 | 1 | 60 / 25 / 15 |
-| `e_rattle_guard` | Rattle Guard | Skeleton_Warrior | Skeleton_Axe / Skeleton_Shield_Large_A | 20 | 1.8 | 30 | Overhead chop | 1 | 0.70 | Box 1.2 × 1.8 ahead | 1.00 | 10 | 3 | 70 / 25 / 5 |
-| `e_sneak_bones` | Sneak Bones | Skeleton_Rogue | Skeleton_Blade / Skeleton_Blade | 10 | 4.2 | 30 | Dash-stab (dashes 5 m) | 1 | 0.45 | Capsule along dash, r 0.6 | 1.20 | 5 | 2 | 60 / 30 / 10 |
-| `e_bone_archer` | Bone Archer | Skeleton_Rogue | Skeleton_Crossbow / — | 10 | 2.2 | 30 | Bolt 14 m/s, keeps 8–12 m distance | 1 | 0.60 (red laser line) | Projectile r 0.15 | 1.40 | 5 | 2 | 60 / 30 / 10 |
-| `e_hex_skull` | Hex Skull | Skeleton_Mage | Skeleton_Staff / — | 14 | 2.0 | 30 | 3-bolt spread 30°, 10 m/s, keeps 10–14 m | 1 per bolt | 0.80 (purple glow) | Projectile r 0.2 | 1.80 | 7 | 3 | 55 / 40 / 5 |
-| `e_barrel_mimic` | Barrel Buddy | Dungeon / barrel_large (no rig; hops) | — | 12 | 3.0 | 12 | Self-destruct when ≤ 2 m: explodes r 2.5 | 2 | 1.00 (flashing red) | Sphere r 2.5 | — | — | 1 | 80 / 20 / 0 |
-| `e_bone_brute` | Bone Brute | Skeleton_Warrior ×1.5 scale | Skeleton_Axe ×1.5 / — | 60 | 1.6 | 30 | Ground slam, shockwave ring 0→4 m over 0.5 s | 2 | 1.00 | Ring width 0.8 | 1.60 | 20 | 6 | 100 (×3 gold) / 0 / 0 |
+| id | Name | In hand (R / L) | HP | Walk / run (m/s) | Attacks: wind-up, reach, damage | Stagger thr. | Budget | Notes; drops gold / orb / none |
+|---|---|---|---|---|---|---|---|---|
+| `e_bonelet` | Levy | p_club | 22 | 1.4 / 3 | Slash 0.75 s, 1.7 m, 1; Overhead 0.8 s, 1.7 m, 1 | 12 | 1 | 60 / 25 / 15 |
+| `e_rattle_guard` | Shieldman | p_axe / p_shield | 40 | 1.3 / 2.6 | Overhead 0.8 s, 1.9 m, 1; Slash 0.75 s, 1.9 m, 1; Sweep (heavy) 1.05 s, 2 m, 2 | 24 | 3 | blocks; 70 / 25 / 5 |
+| `e_sneak_bones` | Cutthroat | w_twin_daggers / w_twin_daggers | 24 | 1.9 / 4.4 | Thrust 0.62 s, 2 m, 1; Slash 0.62 s, 1.4 m, 1 | 12 | 2 | 60 / 30 / 10 |
+| `e_bone_archer` | Crossbowman | w_crossbow | 18 | 1.5 / 2.8 | Aims 0.85 s, bolt at 16 m/s, keeps 7-11 m. Wind-up 0.85 s, 1 dmg | 12 | 2 | 60 / 30 / 10 |
+| `e_hex_skull` | Hexer | w_frost_staff | 22 | 1.3 / 2.4 | Three slow bolts after a 1.0 s chant. Wind-up 1 s, 1 dmg | 12 | 3 | 55 / 40 / 5 |
+| `e_barrel_mimic` | Powder Carrier | — | 16 | 1.6 / 3.4 | Runs in, lights the keg, blows up after 1.1 s in radius 2.5 m. Wind-up 1.1 s, 2 dmg | 12 | 1 | 80 / 20 / 0 |
+| `e_bone_brute` | Executioner | p_execaxe | 90 | 1.2 / 2.2 | Overhead (heavy) 1.2 s, 2.8 m, 2; Slash (heavy) 1.1 s, 2.7 m, 2; Sweep (heavy) 1.1 s, 2.6 m, 2 | 48 | 6 | elite; 100 / 0 / 0 |
 
-Enemy AI (`EnemyBrain`, simple state machine): `Spawning (1.0 s, Skeletons_Awaken_Floor) → Chase → Telegraph → Attack → Recover → Chase`, plus `Hurt (Hit_A 0.3 s, only on stagger)`, `Dead (Skeletons_Death, 1.2 s, then despawn)`. Chase steering: move toward the player (melee) or toward a point at preferred range on the line to the player (ranged), with separation (push apart if < 1.2 m) and a per-room flow field over 1 m cells (§3.8) to route around cover. Attack starts when in range: melee `range = hitbox reach`, ranged when in preferred band with line of sight.
+Wind-ups are never shorter than 0.6 s (light) or 1.0 s (heavy), for champions too. The attacker turns with the player during the wind-up and fixes
+its aim 0.18 s before the strike. A blocked attacker is open for its recovery + 0.4 s. Damage of at least the stagger threshold within 1.5 s
+interrupts any wind-up. How they think: §2.23.
 
-**Champion variant** (Champion rooms only, `ChampionModifier`): HP ×2.5, +1 dmg, telegraph ×0.85, golden emissive tint `#FFD60A` at 0.6, scale ×1.15, drops +10 gold guaranteed.
+**Champion variant** (Champion rooms only): HP ×2.5, +1 dmg, wind-up ×0.9 (never under the floor above), feints twice as often, never backs off, warm gold tint, scale ×1.15, drops +10 gold guaranteed.
 
 Max simultaneous enemies alive: 12.
 
 ### 2.15 Bosses (floor 3, one per run, chosen with `Rng.Stream.Layout`: 50 / 50)
 
-**Boss A — Sir Rattlebones** (`b_rattlebones`): model Skeleton_Warrior ×2.2 scale, `handslot.r` Adventurers / sword_2handed ×2.2, `handslot.l` Skeleton_Shield_Large_B ×2.2. HP **520**. Speed 2.4. Immune to knockback and Freeze (Chill only slows 20 %). Contact damage 1.
+**Boss A — Sir Rattlebones** (`b_rattlebones`): a knight in black plate with a greatsword, scale ×1.25. HP **300**. Speed 2.4. Immune to knockback
+and Freeze. Every blow follows the melee rules (§2.21), so each has a right answer. **Opening:** after a miss, a block or a wall he takes ×1.5 damage
+until he recovers.
 
-| Phase | HP range | Moves (picked in order, loop) | Transition |
-|---|---|---|---|
-| P1 | 100–60 % | (1) **Triple Chop**: 3 chops, each 0.6 s telegraph, box 2.0 × 3.5 ahead, dmg 1, anim Melee_2H_Attack_Chop. (2) **Shield Charge**: 0.8 s telegraph, charges 12 m at 10 m/s, capsule r 1.2, dmg 2, stops on wall → stunned 1.5 s (takes ×1.5 dmg). (3) Rest 1.5 s. | At 60 %: 1.5 s invulnerable roar (`Skeletons_Taunt`), knocks player back 4 m, summons 4 Bonelets. |
-| P2 | 60–25 % | (1) **Spin to Win**: 1.0 s telegraph, spins 3.0 s moving toward player at 3 m/s, circle r 3.0, dmg 1 per 0.5 s, anim Melee_2H_Attack_Spinning. (2) **Shockwave Slam**: 1.0 s telegraph, 3 rings 0→10 m over 1.2 s each 0.6 s apart, ring width 0.8, dmg 2. (3) Summon 3 Bonelets if fewer than 3 alive (every ~12 s). | At 25 %: roar 1.5 s, arena edges spawn 4 floor-spike tiles (`floor_tile_big_spikes`) pulsing 1.0 s on / 2.0 s off, dmg 1. |
-| P3 | 25–0 % | Speed ×1.3, telegraphs ×0.8. Repeats P1 (1)(2) and P2 (2) alternately. **Relic Beam**: every 15 s, 1.2 s telegraph, rotating beam 18 m long, 1.0 m wide, 120°/s for 3 s, dmg 2. | HP 0 → `Skeletons_Death`, relic (`chest_gold` ×1.2 with gold particle) drops. |
+| Blow | Wind-up (s) | Reach (m) | Dmg | | Blow | Wind-up (s) | Reach (m) | Dmg |
+|---|---|---|---|---|---|---|---|---|
+| Chop (overhead) | 0.75 | 2.7 | 1 | | Reap (low sweep, heavy) | 1.05 | 2.9 | 2 |
+| Cut (slash) | 0.75 | 2.6 | 1 | | Cleave (slash, heavy) | 1.10 | 3.0 | 2 |
+| Lunge (thrust) | 0.80 | 3.0 + 1.2 step | 1 | | Hammer (overhead, heavy) | 1.15 | 3.2 | 2 |
 
-**Boss B — Chancellor Hexley** (`b_hexley`): model Skeleton_Mage ×2.0, `handslot.r` Skeleton_Staff ×2.0, hovers 0.5 m above ground. HP **460**. Speed 2.0 (teleports). Same immunities.
+| Phase | HP | Loop |
+|---|---|---|
+| P1 | 100–60 % | Chop + Cut, Lunge; every third round **Charge**: 1.0 s wind-up, 9 m/s for 1.1 s, dmg 2; a wall stuns him 1.8 s |
+| P2 | 60–25 % | Cut + Reap, Lunge + Cleave, Hammer; every fourth round Charge |
+| P3 | 25–0 % | Chop + Cut + Reap, Cleave + Lunge, Cut + Hammer; speed ×1.3, wind-ups ×0.85 but never under 0.6 / 1.0 s |
+
+Between rounds he waits about 1.1 s. Each new phase starts with a 1.5 s roar: he is invulnerable and pushes the player back 4 m (walls respected).
+
+**Boss B — Chancellor Hexley** (`b_hexley`): a robed old chancellor with a fire staff, scale ×1.2. HP **240**. Speed 2.0 (teleports). Same immunities.
 
 | Phase | HP range | Moves | Transition |
 |---|---|---|---|
@@ -672,7 +696,7 @@ One event per Special room, weighted draw with `Rng.Stream.Layout`; no event rep
 | `ev_fountain` | Healing Puddle | 15 | Dungeon / barrel_large_decorated ×1 + floor_tile_grate_open, blue point light | Pinch tap (once) | Heal 3 HP, armor full, energy full | "Smells fine. Probably fine." |
 | `ev_dice` | Bone Dice | 15 | Board Game / D20 (×4 scale) on Dungeon / table_medium | Pinch tap (once) | Roll d20 (`Rng.Stream.Loot`): 1–5 lose 15 gold (min 0) · 6–14 gain 20 gold · 15–19 weapon (Rare) · 20 Legendary boon | "Feeling lucky, punk?" |
 | `ev_weapon_rack` | Weapon Rack | 15 | Dungeon / shelves + sword_shield | Pinch-hold on one of 2 weapons | Choose 1 of 2 weapons (rarity Rare 60 / Epic 40); the other vanishes | "Free samples. Take one." |
-| `ev_ambush` | Crypt Ambush | 15 | Halloween / coffin_decorated ×3, crypt | Entering locks doors | Champion fight: 1 champion Rattle Guard + budget 6 wave; reward gold chest | "Something is knocking. From inside." |
+| `ev_ambush` | Crypt Ambush | 15 | Halloween / coffin_decorated ×3, crypt | Entering locks doors | Champion fight: 1 champion Shieldman + budget 6 wave; reward gold chest | "Something is knocking. From inside." |
 | `ev_lectern` | Spell Lectern | 13 | Adventurers / spellbook_open on Dungeon / table_small + candle_triple | Pinch-hold | Replace your spell with a random different spell (Rare 70 / Epic 30) | "Read me. Out loud. Badly." |
 | `ev_presents` | Suspicious Presents | 12 | Holiday / present_A_red, present_B_green, present_C_blue | Pinch tap one (others vanish) | 3 boxes, shuffled: 25 gold · random potion ×2 · Barrel Buddy pops out (one champion Barrel Buddy) | "Which one is the mimic?" |
 
@@ -706,6 +730,56 @@ Rules:
 - Boons add to the hero's own maximums (Barbarian with Thick Bones ×3 = 11 HP).
 - Default hero on first launch: `h_knight`.
 
+### 2.21 Melee rules (`LHAN.Combat.MeleeRules`)
+
+One function decides every blow, for the player, soldiers and bosses alike: attack type + distance + what the target is doing → miss, hit, blocked or
+guard broken. Nothing else (no random miss, no hidden dodge frames) changes the result.
+
+| Attack | Space it covers | Duck | Jump | Side step | Dash back | Block (front) |
+|---|---|---|---|---|---|---|
+| **Overhead** (vertical) | Lane ±0.55 m, to its reach | hit | hit | **safe** | safe if out of reach | costs stamina |
+| **Slash** (horizontal) | Arc ±75° | **safe** | hit | hit | **safe** | costs stamina |
+| **Thrust** | Lane ±0.40 m, longest reach, lunges | hit | hit | **safe** | safe only if far | costs stamina |
+| **Sweep** (low) | Arc ±80° | hit | **safe** | hit | **safe** | costs stamina |
+
+- A dash protects against arrows and blasts for 0.30 s. **Against a blade it gives no immunity**: only being somewhere else helps.
+- After taking damage the player cannot be hurt again for 0.5 s.
+- Poses tell the types apart at a glance: overhead = weapon above the head, slash = drawn back at the shoulder, thrust = point forward with the hand
+  at the hip, sweep = crouched with the weapon low.
+
+### 2.22 Defence and stamina (`LHAN.Player.PlayerDefense`)
+
+| Move | Keyboard | Body | Time | Stamina |
+|---|---|---|---|---|
+| Duck | X or left Ctrl (hold to stay down) | Quick head drop: 0.35 face heights within 0.25 s | 0.75 s | 8 |
+| Jump | Space | Quick head rise, same limits | 0.62 s, feet clear 0.25 m for the middle part | 12 |
+| Block | C or middle mouse (hold) | Both hands raised to the face, 0.10 s | while held | 22 per light blow, 40 per heavy |
+| Dash | Q / E / S / Z | Head tilt, long blink, cadence burst (§2.5) | 0.25 s, 3.5 m | none, uses a dash charge |
+
+Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
+the guard: full damage and 0.8 s stagger. Move speed: blocking ×0.55, ducking ×0.45, wind-up ×0.75, strike ×0.6, recovery ×0.8.
+
+**Choosing the swing.** Mouse: left button = slash, wheel up = thrust, wheel down = overhead. Fist: raised above the eyes = overhead, low in front of the
+belly (1.6 face heights under the face) = thrust, anywhere between = slash. The choice is made when the fist closes.
+
+### 2.23 How enemies think (`LHAN.Combat.EnemyMind`)
+
+The mind is plain code without a scene, seeded per enemy, so tests can watch it. It is **fair**: it knows only what it can see or hear, acts after its
+own reaction time (0.25–0.40 s), never reads input, and every blow keeps its visible wind-up.
+
+| Behaviour | Rule |
+|---|---|
+| Sight | 16 m, 65° to each side, blocked by walls and cover; within 2.5 m it notices you anyway |
+| Hearing | Swings 9 m, shots 7 m, spells 14 m; goes to look at the place, not at you |
+| Memory | Loses sight for 0.6 s → searches the last place it saw you, then around it. In a locked room shouts narrow the search every 5 s, so a fight never stalls |
+| Taking turns | `AttackDirector`: at most **two** attack at the same time, powder carriers and archers included. After its attack an enemy rests 1.2 s, so others get a turn |
+| Without a turn | Holds 1.3 m outside its reach and circles, which brings the group around your sides |
+| Learning | `PlayerHabits` remembers your last 8 answers in this run. Always ducking invites overheads; always side-stepping invites slashes; always stepping back invites thrusts; always jumping invites overheads; always blocking invites heavy blows. Forgotten when a new run starts |
+| Blocking | Shieldmen block 35 % of the swings they see, +15 % for each repeat of the same swing, at most 80 %. Others may hop back instead |
+| Punishing | A swing that hits nobody is answered by the quickest attack in 75 % of cases, if there is a free turn |
+| Feints | 12 % (Cutthroat 22 %, champions double): breaks off at 60 % of the wind-up and follows with a different attack. Never twice in a row |
+| Fear | Common soldiers back off for 1.8–3 s once under 35 % health, and once when the last of three or more. Elites, champions and the Executioner never do |
+
 ---
 
 ## 3. Procedural Level Generation (Soul Knight style)
@@ -736,10 +810,10 @@ Room type → size: Spawn Small · Combat Normal · Champion Normal · Chest Sma
 | Loot room | Chest | Shop | Shop |
 | Special (!) room | 1 | 1 | 1 |
 | Exit | Portal | Portal | Boss |
-| Waves per combat room | 2 | 3 | 3 |
-| Wave budgets | [6, 8] | [7, 9, 10] | [9, 11, 12] |
+| Waves per combat room | 2 | 2 | 2 |
+| Wave budgets (fewer, longer fights since v1.3) | [4, 5] | [5, 7] | [6, 7] |
 | Enemy pool (allowed ids) | bonelet, sneak_bones, bone_archer, barrel_mimic | + rattle_guard, hex_skull | + bone_brute (max 1 per wave) |
-| Enemy HP scale | 1.0 | 1.25 | 1.5 |
+| Enemy HP scale | 1.0 | 1.15 | 1.3 |
 | Floor tile variant mix | large 80 % / large_rocks 15 % / big_grate 5 % | 70 / 20 / 10 | 75 / 15 / 10 |
 | Banner colour | `banner_patternA_red` | `banner_patternB_blue` | `banner_triple_yellow` |
 | Fog colour / density | #0B0D12 / 0.030 | #0D0B12 / 0.035 | #120B0B / 0.040 |
@@ -938,7 +1012,7 @@ L . . . . . L
 ### 3.8 Waves & navigation
 
 **`WaveDirector`** (per combat room):
-1. For wave k, budget = recipe.waveBudgets[k]. Fill by repeatedly picking an enemy id uniformly from the floor pool whose budget cost ≤ remaining budget (Bone Brute max 1 per wave; Barrel Buddy max 2 per wave), until remaining = 0 or nothing fits.
+1. For wave k, budget = recipe.waveBudgets[k]. Fill by repeatedly picking an enemy id uniformly from the floor pool whose budget cost ≤ remaining budget (Executioner max 1 per wave), until remaining = 0 or nothing fits.
 2. Spawn points: the room's `S` tiles sorted by distance to player descending; use points ≥ 7 m from the player first; one enemy per point per wave; if more enemies than points, reuse farthest points with 1.2 m offsets.
 3. Spawn telegraph: summoning circle decal (procedural, red, r 0.8) for 1.0 s, then enemy enters `Spawning`.
 4. Next wave starts when alive ≤ 1 **or** 20 s after the current wave finished spawning, whichever is first. Final wave must be fully killed.
@@ -1037,6 +1111,20 @@ Rules:
 
 ### 4.3 Model mapping (zip entry → Unity path → use)
 
+**People (v1.3).** Every hero, enemy, boss and the shopkeeper is a human of normal proportions (about 7.5 heads tall), all on one 65-bone skeleton with a
+Humanoid avatar. KayKit characters and skeletons are no longer used by any game prefab; the KayKit rows below apply to **props only**.
+
+| Step | Where |
+|---|---|
+| Sources (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy, hair | `itch-assets/` (git-ignored) |
+| Recipes: outfit parts + armour, robes and hats grown or lathed from the body | `ArtSource/Characters/charlib.py`, `make_characters.py`, `make_vietnam.py` |
+| Weapons and shields (original) | `ArtSource/Characters/make_weapons.py` |
+| Material patterns: cloth, leather, metal, mail, scale, lamellar, fur, wicker, wood (original) | `ArtSource/Characters/make_patterns.py` |
+| Exports | `Art/Characters/{Models,Weapons,Animations,Textures}` |
+| Import: avatars, URP materials from material names, weapon sockets | **LHAN ▸ Build ▸ Import Characters** (`CharacterFactory`), part of Rebuild Prefabs |
+
+The PSX Characters Sampler was tried on paper and left out: 256 px PS1 textures clash with these models.
+
 Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scaled for Unity); characters come from `Characters/fbx` (Adventurers) and `characters/fbx` (Skeletons); clips from `Animations/fbx/Rig_Medium`. Each pack's atlas PNG is imported next to its meshes.
 
 **Dungeon** (`KayKit_Dungeon_Pack_1.1_FREE/Assets/fbx(unity)/` → `Imported/Models/Dungeon/`), atlas `dungeon_texture.png`:
@@ -1078,44 +1166,21 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 
 **Prefabs** (built by **LHAN ▸ Build ▸ Rebuild Prefabs**, `PrefabFactory`, into `Assets/LHAN/Prefabs/`): `Player/CrankKnight.prefab` (all player logic, model in child `Model`), `Heroes/<id>.prefab` (5, model only: swapped into `Model`, and used for the Hub heroes), `Enemies/<id>.prefab` (7), `Bosses/<id>.prefab` (2), `Weapons/<id>.prefab` (12, world pickups + held versions), `Props/<template char>.prefab` (one per legend char), `Rooms/Tiles/{Floor,Wall,Doorway,Pillar,Torch}.prefab`, `Pickups/{Coin,EnergyOrb,HpOrb,Potion_<id>}.prefab`, `Interactables/{Chest,GoldChest,Portal,ShopPedestal,EventAltar...}.prefab`, `NPC/<name>.prefab`.
 
-### 4.4 Animation mapping (`Rig_Medium`, Generic, shared Knight avatar)
+### 4.4 Animation mapping (Humanoid, one controller for every fighter)
 
-Clip FBX: `KayKit_Character_Animations_1.1/Animations/fbx/Rig_Medium/Rig_Medium_{General, MovementBasic, MovementAdvanced, CombatMelee, CombatRanged, Special, Tools, Simulation}.fbx` → `Imported/Models/Animations/`. (`Rig_Medium_Tools` and `Rig_Medium_Simulation` provide `Waving` and `Cheering` only.)
+`Fighter.controller` is built by `HumanAnimatorFactory`; `FighterAnimator` enters its states by name and stretches each clip to the time the design
+gives it, so what the player sees is what the rules use.
 
-**Player Animator** (`Assets/LHAN/Animation/CrankKnight.controller`, built by `AnimatorFactory`):
-
-| Layer | State | Clip | Notes |
+| Layer | State | Clip | Source |
 |---|---|---|---|
-| Base (full body) | Locomotion (1D blend on `Speed`) | Idle_A (0), Walking_A (1.6), Running_A (4.0), Running_B (6.0) | |
-| Base | Dodge_F / Dodge_L / Dodge_R / Dodge_B | Dodge_Forward / Dodge_Left / Dodge_Right / Dodge_Backward | Trigger `Dodge` + int `DodgeDir`, speed adjusted to 0.25 s |
-| Base | Hurt | Hit_A | |
-| Base | Death | Death_A → hold Death_A_Pose | |
-| Base | Victory | Cheering | Run end victory |
-| Base | Hub idle variety | Idle_B every 8 s | |
-| UpperBody (avatar mask: spine, chest, arms, head) | Empty | — | Weight 1 |
-| UpperBody | Melee_* | the weapon's clip (§2.10) | Trigger `Attack`, playback speed = clipLength × weaponRate (min 0.6×, max 2.5×) |
-| UpperBody | Ranged_* | Ranged_1H_Shoot / Ranged_Bow_Release / Ranged_Magic_Shoot / Throw | same |
-| UpperBody | Charge | Ranged_Magic_Spellcasting_Long (loop) | while Charging |
-| UpperBody | Cast | Ranged_Magic_Spellcasting | 0.45 s |
-| UpperBody | Interact | Interact / PickUp | |
-| UpperBody | Swap / Potion | Use_Item | |
-| UpperBody | Skill | Ranged_Magic_Raise | |
+| Base | `Guard_1H`, `Guard_2H`: 2D blend on `MoveX`, `MoveZ` (m/s) | Guard, Step_F/B/L/R at 1.4, Jog at 3.6, Sprint at 6.2 | Own; Jog and Sprint: UAL |
+| Base | `Relaxed` (Hub): 1D blend | Idle, Walk, Jog, Sprint | UAL |
+| Both | `<Slash, Overhead, Thrust, Sweep>_<1H, 2H>_<Windup, Strike, Recover>` | One 60-frame clip per attack and grip, cut at frames 24 and 36 | Own |
+| Both | Block, BlockHit, Duck (1H, 2H), Dash_L/R/B/F, Jump, Stagger, Bow | same | Own |
+| Both | Hurt, Death, Spawn, Roar, Cast, Cast_Hold, Cast_Raise, Throw, Shoot, Aim, Drink, Interact | Hit_Chest, Death01, LayToIdle, Yes, Spell_Simple_*, OverhandThrow, Pistol_* | UAL |
 
-**Enemy Animator** (`Enemy.controller`, override controllers per enemy):
-
-| State | Default clip | Overrides |
-|---|---|---|
-| Spawn | Skeletons_Awaken_Floor | Brute: Skeletons_Awaken_Standing |
-| Idle | Skeletons_Idle | Archer: Ranged_1H_Aiming (loop) |
-| Chase | Skeletons_Walking | Sneak Bones: Running_A; Brute: Walking_C |
-| Telegraph | Melee_2H_Idle (loop) | Archer: Ranged_1H_Aiming; Hex Skull: Ranged_Magic_Raise; Sneak: Crouching |
-| Attack | Melee_1H_Attack_Chop | Bonelet: Melee_Unarmed_Attack_Punch_A; Guard: Melee_1H_Attack_Chop; Sneak: Melee_Dualwield_Attack_Stab; Archer: Ranged_1H_Shoot; Hex: Ranged_Magic_Shoot; Brute: Melee_2H_Attack_Chop |
-| Hurt | Hit_B | |
-| Death | Skeletons_Death | |
-| Taunt (bosses, phase change) | Skeletons_Taunt_Longer | |
-| Boss special | Melee_2H_Attack_Spinning (Spin), Melee_Block_Attack (Shield Charge), Ranged_Magic_Summon (summons), Ranged_Magic_Spellcasting_Long (spiral) | |
-
-**NPC Animator** (`Npc.controller`, shopkeeper and unplayed Hub heroes): Idle_A / Idle_B alternate; on pinch-talk play `Waving`. A hero being played uses the Player Animator.
+Own clips: `ArtSource/Characters/make_combat_anims.py`. UAL = Quaternius Universal Animation Library 1 and 2 (CC0), trimmed by `trim_library.py`.
+The `Upper` layer (humanoid mask: body, head, arms) plays the same states over walking legs. `HubPerson.controller` serves the Hub and the shopkeeper.
 
 ### 4.5 Icon mapping (Free Icon Pack → `Imported/Resources/LHAN/Icons/<Category>/<File>`)
 

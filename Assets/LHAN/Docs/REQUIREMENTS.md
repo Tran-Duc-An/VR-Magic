@@ -1,6 +1,6 @@
 # RELIC RUN — Functional & Non-Functional Requirements (LHAN)
 
-Version 0.4 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
+Version 0.5 (draft) · 2026-12-24 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
 
 This document says **what** RELIC RUN must do and how well. The design doc,
 [GAME_DESIGN_AND_ARCHITECTURE.md](GAME_DESIGN_AND_ARCHITECTURE.md) ("GDD"), says **how**, and stays the single source of
@@ -74,6 +74,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-INP-11 | Calibration shall capture neutral head and gaze over 2.0 s, restart if the player moves too much, and be repeatable from the pause menu. | Must | §1.6, §2.5 | Test needed |
 | FR-INP-12 | Every action and every screen shall also be usable on keyboard and mouse, at any time, with no mode switch. | Must | §2.6 | Play test |
 | FR-INP-13 | The knight's arms shall mirror the player's tracked arms. | Should | §5.6 | Play test |
+| FR-INP-15 | A quick head drop shall duck, a quick head rise shall jump, and both hands raised to the face shall block. Slow leaning and nodding shall do nothing. | Must | §2.5, §2.22 | BodyDefenseTests |
 | FR-INP-14 | The full loop (title, hero select, ability select, three floors, boss, victory or death, back to hero select) shall be playable and testable with keyboard and mouse only, with no camera, crank or calibration. | Must | §2.6 | Play test with camera and crank unplugged |
 
 ### 3.3 Combat
@@ -82,18 +83,27 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 |---|---|---|---|---|
 | FR-CMB-01 | The player shall have HP, regenerating armor and energy; damage shall reduce armor before HP. | Must | §2.7 | CombatSystemTests |
 | FR-CMB-02 | Energy shall regenerate at 3 per second outside combat, and not at all during combat. | Must | §2.7 | Test needed |
-| FR-CMB-03 | The player shall have two dodge charges, each recharging in 2.0 s, and be immune to damage for the first 0.30 s of a dodge. | Must | §2.7 | Test needed |
+| FR-CMB-03 | The player shall have two dash charges, each recharging in 2.0 s. A dash shall protect from arrows and blasts for 0.30 s, and never from a blade. | Must | §2.7, §2.21 | MeleeRulesTests |
 | FR-CMB-04 | The player shall carry two weapons, one spell and one potion type (up to 3), starting with the selected hero's loadout. | Must | §2.7, §2.20 | Play test |
 | FR-CMB-05 | The game shall provide the 12 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
 | FR-CMB-06 | Attacks shall assist aim toward a visible enemy inside a 30° half-angle cone, and lock on after 0.5 s. | Must | §2.5 | Test needed |
 | FR-CMB-07 | Spell power shall scale with charge time from 1.0× at 0.60 s to 1.5× at 1.50 s. Releasing early shall cost nothing. | Must | §2.3 | Test needed |
 | FR-CMB-08 | The hero skill Rally Crank shall raise attack rate and speed for 5.0 s, refill dodges, then cool down for 15 s. | Should | §2.12 | Test needed |
 | FR-CMB-09 | The game shall support Burn, Chill, Freeze and Shock effects. | Should | §2.9 | Test needed |
-| FR-CMB-10 | The game shall provide seven enemy types, each showing a visible telegraph before it attacks. | Must | §2.14 | Play test |
+| FR-CMB-10 | The game shall provide seven enemy types, each showing a visible wind-up before it attacks: at least 0.6 s for light and 1.0 s for heavy blows, champions included. | Must | §2.14 | MeleeRulesTests |
 | FR-CMB-11 | Champion rooms shall contain stronger, visibly marked enemies. | Should | §2.14 | Play test |
 | FR-CMB-12 | Floor 3 shall end with one of two bosses, chosen at random, each with three phases changing at 60 % and 25 % HP. | Must | §2.15 | Test needed |
 | FR-CMB-13 | Each hero shall have its own HP, armor, energy, two starting weapons (one melee, one ranged) and starting spell, as listed in the GDD. | Must | §2.20 | Test needed |
 | FR-CMB-14 | The game shall provide ten hero skills, two per hero, with the effects, durations and cooldowns in the GDD. | Must | §2.12 | Test needed |
+| FR-CMB-15 | Melee attacks shall be of four types (overhead, slash, thrust, low sweep), told apart by pose, each with its own right answers: side step, duck, jump or distance. | Must | §2.21 | MeleeRulesTests |
+| FR-CMB-16 | The same rules shall decide blows by the player, soldiers and bosses. | Must | §2.21 | MeleeRulesTests |
+| FR-CMB-17 | Blocking shall work from the front only, cost stamina by the weight of the blow, and break when stamina runs out. | Must | §2.22 | MeleeRulesTests |
+| FR-CMB-18 | Player swings shall have a wind-up, strike and recovery that depend on the weapon; a missed swing shall cost more than a hit. | Must | §2.10 | MeleeRulesTests |
+| FR-CMB-19 | At most two enemies shall attack at the same time. | Must | §2.23 | EnemyMindTests |
+| FR-CMB-20 | Enemies shall act only on what they could see or hear, after a reaction time of 0.25–0.40 s, and never on player input. | Must | §2.23 | EnemyMindTests |
+| FR-CMB-21 | Enemies shall search the last place they saw the player, circle at weapon distance, punish misses, feint, block, and adapt to repeated answers within a run. | Should | §2.23 | EnemyMindTests |
+| FR-CMB-22 | Common soldiers shall back off when badly hurt or left alone; elites shall not. | Should | §2.23 | EnemyMindTests |
+| FR-CMB-23 | Fights shall reward reading and positioning: standing still or only blocking shall lose the first room, and right answers shall clear it unhurt. | Must | Owner's note, 2026-12-23 | FightBot (editor): still, block, melee, skilled |
 
 ### 3.4 Dungeon
 
@@ -129,6 +139,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low energy, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
 | FR-UI-07 | The pause menu shall let the player change dominant hand and input source, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
+| FR-UI-10 | Every person in the game shall have normal human proportions. | Must | §4.3 | Inspection (character sheets) |
 | FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
 | FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |
 | FR-AUD-02 | **Deferred.** When the owner starts the sound stage, combat, pickup and UI actions shall play sound effects generated at startup. | Later | §5.10 | AudioRecipeTests |
@@ -234,8 +245,7 @@ requirement missing from this list has not been shown to be met.
 
 | Requirement | Gap | Where |
 |---|---|---|
-| FR-INP-05 | Gaze is never passed to aiming. | `AimResolver.SetAim` has no caller |
-| FR-INP-06 | Forward dash works from the Space key only, not from the crank. | `TrackingInputHub` |
+| FR-INP-06 | Forward dash works from the Z key only, not from the crank. | `TrackingInputHub` |
 | FR-INP-10 | The dominant hand is fixed to right. | `TrackingInputHub.Tick` |
 | FR-INP-11 | Recalibrate in the pause menu only shows a message. The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
 | FR-UI-07 | There are no hand or input settings. | `PauseMenu` |
