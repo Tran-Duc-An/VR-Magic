@@ -24,6 +24,15 @@ namespace LHAN.Tests
         }
 
         [Test]
+        public void KeysGoOnFromAClickedRow()
+        {
+            navigator.Configure(4, UiSelectionAxis.StepRows, 0);
+            navigator.SetSelection(2);
+            navigator.MoveByKey(-1);
+            Assert.AreEqual(1, navigator.SelectedIndex);
+        }
+
+        [Test]
         public void EnterOnAStepRowGoesOnInsteadOfChangingIt()
         {
             var seen = new List<string>();

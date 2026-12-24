@@ -39,7 +39,7 @@ namespace LHAN.UI
                 bool next = i == Continue;
                 var size = next ? new Vector2(400f, 88f) : new Vector2(740f, 190f);
                 rows[i] = UiFactory.Button(root, "Row" + i, next ? Strings.LoadoutContinue : string.Empty, size, new Vector2(0f, next ? -370f : 240f - i * 206f), 34);
-                rows[i].onClick.AddListener(() => { Unfocus(); Select(index); Activate(); });
+                rows[i].onClick.AddListener(() => { Click(index); Activate(); });
                 rings[i] = UiFactory.Image(rows[i].transform, "HoldRing", new Vector2(size.x - 120f, 6f), new Vector2(0f, -size.y * 0.5f + 16f), null, UiTheme.Ember, true);
                 UiFactory.SetFill(rings[i], 0f);
                 if (next) continue;
@@ -59,7 +59,7 @@ namespace LHAN.UI
                     arrow.raycastTarget = true;
                     var button = arrow.gameObject.AddComponent<Button>();
                     button.navigation = new Navigation { mode = Navigation.Mode.None };
-                    button.onClick.AddListener(() => { Unfocus(); Select(index); Step(step); });
+                    button.onClick.AddListener(() => { Click(index); Step(step); });
                 }
             }
             UiFactory.Text(root, "Hint", Strings.LoadoutHint, new Vector2(820f, 34f), new Vector2(0f, -450f), 22, UiTheme.Muted, TextAlignmentOptions.Center, true);
@@ -96,7 +96,12 @@ namespace LHAN.UI
         }
 
         /// <summary>A clicked button keeps the focus, and Enter would then press it a second time.</summary>
-        private static void Unfocus() => UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+        private void Click(int index)
+        {
+            UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
+            navigator?.SetSelection(index);
+            Select(index);
+        }
 
         private void Select(int index)
         {

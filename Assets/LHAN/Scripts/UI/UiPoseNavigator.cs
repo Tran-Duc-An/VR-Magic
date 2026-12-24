@@ -133,10 +133,13 @@ namespace LHAN.UI
             keyboardInputTime = Time.unscaledTime;
         }
 
+        /// <summary>A mouse click chose this entry: the keys go on from here.</summary>
         public void SetSelection(int index)
         {
             if (count == 0) return;
-            pending = Mathf.Clamp(index, 0, count - 1);
+            LetKeysLead();
+            selected = pending = Mathf.Clamp(index, 0, count - 1);
+            SelectionChanged?.Invoke(selected);
         }
 
         private void Update()
