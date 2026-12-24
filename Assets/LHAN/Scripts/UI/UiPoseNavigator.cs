@@ -13,6 +13,8 @@ namespace LHAN.UI
         public event Action Confirmed;
         /// <summary>Left or right on a <see cref="UiSelectionAxis.StepRows"/> screen: change the selected row.</summary>
         public event Action<int> Stepped;
+        /// <summary>Enter on a <see cref="UiSelectionAxis.StepRows"/> screen: go on, whichever row is selected.</summary>
+        public event Action Continued;
 
         private int count;
         private int selected;
@@ -32,7 +34,9 @@ namespace LHAN.UI
         private float priorYaw;
         private float priorPitch;
         private Vector2 priorHand;
-        private bool keyboardTarget;
+        private bool keysLead, anchored;
+        private float anchorYaw, anchorPitch;
+        private Vector2 anchorHand;
         private bool pinchReleased;
         private UiSelectionAxis axis;
 
@@ -46,6 +50,7 @@ namespace LHAN.UI
             pending = selected;
             stableTime = 0f;
             keyboardInputTime = Time.unscaledTime;
+            keysLead = false;
             // A pinch already held when a screen opens must be released before it can confirm.
             pinchReleased = false;
             pinchTime = 0f;
@@ -56,7 +61,6 @@ namespace LHAN.UI
         {
             Configure(selectionCount, selectionAxis);
             selected = pending = Mathf.Clamp(initial, 0, Mathf.Max(0, count - 1));
-            keyboardTarget = false;
             SelectionChanged?.Invoke(selected);
         }
 
@@ -64,6 +68,20 @@ namespace LHAN.UI
             bool pinchHeld, bool palmsTogether)
         {
             float now = Time.unscaledTime;
+            if (keysLead)
+            {
+                // Tracking jitter must not take the selection back from the keys; a deliberate move does.
+                if (!anchored || now - lastPoseTime > 0.25f)
+                {
+                    anchored = true;
+                    anchorYaw = yawDegrees;
+                    anchorPitch = pitchDegrees;
+                    anchorHand = activeHandNormalized;
+                }
+                else if (Mathf.Abs(yawDegrees - anchorYaw) > TakeOverDegrees || Mathf.Abs(pitchDegrees - anchorPitch) > TakeOverDegrees ||
+                    Vector2.Distance(activeHandNormalized, anchorHand) > TakeOverHand)
+                    keysLead = false;
+            }
             if (Mathf.Abs(yawDegrees - priorYaw) > 0.5f || Mathf.Abs(pitchDegrees - priorPitch) > 0.5f)
                 lastHeadInputTime = now;
             if (Vector2.Distance(activeHandNormalized, priorHand) > 0.01f)
@@ -79,6 +97,42 @@ namespace LHAN.UI
             lastPoseTime = now;
         }
 
+        private const float TakeOverDegrees = 8f, TakeOverHand = 0.12f;
+
+        /// <summary>True from a key press until the player clearly moves the head or hand.</summary>
+        public bool KeysLead => keysLead;
+
+        /// <summary>Up or down (or left and right on a one-row screen). Acts at once, so quick presses all count.</summary>
+        public void MoveByKey(int direction)
+        {
+            if (count == 0) return;
+            LetKeysLead();
+            selected = pending = Wrap(selected + direction);
+            stableTime = 0f;
+            SelectionChanged?.Invoke(selected);
+            LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiTick);
+        }
+
+        public void StepByKey(int direction)
+        {
+            LetKeysLead();
+            Stepped?.Invoke(direction);
+        }
+
+        public void ConfirmByKey()
+        {
+            LetKeysLead();
+            if (axis == UiSelectionAxis.StepRows) Continued?.Invoke();
+            else Confirmed?.Invoke();
+        }
+
+        private void LetKeysLead()
+        {
+            keysLead = true;
+            anchored = false;
+            keyboardInputTime = Time.unscaledTime;
+        }
+
         public void SetSelection(int index)
         {
             if (count == 0) return;
@@ -88,28 +142,16 @@ namespace LHAN.UI
         private void Update()
         {
             if (count == 0 || LHAN.Core.SceneFlow.Busy) return;
-            int target = GestureSelection();
             var keyboard = Keyboard.current;
             if (keyboard != null)
             {
                 bool steps = axis == UiSelectionAxis.StepRows;
                 bool left = keyboard.leftArrowKey.wasPressedThisFrame || keyboard.aKey.wasPressedThisFrame;
                 bool right = keyboard.rightArrowKey.wasPressedThisFrame || keyboard.dKey.wasPressedThisFrame;
-                if (steps && (left || right)) Stepped?.Invoke(left ? -1 : 1);
-                if (keyboard.upArrowKey.wasPressedThisFrame || !steps && left)
-                {
-                    target = Wrap(selected - 1);
-                    keyboardTarget = true;
-                    keyboardInputTime = Time.unscaledTime;
-                }
-                if (keyboard.downArrowKey.wasPressedThisFrame || !steps && right)
-                {
-                    target = Wrap(selected + 1);
-                    keyboardTarget = true;
-                    keyboardInputTime = Time.unscaledTime;
-                }
-                if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame)
-                    Confirmed?.Invoke();
+                if (steps && (left || right)) StepByKey(left ? -1 : 1);
+                if (keyboard.upArrowKey.wasPressedThisFrame || !steps && left) MoveByKey(-1);
+                if (keyboard.downArrowKey.wasPressedThisFrame || !steps && right) MoveByKey(1);
+                if (keyboard.enterKey.wasPressedThisFrame || keyboard.numpadEnterKey.wasPressedThisFrame) ConfirmByKey();
                 if (keyboard.escapeKey.wasPressedThisFrame && axis == UiSelectionAxis.PauseRows)
                 {
                     selected = 0;
@@ -117,8 +159,7 @@ namespace LHAN.UI
                 }
             }
 
-            if (keyboardTarget && pending != selected)
-                target = pending;
+            int target = GestureSelection();
             if (target != pending)
             {
                 pending = target;
@@ -132,7 +173,6 @@ namespace LHAN.UI
                     selected = pending;
                     SelectionChanged?.Invoke(selected);
                     LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiTick);
-                    keyboardTarget = false;
                 }
             }
 
@@ -163,7 +203,7 @@ namespace LHAN.UI
         {
             if (lastPoseTime < 0f || Time.unscaledTime - lastPoseTime > 0.25f)
                 return selected;
-            if (keyboardInputTime >= Mathf.Max(lastHeadInputTime, lastHandInputTime))
+            if (keysLead || keyboardInputTime >= Mathf.Max(lastHeadInputTime, lastHandInputTime))
                 return selected;
             bool handLastMoved = lastHandInputTime > lastHeadInputTime;
             if (axis == UiSelectionAxis.BoonYaw)

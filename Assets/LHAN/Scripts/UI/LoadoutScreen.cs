@@ -10,7 +10,7 @@ namespace LHAN.UI
 {
     /// <summary>
     /// GDD §6.6 "Arm yourself": skin, melee and ranged weapon on the left, the fighter live on the right. Up and down pick a row,
-    /// left and right change it. By hand: raise or lower the hand to a row, pinch and hold to step it, or to go on from the last row.
+    /// left and right change it, Enter goes on from any row. By hand: raise or lower the hand to a row, pinch and hold to step it, or to go on from the last row.
     /// </summary>
     public sealed class LoadoutScreen : MonoBehaviour
     {
@@ -19,7 +19,7 @@ namespace LHAN.UI
         private readonly TMP_Text[] values = new TMP_Text[Rows], details = new TMP_Text[Rows];
         private readonly Image[] icons = new Image[Rows], rings = new Image[4];
         private UiPoseNavigator navigator;
-        private int selected = Continue;
+        private int selected;
 
         private void Awake()
         {
@@ -39,7 +39,7 @@ namespace LHAN.UI
                 bool next = i == Continue;
                 var size = next ? new Vector2(400f, 88f) : new Vector2(740f, 190f);
                 rows[i] = UiFactory.Button(root, "Row" + i, next ? Strings.LoadoutContinue : string.Empty, size, new Vector2(0f, next ? -370f : 240f - i * 206f), 34);
-                rows[i].onClick.AddListener(() => { Select(index); Activate(); });
+                rows[i].onClick.AddListener(() => { Unfocus(); Select(index); Activate(); });
                 rings[i] = UiFactory.Image(rows[i].transform, "HoldRing", new Vector2(size.x - 120f, 6f), new Vector2(0f, -size.y * 0.5f + 16f), null, UiTheme.Ember, true);
                 UiFactory.SetFill(rings[i], 0f);
                 if (next) continue;
@@ -59,7 +59,7 @@ namespace LHAN.UI
                     arrow.raycastTarget = true;
                     var button = arrow.gameObject.AddComponent<Button>();
                     button.navigation = new Navigation { mode = Navigation.Mode.None };
-                    button.onClick.AddListener(() => { Select(index); Step(step); });
+                    button.onClick.AddListener(() => { Unfocus(); Select(index); Step(step); });
                 }
             }
             UiFactory.Text(root, "Hint", Strings.LoadoutHint, new Vector2(820f, 34f), new Vector2(0f, -450f), 22, UiTheme.Muted, TextAlignmentOptions.Center, true);
@@ -74,6 +74,7 @@ namespace LHAN.UI
                 navigator.Confirmed -= Activate;
                 navigator.HoldProgressChanged -= SetHoldProgress;
                 navigator.Stepped -= Step;
+                navigator.Continued -= GoOn;
             }
             navigator = value;
             if (navigator == null) return;
@@ -81,7 +82,8 @@ namespace LHAN.UI
             navigator.Confirmed += Activate;
             navigator.HoldProgressChanged += SetHoldProgress;
             navigator.Stepped += Step;
-            navigator.Configure(4, UiSelectionAxis.StepRows, Continue);
+            navigator.Continued += GoOn;
+            navigator.Configure(4, UiSelectionAxis.StepRows, 0); // on the skin, so left and right work at once
             Refresh();
         }
 
@@ -92,6 +94,9 @@ namespace LHAN.UI
             var keyboard = Keyboard.current;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) RunManager.Instance?.CancelLoadout();
         }
+
+        /// <summary>A clicked button keeps the focus, and Enter would then press it a second time.</summary>
+        private static void Unfocus() => UnityEngine.EventSystems.EventSystem.current?.SetSelectedGameObject(null);
 
         private void Select(int index)
         {
@@ -106,7 +111,9 @@ namespace LHAN.UI
 
         private void SetHoldProgress(float progress) => UiFactory.SetFill(rings[selected], progress);
 
-        /// <summary>Enter, a click or a pinch hold: go on from the last row, or show the next option.</summary>
+        private void GoOn() => RunManager.Instance?.ConfirmLoadout();
+
+        /// <summary>A click or a pinch hold: go on from the last row, or show the next option.</summary>
         private void Activate()
         {
             if (selected == Continue) RunManager.Instance?.ConfirmLoadout();

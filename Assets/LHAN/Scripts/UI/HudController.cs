@@ -217,8 +217,9 @@ namespace LHAN.UI
                 var head = tracking.Current.Head;
                 // The keyboard simulator moves head and hand on its own; let only the keys select.
                 bool simulated = tracking.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource;
-                navigator?.FeedPose(head.Valid && !simulated ? head.YawDeg : 0f,
-                    head.Valid && !simulated ? head.PitchDeg : 0f,
+                bool realHead = head.Valid && !simulated && !(tracking.OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
+                navigator?.FeedPose(realHead ? head.YawDeg : 0f,
+                    realHead ? head.PitchDeg : 0f,
                     simulated ? new Vector2(0.5f, 0.35f) : frame.Points[0],
                     currentHandPose == Strings.HandPinch, false);
             }
