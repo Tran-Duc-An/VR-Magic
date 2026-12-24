@@ -413,15 +413,15 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 
 | Key | Simulates |
 |---|---|
-| W / Shift+W | Crank 70 RPM / 110 RPM (ramps at 200 RPM/s) |
-| Z | Dash forward |
+| W / A / S / D | Walk forward, left, back, right, relative to where the knight faces: 3.65 m/s, sideways ×0.85, back ×0.7. Not a simulated crank; a real crank adds forward speed |
+| Shift with W | Run, 5.95 m/s. Not sideways or backwards |
+| Mouse movement | Turns the knight and tilts the camera (`MouseLook`), 0.1° per count × *Game ▸ Mouse Speed* |
+| Option (left Alt) | Frees the mouse pointer for the menu bar and windows. Option again, or a click in the game, catches it. Menus, pauses and windows with controls free it by themselves |
+| Z | Dash the way you walk; back when standing still |
 | Space | Jump |
 | X or left Ctrl | Duck (hold to stay down) |
 | K, C or middle mouse (hold) | Block |
-| A / D | Head yaw −20° / +20° (turn left / right) |
 | Q / E | Side dodge left / right |
-| S | Back dodge |
-| Mouse X position | Gaze X (−1 at left edge, +1 at right edge) |
 | Mouse Left (hold) | Fist: slash |
 | U / I, or mouse wheel up / down | One thrust / one overhead |
 | J / L / O | Same as left mouse / right mouse / R: slash, shoot, spell |
@@ -441,11 +441,11 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | Step | Keys |
 |---|---|
 | Title | Enter, or click |
-| Hub: change hero (optional) | W and A / D to walk up to a hero, hold F 0.8 s |
-| Hub: start | W and A / D into the start portal, hold F 0.8 s |
+| Hub: change hero (optional) | WASD and the mouse to walk up to a hero, hold F 0.8 s |
+| Hub: start | WASD and the mouse into the start portal, hold F 0.8 s |
 | Arm yourself | Up / Down row, Left / Right change, Enter on Continue |
 | Ability select, boon choice | ← / → then Enter, or click a card |
-| Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, K or C block, mouse aim, J / U / I or Left / wheel melee, L or Right ranged, O or R spell, F interact, 1 swap, 2 potion, 3 skill |
+| Floors and boss | WASD move, Shift run, mouse turn, Q / E / Z dash, X duck, Space jump, K or C block, J / U / I or Left / wheel melee, L or Right ranged, O or R spell, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
 
 - Keys work in every tracking profile at any time, with no mode switch.
@@ -760,7 +760,7 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 | Duck | X or left Ctrl (hold to stay down) | Quick head drop: 0.35 face heights within 0.25 s | 0.75 s | 8 |
 | Jump | Space | Quick head rise, same limits | 0.62 s, feet clear 0.25 m for the middle part | 12 |
 | Block | K, C or middle mouse (hold) | Both hands raised to the face, 0.10 s | while held | 22 per light blow, 40 per heavy |
-| Dash | Q / E / S / Z | Head tilt, long blink, cadence burst (§2.5) | 0.25 s, 3.5 m | none, uses a dash charge |
+| Dash | Q / E / Z | Head tilt, long blink, cadence burst (§2.5) | 0.25 s, 3.5 m | none, uses a dash charge |
 
 Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
 the guard: full damage and 0.8 s stagger. Move speed: blocking ×0.55, ducking ×0.45, wind-up ×0.75, strike ×0.6, recovery ×0.8.

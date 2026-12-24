@@ -23,6 +23,8 @@ namespace LHAN.UI
         protected abstract string Title { get; }
         /// <summary>The function key that opens and closes it.</summary>
         public abstract UnityEngine.InputSystem.Key Shortcut { get; }
+        /// <summary>It is there to be clicked, so opening it frees the pointer.</summary>
+        protected virtual bool NeedsPointer => false;
         protected abstract Vector2 Size { get; }
         /// <summary>Canvas units from the top left.</summary>
         protected abstract Vector2 Home { get; }
@@ -99,6 +101,7 @@ namespace LHAN.UI
         public void Show()
         {
             gameObject.SetActive(true);
+            if (NeedsPointer && !HowToPlay.Running) LHAN.Core.MouseLook.Release();
             Settle();
         }
 
@@ -150,8 +153,10 @@ namespace LHAN.UI
 
         public void Hide()
         {
+            bool wasOpen = Visible;
             Undock();
             gameObject.SetActive(false);
+            if (wasOpen && NeedsPointer) LHAN.Core.MouseLook.Catch(); // back to the game
         }
         public void Toggle() { if (Visible) Hide(); else Show(); }
 

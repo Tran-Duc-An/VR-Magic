@@ -41,8 +41,7 @@ namespace LHAN.Tracking
         public BodyDefenseDetector Defense { get; } = new BodyDefenseDetector();
         public TrackingCalibration Calibration => calibration ?? (calibration = new TrackingCalibration());
         public event Action<ITrackingSource> SourceFailed;
-        public event Action CrankDashRequested;
-        public event Action BackDodgeRequested;
+        public event Action DashRequested;
         public static double Now => Time.realtimeSinceStartupAsDouble;
 
         private void Awake()
@@ -342,8 +341,7 @@ namespace LHAN.Tracking
                 {
                     keyboardSource.ActionRequested -= Gestures.RequestAction;
                     keyboardSource.CalibrationRequested -= OnCalibrationRequested;
-                    keyboardSource.CrankDashRequested -= OnCrankDashRequested;
-                    keyboardSource.BackDodgeRequested -= OnBackDodgeRequested;
+                    keyboardSource.DashRequested -= OnDashRequested;
                 }
                 try { entry.source.Stop(); entry.source.Dispose(); } catch { }
             }
@@ -355,8 +353,7 @@ namespace LHAN.Tracking
         {
             source.ActionRequested += Gestures.RequestAction;
             source.CalibrationRequested += OnCalibrationRequested;
-            source.CrankDashRequested += OnCrankDashRequested;
-            source.BackDodgeRequested += OnBackDodgeRequested;
+            source.DashRequested += OnDashRequested;
         }
 
         /// <summary>The saved neutral pose for camera channels, zero for channels the keyboard drives. Read this one in gameplay.</summary>
@@ -371,8 +368,7 @@ namespace LHAN.Tracking
             return seen;
         }
         private void OnCalibrationRequested() => Recalibrate();
-        private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
-        private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();
+        private void OnDashRequested() => DashRequested?.Invoke();
 
         private void OnDestroy()
         {

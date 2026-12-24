@@ -22,6 +22,8 @@ namespace LHAN.Player
         public const float DodgeDuration = 0.25f;
         public const float DodgeRechargeSeconds = 2f;
         public const float CrankDecayPerSecond = 60f;
+        /// <summary>W A S D, in m/s. Slower sideways and backwards, so you cannot outrun a fight without turning your back.</summary>
+        public const float WalkSpeed = 3.65f, RunSpeed = 5.95f, StrafeFactor = 0.85f, BackFactor = 0.7f, KeyAccel = 24f, KeyBrake = 30f;
 
         [SerializeField] private float yaw;
         [SerializeField] private float speed;
@@ -63,7 +65,8 @@ namespace LHAN.Player
         private ThirdPersonCameraRig cameraRig;
         private TrackingInputHub hub;
         private float[] dodgeReadyAt;
-        private float sprintTimer;
+        private float sprintTimer, pedalSpeed;
+        private Vector2 keyMove;
         private double lastCrankTimestamp = double.NegativeInfinity;
         private float lastValidRpm;
         private double crankStaleSince = -1;
@@ -207,8 +210,7 @@ namespace LHAN.Player
             {
                 hub.HeadGestures.SideDodge += OnSideDodge;
                 hub.HeadGestures.BackDodge += OnBackDodge;
-                hub.CrankDashRequested += OnCrankDash;
-                hub.BackDodgeRequested += OnBackDodge;
+                hub.DashRequested += OnDash;
             }
             if (health != null)
             {
@@ -223,8 +225,7 @@ namespace LHAN.Player
             {
                 hub.HeadGestures.SideDodge -= OnSideDodge;
                 hub.HeadGestures.BackDodge -= OnBackDodge;
-                hub.CrankDashRequested -= OnCrankDash;
-                hub.BackDodgeRequested -= OnBackDodge;
+                hub.DashRequested -= OnDash;
             }
             if (health != null)
             {
@@ -295,7 +296,7 @@ namespace LHAN.Player
             if (dt <= 0f) return;
             if (RunManager.Instance != null && (RunManager.Instance.State == RunState.Title || RunManager.Instance.State == RunState.Loadout))
             {
-                speed = 0f;
+                Halt();
                 fighter.Relaxed = false;
                 fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
                 fighter.SetMove(Vector3.zero);
@@ -312,17 +313,24 @@ namespace LHAN.Player
             rpm = Mathf.Lerp(rpm, rawRpm, 1f - Mathf.Exp(-dt / CrankEmaSeconds));
 
             float turnRate = hub != null ? hub.HeadGestures.SteeringTurnRate : 0f;
-            yaw = Mathf.Repeat(yaw + Mathf.Clamp(turnRate, -MaxTurnRate, MaxTurnRate) * dt, 360f);
+            yaw = Mathf.Repeat(yaw + Mathf.Clamp(turnRate, -MaxTurnRate, MaxTurnRate) * dt + MouseLook.TakeTurn(), 360f);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             float target = CrankLocomotion.SpeedAtRpm(rpm);
-            float toward = target > speed ? Accel : (rpm < 12f ? Coast : Brake);
-            speed = Mathf.MoveTowards(speed, target, toward * dt);
+            float toward = target > pedalSpeed ? Accel : (rpm < 12f ? Coast : Brake);
+            pedalSpeed = Mathf.MoveTowards(pedalSpeed, target, toward * dt);
+            var keys = hub != null ? hub.Keys : null;
+            Vector2 wanted = keys != null ? KeyVelocity(keys.Move, keys.Run) : Vector2.zero;
+            keyMove = Vector2.MoveTowards(keyMove, wanted, (wanted == Vector2.zero ? KeyBrake : KeyAccel) * dt);
+            // The crank pushes forward; the keys add to it, but both together are never faster than the crank's top speed.
+            Vector2 local = Vector2.ClampMagnitude(keyMove + Vector2.up * pedalSpeed, Mathf.Max(RunSpeed, pedalSpeed));
+            speed = local.magnitude;
             float effectiveSpeed = speed * SpeedMultiplier();
+            Vector2 effective = local * SpeedMultiplier();
 
             if (State != PlayerState.Dodging)
             {
-                Vector3 move = Forward * effectiveSpeed * dt;
+                Vector3 move = Quaternion.Euler(0f, yaw, 0f) * new Vector3(effective.x, 0f, effective.y) * dt;
                 if (!characterController.isGrounded) move.y = Gravity * dt;
                 characterController.Move(move);
             }
@@ -337,7 +345,7 @@ namespace LHAN.Player
                     var run = RunManager.Instance;
                     fighter.Relaxed = run != null && run.State == RunState.Hub;
                     fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
-                    fighter.SetMove(new Vector3(0f, 0f, State == PlayerState.Dodging ? 0f : effectiveSpeed));
+                    fighter.SetMove(State == PlayerState.Dodging ? Vector3.zero : new Vector3(effective.x, 0f, effective.y));
                     visual.localPosition = new Vector3(0f, defense != null ? defense.JumpOffset : 0f, 0f);
                 }
                 else
@@ -347,20 +355,21 @@ namespace LHAN.Player
                 }
             }
 
-            if (rpm >= 100f) sprintTimer += dt;
+            bool running = keys != null && keys.Run && keys.Move.y > 0f;
+            if (rpm >= 100f || running) sprintTimer += dt;
             else if (rpm < 95f) sprintTimer = 0f;
             if (State == PlayerState.Idle || State == PlayerState.Moving || State == PlayerState.Sprinting)
             {
                 if (sprintTimer >= 0.6f) State = PlayerState.Sprinting;
-                else if (State == PlayerState.Sprinting && rpm >= 95f) State = PlayerState.Sprinting;
+                else if (State == PlayerState.Sprinting && (rpm >= 95f || running)) State = PlayerState.Sprinting;
                 else State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;
             }
 
             if (RunManager.Instance != null && RunManager.Instance.State == RunState.Paused)
-                speed = 0f;
+                Halt();
         }
 
-        /// <summary>FR-INP-05: eye gaze (mouse X on keyboard) biases the aim by up to 20 degrees.</summary>
+        /// <summary>FR-INP-05: eye gaze biases the aim by up to 20 degrees.</summary>
         private void ApplyGazeAim()
         {
             if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
@@ -409,7 +418,25 @@ namespace LHAN.Player
 
         private void OnSideDodge(int side) => TryDodge(side < 0 ? DodgeDirection.Left : DodgeDirection.Right);
         private void OnBackDodge() => TryDodge(DodgeDirection.Back);
-        private void OnCrankDash() => TryDodge(DodgeDirection.Forward);
+        private void OnDash() => TryDodge(DashFor(hub != null && hub.Keys != null ? hub.Keys.Move : Vector2.zero));
+
+        /// <summary>Z dashes the way you walk, and back when you stand still.</summary>
+        public static DodgeDirection DashFor(Vector2 move)
+            => move.y > 0f ? DodgeDirection.Forward : move.y < 0f || move.x == 0f ? DodgeDirection.Back : move.x < 0f ? DodgeDirection.Left : DodgeDirection.Right;
+
+        /// <summary>Metres per second to the right (x) and forward (y). Running only works with a step forward in it.</summary>
+        public static Vector2 KeyVelocity(Vector2 move, bool run)
+        {
+            if (move == Vector2.zero) return Vector2.zero;
+            float factor = move.y < 0f ? BackFactor : move.y > 0f ? 1f : StrafeFactor;
+            return move.normalized * ((run && move.y > 0f ? RunSpeed : WalkSpeed) * factor);
+        }
+
+        private void Halt()
+        {
+            speed = pedalSpeed = 0f;
+            keyMove = Vector2.zero;
+        }
 
         public static float LocomotionSpeed(float rpmValue)
             => CrankLocomotion.SpeedAtRpm(rpmValue);
@@ -432,7 +459,7 @@ namespace LHAN.Player
         private void OnDied()
         {
             State = PlayerState.Dead;
-            speed = 0f;
+            Halt();
             weaponRunner?.ResetForNewRun();
             fighter?.SetMove(Vector3.zero);
             fighter?.Die();
@@ -471,7 +498,7 @@ namespace LHAN.Player
                 armor = 4;
                 energy = 180;
             }
-            speed = 0f;
+            Halt();
             State = PlayerState.Idle;
             if (animator != null)
             {
@@ -492,7 +519,7 @@ namespace LHAN.Player
             transform.position = position;
             transform.rotation = Quaternion.Euler(0f, yawDeg, 0f);
             yaw = yawDeg;
-            speed = 0f;
+            Halt();
             if (characterController != null) characterController.enabled = true;
         }
 

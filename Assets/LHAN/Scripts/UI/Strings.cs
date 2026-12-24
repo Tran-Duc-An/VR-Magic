@@ -7,7 +7,7 @@ namespace LHAN.UI
         public const string HubPrompt = "Pinch and hold to start pedalling";
         public const string HubCalibrate = "Look at the relic and sit still...";
         public const string HubCalibrated = "Calibrated. Your face is lovely.";
-        public const string HubNoCrank = "No crank found. Keys W / Shift work too.";
+        public const string HubNoCrank = "No crank found. Keys W A S D work too.";
         public const string HubNoCamera = "No camera feed. Using keyboard hands.";
         public const string HubBestRun = "Best run: {0}";
         public const string HubWins = "Relics returned: {0}";
@@ -117,11 +117,12 @@ namespace LHAN.UI
         public const string VictoryCredit = "A very rude castle, defeated.";
         public const string DeathCredit = "The Gloomkeep remains rude.";
         public const string PauseHelp = "Seed {0} \u00b7 Arrows select \u00b7 Enter confirm";
-        public const string InputHelp = "W / Shift+W walk, run \u00b7 A / D turn \u00b7 Mouse X aim\n" +
+        public const string InputHelp = "W A S D move \u00b7 Shift run \u00b7 Mouse turn and look\n" +
             "J slash \u00b7 U thrust \u00b7 I overhead \u00b7 K block \u00b7 L shoot \u00b7 O spell\n" +
             "or mouse: left, wheel up, wheel down, middle, right\n" +
-            "X duck \u00b7 Space jump \u00b7 Q / E / S / Z dash \u00b7 F interact\n" +
-            "1 swap \u00b7 2 potion \u00b7 3 skill \u00b7 Esc / P pause \u00b7 0 recalibrate \u00b7 F2 menu bar";
+            "X duck \u00b7 Space jump \u00b7 Q / E / Z dash \u00b7 F interact\n" +
+            "1 swap \u00b7 2 potion \u00b7 3 skill \u00b7 Esc / P pause\n" +
+            "0 recalibrate \u00b7 F2 menu bar \u00b7 Option pointer";
         public const string HelpTitle = "CONTROLS";
 
         public static readonly string[] RoomNamesCombat =

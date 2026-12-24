@@ -161,6 +161,7 @@ namespace LHAN.UI
         protected override string Id => "Crank";
         protected override string Title => "Crank Control";
         public override Key Shortcut => Key.F6;
+        protected override bool NeedsPointer => true;
         protected override Vector2 Size => new Vector2(Wide + Edge * 2f, TitleHeight + Edge * 2f + 400f);
         protected override Vector2 Home => new Vector2(12f, 44f);
 

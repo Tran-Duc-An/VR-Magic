@@ -179,7 +179,7 @@ namespace LHAN.Core
                     var camera = Camera.main.transform;
                     float farthest = Vector3.Distance(camera.position, Player.transform.position), nearest = farthest;
                     var from = Player.transform.position;
-                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(K.S));
+                    InputSystem.QueueStateEvent(Keyboard.current, new KeyboardState(K.Z));
                     for (int i = 0; i < 40; i++)
                     {
                         yield return null;
@@ -187,7 +187,7 @@ namespace LHAN.Core
                         float d = Vector3.Distance(camera.position, Player.transform.position);
                         nearest = Mathf.Min(nearest, d); farthest = Mathf.Max(farthest, d);
                     }
-                    Check(Vector3.Distance(from, Player.transform.position) > 1f, "S back dodges on press, moved " + Vector3.Distance(from, Player.transform.position));
+                    Check(Vector3.Distance(from, Player.transform.position) > 1f, "Z dashes back from standing, moved " + Vector3.Distance(from, Player.transform.position));
                     Log($"INFO camera distance during dash {nearest:0.00}..{farthest:0.00}");
                 }
                 yield return Press(K.Escape, 0.1f, 0.6f);

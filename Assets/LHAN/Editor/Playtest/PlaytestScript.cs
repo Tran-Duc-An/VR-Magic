@@ -13,7 +13,7 @@ namespace LHAN.EditorTools
 {
     /// <summary>
     /// Plays the real game from a small text script, for automated keyboard-and-mouse checks. Commands, one per ';':
-    /// key Enter 0.15 | keys W+E 1 | mouse Left 0.5 0.5 0.5 (button, x, y, seconds) | drag Left 0.5 0.5 0.7 0.5 0.4 | wait 1 | shot name | state text.
+    /// key Enter 0.15 | keys W+E 1 | mouse Left 0.5 0.5 0.5 (button, x, y, seconds) | drag Left 0.5 0.5 0.7 0.5 0.4 | look 300 0 0.5 (mouse counts right, up, seconds) | wait 1 | shot name | state text.
     /// Results go to Logs/playtest/log.txt and Logs/playtest/*.png.
     /// </summary>
     public static class PlaytestScript
@@ -88,6 +88,21 @@ namespace LHAN.EditorTools
                     EditorApplication.update += Step;
                     release = () => InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = b });
                     Pause(length + 0.1);
+                    break;
+                case "look":
+                    var counts = new Vector2((float)Number(p[1]), (float)Number(p[2]));
+                    double from = EditorApplication.timeSinceStartup, lasts = Number(p[3]);
+                    float sent = 0f;
+                    void Move()
+                    {
+                        float t = Mathf.Clamp01((float)((EditorApplication.timeSinceStartup - from) / lasts));
+                        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Mouse.current.position.ReadValue(), delta = counts * (t - sent) });
+                        sent = t;
+                        if (t >= 1f || !Application.isPlaying) EditorApplication.update -= Move;
+                    }
+                    EditorApplication.update += Move;
+                    release = () => { }; // busy until the movement is over
+                    Pause(lasts + 0.1);
                     break;
                 case "shot":
                     ScreenCapture.CaptureScreenshot(Folder + "/" + p[1] + ".png");

@@ -12,6 +12,7 @@ namespace LHAN.Player
         public const float PositionSmoothTime = 0.08f;
         public const float YawSmoothTime = 0.18f;
         public const float PitchSmoothTime = 0.20f;
+        public const float MouseSmoothTime = 0.03f;
         public const float NormalDistance = 4.4f;
         public const float BossDistance = 5.2f;
         public const float ShoulderOffset = 0.65f;
@@ -119,7 +120,7 @@ namespace LHAN.Player
             GetTrackingOffsets(out float gazeX, out float pitchRelative);
 
             float targetYaw = target.eulerAngles.y + 12f * gazeX;
-            float targetPitch = BasePitch + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f;
+            float targetPitch = BasePitch + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f + MouseLook.Pitch;
             bool useBossDistance = bossRoom ||
                 (RunManager.Instance != null &&
                  (RunManager.Instance.State == RunState.BossIntro || RunManager.Instance.State == RunState.BossFight));
@@ -140,12 +141,13 @@ namespace LHAN.Player
             else
             {
                 // Keep up during a dodge so a back dash does not throw the hero into the lens.
+                bool mouse = MouseLook.Captured || MouseLook.TurnedLately; // a hand on the mouse expects no lag
                 bool dodging = player != null && player.State == PlayerState.Dodging;
                 pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity,
                     dodging ? 0.03f : PositionSmoothTime, Mathf.Infinity, dt);
-                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, YawSmoothTime,
+                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, mouse ? MouseSmoothTime : YawSmoothTime,
                     Mathf.Infinity, dt);
-                pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity, PitchSmoothTime,
+                pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity, mouse ? MouseSmoothTime : PitchSmoothTime,
                     Mathf.Infinity, dt);
             }
 

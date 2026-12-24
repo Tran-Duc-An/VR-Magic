@@ -27,6 +27,7 @@ namespace LHAN.UI
         protected override string Id => "DomesticSkins";
         protected override string Title => "Domestic Skins";
         public override UnityEngine.InputSystem.Key Shortcut => UnityEngine.InputSystem.Key.F4;
+        protected override bool NeedsPointer => true;
         protected override Vector2 Size => new Vector2(StageWidth + Edge * 2f, TitleHeight + Edge * 2f + StageHeight + 208f);
         protected override Vector2 Home => new Vector2(1300f, 120f);
 

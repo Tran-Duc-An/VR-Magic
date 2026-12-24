@@ -80,6 +80,7 @@ namespace LHAN.UI
             keyText = UiFactory.Text(panel, "Keys", "", new Vector2(1000f, 34f), new Vector2(0f, 26f), 26, UiTheme.Gold, TextAlignmentOptions.Center, true);
             text = UiFactory.Wrapped(UiFactory.Text(panel, "Text", "", new Vector2(1010f, 62f), new Vector2(0f, -18f), 23, UiTheme.Ink, TextAlignmentOptions.Center, true));
             Say("", "");
+            MouseLook.Level();
             InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Middle }); // aims straight ahead
             StartCoroutine(Play());
         }
@@ -173,7 +174,7 @@ namespace LHAN.UI
             while (SceneFlow.Busy) yield return null;
         }
 
-        // ---- movement: A and D turn, W walks
+        // ---- movement: the mouse turns, W walks
         private float Off(Vector3 target)
         {
             var to = target - player.transform.position;
@@ -182,12 +183,23 @@ namespace LHAN.UI
 
         private float Flat(Vector3 target) => Vector2.Distance(new Vector2(target.x, target.z), new Vector2(player.transform.position.x, player.transform.position.z));
 
-        /// <summary>Lets go early, because the turn runs on for a moment.</summary>
-        private void Steer(Vector3 target, float tolerance = 7f)
+        /// <summary>Turns like a calm hand on the mouse: slower as it comes to rest.</summary>
+        private void Steer(Vector3 target, float tolerance = 3f)
         {
-            float off = Off(target), rate = TrackingInputHub.Instance.HeadGestures.SteeringTurnRate, rest = off - rate * 0.13f;
-            Hold(K.A, rest < -tolerance && off < 0f);
-            Hold(K.D, rest > tolerance && off > 0f);
+            float off = Off(target);
+            if (Mathf.Abs(off) > tolerance) MouseLook.Script(Mathf.Clamp(off * 5f, -130f, 130f) * Time.deltaTime);
+        }
+
+        private static IEnumerator Look(float degrees, float seconds)
+        {
+            for (float done = 0f; done < seconds;)
+            {
+                yield return null;
+                if (UiInputGate.KeysTaken) continue;
+                float dt = Mathf.Min(Time.unscaledDeltaTime, seconds - done);
+                done += dt;
+                MouseLook.Script(degrees * dt / seconds);
+            }
         }
 
         private Vector3 Detour(Vector3 target)
@@ -253,16 +265,16 @@ namespace LHAN.UI
 
             Say("", "The hub. The other heroes stand around you; hold F next to one to play as them. The purple circle starts a run.");
             yield return Wait(4.5f);
-            Say("A  /  D", "A and D turn you left and right.");
-            Hold(K.A, true);
-            yield return Wait(0.9f);
-            ReleaseAll();
+            Say("MOUSE", "Move the mouse to turn and look around. Your blows and shots go where you face.");
+            yield return Wait(1.5f);
+            yield return Look(-60f, 1.4f);
+            yield return Wait(0.5f);
+            yield return Look(60f, 1.4f);
             yield return Wait(0.8f);
-            Hold(K.D, true);
-            yield return Wait(0.9f);
-            ReleaseAll();
-            yield return Wait(1f);
-            Say("W", "Hold W to walk. Now I turn towards the purple circle and walk to it.");
+            Say("W  A  S  D", "W walks forward, S backwards, A and D step to the side. Hold Shift with W to run.");
+            yield return Wait(1.5f);
+            foreach (var step in new[] { K.A, K.D, K.S, K.W }) yield return Tap(step, 0.55f, 0.6f);
+            Say("MOUSE  +  W", "Now I turn towards the purple circle and walk to it.");
             yield return Wait(2f);
             var start = FindFirstObjectByType<StartPortal>().transform.position;
             yield return WalkTo(start, 2f, false);
@@ -305,7 +317,7 @@ namespace LHAN.UI
             int fights = 0;
             foreach (var room in Route())
             {
-                Say("W  +  A / D", fights == 0 ? "I walk through the open doorway into the next room." : "On to the next room.");
+                Say("MOUSE  +  W", fights == 0 ? "I walk through the open doorway into the next room." : "On to the next room.");
                 yield return Travel(here, room);
                 here = room;
                 if (!player.IsAlive) break;
@@ -344,7 +356,7 @@ namespace LHAN.UI
             yield return Tap(K.Enter, 0.2f, 1.5f);
             Say("", "Floor 2 works the same way, with harder rooms. Floor 3 ends with a boss. Beat the boss to win the run.");
             yield return Wait(7f);
-            Say("ESC   F1   F2", "In your own run, Esc pauses, F1 shows all controls and F2 opens the menu bar. Your turn!");
+            Say("ESC   F1   F2", "In your own run, Esc pauses, F1 shows all controls and F2 opens the menu bar. Option frees the mouse pointer. Your turn!");
             yield return Wait(6f);
             Status = "finished";
             End();
@@ -438,7 +450,7 @@ namespace LHAN.UI
                 if (threat != null)
                 {
                     Hold(K.W, false);
-                    Steer(threat.transform.position, 12f);
+                    Steer(threat.transform.position, 5f);
                     if (showBlock && threat.Def.melee.Length > 0 && threat.TimeLeft < 0.45f && Mathf.Abs(Off(threat.transform.position)) < 45f)
                     {
                         showBlock = false;
@@ -467,7 +479,7 @@ namespace LHAN.UI
                 }
                 float distance = Flat(target.transform.position);
                 var aim = distance > 2.2f ? Detour(target.transform.position) : target.transform.position;
-                Steer(aim, distance < 2.5f ? 12f : 7f);
+                Steer(aim, distance < 2.5f ? 5f : 3f);
                 Hold(K.W, distance > 1.75f && Mathf.Abs(Off(aim)) < 30f);
                 var weapon = player.GetComponent<WeaponRunner>();
                 if (distance <= 2.1f && Mathf.Abs(Off(target.transform.position)) < 28f && weapon.Phase == WeaponRunner.SwingPhase.None && Time.time > swingAt)

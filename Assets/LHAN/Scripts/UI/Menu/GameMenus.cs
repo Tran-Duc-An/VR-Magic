@@ -24,6 +24,7 @@ namespace LHAN.UI
                 GameMenuItem.Command("Restart Run…", () => Ask(bar, true, "Restart this run?", "You start again on floor 1 and lose this run's progress.", "Restart", () => Run.RestartRun()), "", () => InRun),
                 GameMenuItem.Command("Return to Hub…", () => Ask(bar, true, "Return to the hub?", "This run ends and its progress is lost.", "Return", () => Run.BackToHub()), "", () => InRun),
                 GameMenuItem.Line(),
+                GameMenuItem.Menu("Mouse Speed", MouseSpeed("Slow", 0.5f), MouseSpeed("Normal", 1f), MouseSpeed("Fast", 1.6f), MouseSpeed("Very Fast", 2.4f)),
                 GameMenuItem.Command("Play with Webcam", () => TrackingInputHub.Instance.WebcamOn = !TrackingInputHub.Instance.WebcamOn, "",
                     () => TrackingInputHub.Instance != null && TrackingInputHub.Instance.ProfileHasWebcam, () => TrackingInputHub.Instance != null && TrackingInputHub.Instance.WebcamOn),
                 GameMenuItem.Command("Move with Head", () => TrackingInputHub.Instance.MoveWithHead = !TrackingInputHub.Instance.MoveWithHead, "",
@@ -58,6 +59,9 @@ namespace LHAN.UI
                 GameMenuItem.Line(),
                 GameMenuItem.Toggle(() => HudController.HelpPinned ? "Hide Controls" : "Show Controls", () => HudController.HelpPinned = !HudController.HelpPinned, "Hold F1"))
         };
+
+        private static GameMenuItem MouseSpeed(string name, float value)
+            => GameMenuItem.Command(name, () => MouseLook.Speed = value, "", null, () => Mathf.Approximately(MouseLook.Speed, value));
 
         private static GameMenuItem Show<T>(GameMenuBar bar, string name) where T : GameWindow
             => GameMenuItem.Toggle(() => (bar.Window<T>().Visible ? "Hide " : "Show ") + name, () => bar.Window<T>().Toggle(), bar != null ? bar.Window<T>().Shortcut.ToString() : "");

@@ -86,9 +86,12 @@ namespace LHAN.UI
             alert = GameAlert.Create(layer.transform);
         }
 
+        private TMP_Text hint;
+
         private void OnDestroy()
         {
             if (Instance != this) return;
+            MouseLook.Tick(false, false);
             Unfreeze();
             UiInputGate.Set(false, false);
             Instance = null;
@@ -109,6 +112,10 @@ namespace LHAN.UI
             line.anchorMax = new Vector2(1f, 0f);
             line.offsetMin = Vector2.zero;
             line.offsetMax = new Vector2(0f, 2f);
+            hint = Label(bar, "", 17, UiTheme.Muted, TextAlignmentOptions.MidlineRight);
+            hint.rectTransform.anchorMin = hint.rectTransform.anchorMax = hint.rectTransform.pivot = Vector2.one;
+            hint.rectTransform.anchoredPosition = new Vector2(-16f, 0f);
+            hint.rectTransform.sizeDelta = new Vector2(620f, Height - 2f);
             titles = new RowView[model.Menus.Count];
             float x = 14f;
             for (int i = 0; i < titles.Length; i++)
@@ -158,10 +165,13 @@ namespace LHAN.UI
             }
         }
 
+        private static bool Walking => InPlay || RunManager.Instance != null && RunManager.Instance.State == RunState.Hub;
+
         private void Update()
         {
             var mouse = Mouse.current;
-            var pointer = mouse != null ? Pointer(mouse) : new Vector2(-1f, -1f);
+            // A caught pointer is nowhere: it must not touch windows or bring the bar down.
+            var pointer = mouse != null && !MouseLook.Captured ? Pointer(mouse) : new Vector2(-1f, 100000f);
             bool wasModal = model.IsOpen || alert.Visible;
             if (SceneFlow.Busy && model.IsOpen) model.Close();
             if (flashing != null) Flash();
@@ -179,12 +189,20 @@ namespace LHAN.UI
             if (EventSystem.current != null) EventSystem.current.sendNavigationEvents = !modal;
             // A press that began on a window belongs to it until the button is released.
             bool onUi = Shown && pointer.y >= 0f && pointer.y < Height + offset;
+            if (Walking && !modal && !SceneFlow.Busy && !HowToPlay.Running && Keyboard.current != null && Keyboard.current.leftAltKey.wasPressedThisFrame)
+            {
+                if (MouseLook.Free) MouseLook.Catch(); else MouseLook.Release();
+            }
             foreach (var window in windows) onUi |= window.Visible && window.Bounds.Contains(pointer);
             bool held = mouse != null && (mouse.leftButton.isPressed || mouse.rightButton.isPressed || mouse.middleButton.isPressed);
             bool pressed = mouse != null && (mouse.leftButton.wasPressedThisFrame || mouse.rightButton.wasPressedThisFrame || mouse.middleButton.wasPressedThisFrame);
-            if (pressed) capturing = onUi || modal || wasModal; // the click that closes a menu does nothing else
+            bool back = pressed && MouseLook.Free && !onUi && !modal && !wasModal;
+            if (back) MouseLook.Catch();
+            if (pressed) capturing = onUi || modal || wasModal || back; // the click that closes a menu or catches the pointer does nothing else
             else if (!held) capturing = false;
             UiInputGate.Set(modal, capturing || onUi && !held);
+            MouseLook.Tick(Walking, modal || HowToPlay.Running);
+            hint.text = MouseLook.Captured ? "Option: free the pointer" : MouseLook.Free ? "Click the game or press Option to turn with the mouse" : "";
             if (!modal && afterClose != null)
             {
                 var run = afterClose;
