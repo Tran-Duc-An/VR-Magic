@@ -49,7 +49,6 @@ namespace LHAN.Tracking
         {
             if (Instance != null && Instance != this) { Destroy(gameObject); return; }
             Instance = this;
-            Calibration.Load();
             if (Profile == null) Profile = TrackingProfile.CreateKeyboardOnly();
             SetProfile(Profile);
         }
@@ -59,6 +58,17 @@ namespace LHAN.Tracking
 
         private const string WebcamKey = "LHAN.Webcam.v1";
         private double faceSince = -1;
+        private float stillYaw;
+        private double lastTick;
+        private TrackingSnapshot KeySample => entries.Find(e => e.source is KeyboardMouseSource)?.sample;
+
+        private static HeadPoseFrame WithAngles(HeadPoseFrame face, HeadPoseFrame angles)
+        {
+            face.YawDeg = angles.YawDeg;
+            face.PitchDeg = angles.PitchDeg;
+            face.RollDeg = angles.RollDeg;
+            return face;
+        }
 
         /// <summary>Game ▸ Play with Webcam. Off frees the camera and leaves keyboard, mouse and crank.</summary>
         public bool WebcamOn
@@ -72,6 +82,27 @@ namespace LHAN.Tracking
             }
         }
 
+        private const string HeadKey = "LHAN.MoveWithHead.v1";
+
+        /// <summary>
+        /// Game ▸ Move with Head: the live webcam's head turn, tilt, nod and gaze move the knight. Off by default, because a
+        /// head also turns to look at the keyboard or the room. Hand gestures work either way.
+        /// </summary>
+        public bool MoveWithHead
+        {
+            get => PlayerPrefs.GetInt(HeadKey, 0) == 1;
+            set
+            {
+                if (value == MoveWithHead) return;
+                PlayerPrefs.SetInt(HeadKey, value ? 1 : 0);
+                Centred = false;
+                faceSince = -1;
+            }
+        }
+
+        /// <summary>The live camera has the say over this channel; with Move with Head off it never has.</summary>
+        private bool CameraMoves(TrackingChannels channel) => FromCamera(channel) && (MoveWithHead || !(OwnerOf(channel) is VisionBridgeSource live) || live.Kind != TrackingSourceKind.VisionCamera);
+
         public bool ProfileHasWebcam => Profile != null && Array.Exists(Profile.sources ?? Array.Empty<TrackingProfile.Entry>(), e => e.kind == TrackingSourceKind.VisionCamera);
         public VisionBridgeSource Webcam => Source<VisionBridgeSource>();
         public CrankHttpSource CrankFeed => Source<CrankHttpSource>();
@@ -80,11 +111,24 @@ namespace LHAN.Tracking
         public TrackingSnapshot WebcamSample => entries.Find(e => e.source is VisionBridgeSource)?.sample;
         private T Source<T>() where T : class, ITrackingSource => entries.Find(e => e.source is T)?.source as T;
 
-        /// <summary>The first time a camera sees the player for a second, that pose becomes straight ahead.</summary>
-        private void CalibrateOnce(double now)
+        /// <summary>True once this session knows where straight ahead is. Until then the camera does not steer.</summary>
+        public bool Centred { get; private set; }
+
+        /// <summary>
+        /// At the start of every session: when the camera has seen the player hold still for a second, roughly facing the
+        /// screen, that pose becomes straight ahead.
+        /// </summary>
+        private void CentreOnce(double now)
         {
-            if (TrackingCalibration.HasSaved || !FromCamera(TrackingChannels.Head)) { faceSince = -1; return; }
-            if (faceSince < 0) faceSince = now;
+            var head = current.Head;
+            if (Centred)
+            {
+                // The centre follows slowly, so sitting askew fades out in seconds while a turn of the head still works.
+                if (CameraMoves(TrackingChannels.Head) && Mathf.Abs(head.YawDeg) < 40f) Calibration.Follow(head.YawDeg, Mathf.Clamp01((float)(now - lastTick) / 5f));
+                return;
+            }
+            if (!CameraMoves(TrackingChannels.Head) || Mathf.Abs(head.YawDeg) > 35f) { faceSince = -1; return; }
+            if (faceSince < 0 || Mathf.Abs(head.YawDeg - stillYaw) > 4f) { faceSince = now; stillYaw = head.YawDeg; }
             if (now - faceSince >= 1.0) Recalibrate();
         }
 
@@ -129,16 +173,24 @@ namespace LHAN.Tracking
             MergeHands(now);
             current.CopyFrom(merged);
             Gestures.Tick(current, now, DominantHand.Right);
-            CalibrateOnce(now);
-            ActiveCalibration.Use(Calibration, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
-            HeadGestures.Tick(current, ActiveCalibration, now);
-            Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
+            bool headMoves = CameraMoves(TrackingChannels.Head), eyesMove = CameraMoves(TrackingChannels.Eyes);
+            // The face's place in the picture stays, for the hand gestures measured against it; its angles do not.
+            if (!headMoves && FromCamera(TrackingChannels.Head)) current.Head = WithAngles(current.Head, KeySample?.Head ?? default);
+            if (!eyesMove && FromCamera(TrackingChannels.Eyes)) current.Eyes = KeySample?.Eyes ?? default;
+            CentreOnce(now);
+            lastTick = now;
+            if (!Centred && headMoves) ActiveCalibration.Capture(current, true, eyesMove);
+            else ActiveCalibration.Use(Calibration, headMoves, eyesMove);
+            HeadGestures.Tick(current, ActiveCalibration, now, headMoves ? HeadGestureDetector.CameraDeadZone : HeadGestureDetector.DeadZone);
+            Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource, headMoves);
         }
 
         public void SetProfile(TrackingProfile profile)
         {
             StopSources();
             Profile = profile;
+            Centred = false;
+            faceSince = -1;
             if (profile == null) return;
             foreach (var definition in profile.sources ?? Array.Empty<TrackingProfile.Entry>())
             {
@@ -312,7 +364,12 @@ namespace LHAN.Tracking
         private bool FromCamera(TrackingChannels channel) => OwnerOf(channel) is ITrackingSource source && !(source is KeyboardMouseSource);
 
         /// <summary>False when no camera sees the player, and then nothing changes.</summary>
-        public bool Recalibrate() => Calibration.Capture(current, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+        public bool Recalibrate()
+        {
+            bool seen = Calibration.Capture(current, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+            Centred |= seen;
+            return seen;
+        }
         private void OnCalibrationRequested() => Recalibrate();
         private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
         private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();

@@ -2,18 +2,18 @@ using UnityEngine;
 
 namespace LHAN.Tracking
 {
-    [System.Serializable]
+    /// <summary>
+    /// The pose that counts as straight ahead. Never saved: chair, laptop and player move between sessions, and an old angle
+    /// would turn the knight for ever.
+    /// </summary>
     public sealed class TrackingCalibration
     {
-        public const string PlayerPrefsKey = "LHAN.Calib.v2"; // v1 could hold angles taken from the keyboard;
         public float Yaw0 { get; private set; }
         public float Pitch0 { get; private set; }
         public float Roll0 { get; private set; }
         public Vector2 Gaze0 { get; private set; }
         public float HandScale0 { get; private set; } = 0.85f;
 
-        public TrackingCalibration() { }
-        public static bool HasSaved => PlayerPrefs.HasKey(PlayerPrefsKey);
 
         /// <summary>
         /// The neutral pose to use now. It belongs to the camera: the keyboard's "no key" is already straight ahead, and
@@ -27,6 +27,8 @@ namespace LHAN.Tracking
             Gaze0 = cameraEyes ? saved.Gaze0 : Vector2.zero;
             HandScale0 = saved.HandScale0;
         }
+
+        public void Follow(float yaw, float share) => Yaw0 = Mathf.Lerp(Yaw0, yaw, share);
 
         /// <summary>Stores the current pose as neutral. Only channels a camera provides count; false when there was none.</summary>
         public bool Capture(TrackingSnapshot snapshot, bool cameraHead = true, bool cameraEyes = true)
@@ -50,47 +52,7 @@ namespace LHAN.Tracking
                 var handSize = Mathf.Sqrt(dx * dx + dy * dy);
                 HandScale0 = handSize / snapshot.Head.FaceSize.x;
             }
-            Save();
             return true;
-        }
-
-        public void Reset()
-        {
-            Yaw0 = Pitch0 = Roll0 = 0;
-            Gaze0 = Vector2.zero;
-            HandScale0 = 0.85f;
-            Save();
-        }
-
-        public void Save()
-        {
-            var json = JsonUtility.ToJson(new CalibrationData
-            {
-                yaw0 = Yaw0, pitch0 = Pitch0, roll0 = Roll0,
-                gazeX = Gaze0.x, gazeY = Gaze0.y, handScale0 = HandScale0
-            });
-            PlayerPrefs.SetString(PlayerPrefsKey, json);
-            PlayerPrefs.Save();
-        }
-
-        public void Load()
-        {
-            if (!PlayerPrefs.HasKey(PlayerPrefsKey)) return;
-            try
-            {
-                var values = JsonUtility.FromJson<CalibrationData>(PlayerPrefs.GetString(PlayerPrefsKey));
-                if (values == null) return;
-                Yaw0 = values.yaw0; Pitch0 = values.pitch0; Roll0 = values.roll0;
-                Gaze0 = new Vector2(values.gazeX, values.gazeY);
-                HandScale0 = values.handScale0 > 0 ? values.handScale0 : 0.85f;
-            }
-            catch { Reset(); }
-        }
-
-        [System.Serializable]
-        private sealed class CalibrationData
-        {
-            public float yaw0, pitch0, roll0, gazeX, gazeY, handScale0;
         }
     }
 }

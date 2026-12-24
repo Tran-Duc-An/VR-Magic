@@ -23,13 +23,13 @@ namespace LHAN.Tracking
         public event Action<BodyDefense> Requested;
         public bool BlockHeld { get; private set; }
 
-        public void Tick(TrackingSnapshot snapshot, double now, bool simulated)
+        public void Tick(TrackingSnapshot snapshot, double now, bool simulated, bool headMoves = true)
         {
             if (snapshot == null) return;
             var head = snapshot.Head;
             if (simulated || !head.Valid || head.FaceSize.y <= 0.01f) { count = 0; BlockHeld = false; return; }
             float y = head.FaceCenter.y;
-            if (now - lastFired >= Refractory)
+            if (headMoves && now - lastFired >= Refractory)
             {
                 // Compare with where the head was up to a quarter second ago: slow leaning never counts.
                 for (int i = 0; i < count; i++)

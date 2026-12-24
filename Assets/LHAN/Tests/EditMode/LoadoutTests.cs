@@ -11,17 +11,15 @@ namespace LHAN.Tests
     /// <summary>GDD §2.24: any skin, one melee and one ranged weapon, kept between sessions and worn in the run.</summary>
     public sealed class LoadoutTests
     {
-        private static readonly string[] Keys = { Loadout.KeySkin, Loadout.KeyMelee, Loadout.KeyRanged };
-        private string[] saved;
+        private static readonly string[] Keys = { "Test." + Loadout.KeySkin, "Test." + Loadout.KeyMelee, "Test." + Loadout.KeyRanged };
 
-        [SetUp] public void KeepTheRealSave() => saved = Keys.Select(k => PlayerPrefs.HasKey(k) ? PlayerPrefs.GetString(k) : null).ToArray();
+        [SetUp] public void SaveUnderTestNames() => Loadout.KeyPrefix = "Test.";
 
         [TearDown]
-        public void RestoreTheRealSave()
+        public void Clean()
         {
-            for (int i = 0; i < Keys.Length; i++)
-                if (saved[i] == null) PlayerPrefs.DeleteKey(Keys[i]);
-                else PlayerPrefs.SetString(Keys[i], saved[i]);
+            foreach (var key in Keys) PlayerPrefs.DeleteKey(key);
+            Loadout.KeyPrefix = string.Empty;
         }
 
         private static T[] All<T>(string folder) where T : ScriptableObject

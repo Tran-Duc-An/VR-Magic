@@ -324,7 +324,10 @@ namespace LHAN.UI
             face.Circle(Vector2.zero, Reach, 2f, Faint);
             face.Line(new Vector2(0f, -Reach), new Vector2(0f, Reach), 1f, Faint);
             face.Line(new Vector2(-Reach, 0f), new Vector2(Reach, 0f), 1f, Faint);
-            var head = Hub.Current.Head;
+            var seen = Hub.WebcamSample;
+            bool camera = seen != null && seen.Head.Valid;
+            var head = camera ? seen.Head : Hub.Current.Head;
+            bool shownOnly = camera && !Hub.MoveWithHead && Hub.Webcam.Kind == TrackingSourceKind.VisionCamera;
             if (!head.Valid) { Set(angles, "No face"); Set(effect, ""); return; }
             var zero = Hub.ActiveCalibration;
             float yaw = head.YawDeg - zero.Yaw0, pitch = head.PitchDeg - zero.Pitch0, roll = head.RollDeg - zero.Roll0;
@@ -342,7 +345,7 @@ namespace LHAN.UI
             face.Line(At(look.x - 16f, look.y - 34f), At(look.x + 16f, look.y - 34f), 4f, UiTheme.Ink);
             float turning = Hub.HeadGestures.SteeringTurnRate;
             Set(angles, $"Turn {yaw:0}°   ·   Nod {pitch:0}°   ·   Tilt {roll:0}°");
-            Set(effect, Mathf.Abs(turning) < 0.5f ? "Straight ahead" : $"Turning {(turning > 0f ? "right" : "left")} at {Mathf.Abs(turning):0}° per second");
+            Set(effect, shownOnly ? "Shown only. Game > Move with Head lets it steer." : Mathf.Abs(turning) < 0.5f ? "Straight ahead" : $"Turning {(turning > 0f ? "right" : "left")} at {Mathf.Abs(turning):0}° per second");
         }
     }
 
@@ -373,7 +376,8 @@ namespace LHAN.UI
             eyes.Clear();
             if (Hub == null) return;
             Set(source, From(TrackingChannels.Eyes));
-            var now = Hub.Current.Eyes;
+            var seen = Hub.WebcamSample;
+            var now = seen != null && seen.Eyes.Valid ? seen.Eyes : Hub.Current.Eyes;
             if (!now.Valid) { Set(looking, "No eyes"); Set(open, ""); return; }
             var gaze = now.Gaze - Hub.ActiveCalibration.Gaze0;
             gaze = new Vector2(Mathf.Clamp(gaze.x, -1f, 1f), Mathf.Clamp(gaze.y, -1f, 1f));

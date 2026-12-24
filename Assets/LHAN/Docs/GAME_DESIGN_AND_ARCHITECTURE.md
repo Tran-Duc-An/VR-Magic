@@ -371,7 +371,9 @@ Global action rules:
 
 ### 2.5 Head, eye and aim rules
 
-**Calibration** (`TrackingCalibration`, stored in `PlayerPrefs` key `LHAN.Calib.v2`): neutral `yaw0, pitch0, roll0, gaze0 (Vector2)`, and `handScale0` = mean (handSize / faceWidth) of the active hand during the capture (if a hand is visible; default 0.85).
+**Calibration** (`TrackingCalibration`): neutral `yaw0, pitch0, roll0, gaze0` and `handScale0`. Never saved: it is taken once per session, when the camera has seen the player hold still for a second, and `yaw0` then follows the head slowly (5 s).
+
+**Move with Head** (*Game ▸ Move with Head*, `LHAN.MoveWithHead.v1`, off by default): only when it is on do the live webcam's head turn, tilt, nod, duck, jump and gaze move the player. The camera ignores the first 10° of a turn (keyboard: 5°). Hand gestures work either way.
 
 The neutral pose is captured from, and applied to, camera channels only. The keyboard's rest is always straight ahead (`TrackingInputHub.ActiveCalibration`).
 
@@ -2038,7 +2040,7 @@ Mixer: `Assets/LHAN/Settings/LHAN_Mixer.mixer` with groups Master → Music, Sfx
 
 ### 5.11 Persistence
 
-`PlayerPrefs` only (no files): `LHAN.Calib.v2` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
+`PlayerPrefs` only (no files): `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
 
 ---
 
@@ -2212,8 +2214,8 @@ windows inside the game.
 presses keys and moves the mouse. Esc or *Help ▸ Stop How to Play* ends it at any time and returns to the hub. The first fight runs at 60 % speed. While it
 runs, `RunManager.Practice` keeps hero, look, weapons, wins and best time from being saved, and tracking uses the keyboard profile.
 
-*Game ▸ Play with Webcam* (on by default) switches the camera off and on; keyboard, mouse and crank always work. The first time the camera sees the player
-for one second, that pose is saved as straight ahead; 0 or *Game ▸ Recalibrate Tracking* sets it again.
+*Game ▸ Play with Webcam* (on by default) switches the camera off and on; keyboard, mouse and crank always work. *Game ▸ Move with Head* (off by default)
+lets head and eyes steer; 0 or *Game ▸ Recalibrate Tracking* then sets straight ahead again.
 
 A new window is a `GameWindow` subclass, one entry in `GameMenuBar.windows` and one command in `GameMenus.cs`. A new game key also needs a `KeyGuide` entry; a test checks this.
 

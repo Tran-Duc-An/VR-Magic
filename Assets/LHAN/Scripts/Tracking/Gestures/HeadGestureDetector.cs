@@ -15,7 +15,10 @@ namespace LHAN.Tracking
         public float SteeringTurnRate { get; private set; }
         public Vector2 GazeSmoothed => new Vector2(gazeX, gazeY);
 
-        public void Tick(TrackingSnapshot snapshot, TrackingCalibration calibration, double now)
+        /// <summary>Degrees the head may turn before the knight does. A real head wanders while it reads the screen.</summary>
+        public const float DeadZone = 5f, CameraDeadZone = 10f;
+
+        public void Tick(TrackingSnapshot snapshot, TrackingCalibration calibration, double now, float deadZone = DeadZone)
         {
             if (snapshot == null) return;
             if (calibration == null) calibration = new TrackingCalibration();
@@ -31,7 +34,7 @@ namespace LHAN.Tracking
                 var alpha = 1 - Mathf.Exp(-dt / 0.12f);
                 yawEma = hasYaw ? Mathf.Lerp(yawEma, targetYaw, alpha) : targetYaw;
                 hasYaw = true;
-                var n = Mathf.Clamp01((Mathf.Abs(yawEma) - 5f) / 20f);
+                var n = Mathf.Clamp01((Mathf.Abs(yawEma) - deadZone) / 20f);
                 SteeringTurnRate = 140f * Mathf.Sign(yawEma) * Mathf.Pow(n, 1.5f);
 
                 var roll = snapshot.Head.RollDeg - calibration.Roll0;

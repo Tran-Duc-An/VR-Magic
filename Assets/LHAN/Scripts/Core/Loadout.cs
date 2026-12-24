@@ -12,6 +12,8 @@ namespace LHAN.Core
     public sealed class Loadout
     {
         public const string KeySkin = "LHAN.Skin.v1", KeyMelee = "LHAN.Melee.v1", KeyRanged = "LHAN.Ranged.v1";
+        /// <summary>Tests save under other names, so a test that is cut off cannot change the player's choice.</summary>
+        public static string KeyPrefix = string.Empty;
         private readonly SkinDef[] skins;
         private readonly WeaponDef[] melee, ranged;
 
@@ -53,8 +55,8 @@ namespace LHAN.Core
         public void Load(HeroDef hero)
         {
             UseDefaults(hero);
-            string skin = PlayerPrefs.GetString(KeySkin, string.Empty), a = PlayerPrefs.GetString(KeyMelee, string.Empty),
-                b = PlayerPrefs.GetString(KeyRanged, string.Empty);
+            string skin = PlayerPrefs.GetString(KeyPrefix + KeySkin, string.Empty), a = PlayerPrefs.GetString(KeyPrefix + KeyMelee, string.Empty),
+                b = PlayerPrefs.GetString(KeyPrefix + KeyRanged, string.Empty);
             Skin = Array.Find(skins, s => s.id == skin) ?? Skin;
             Melee = Array.Find(melee, w => w.id == a) ?? Melee;
             Ranged = Array.Find(ranged, w => w.id == b) ?? Ranged;
@@ -62,9 +64,9 @@ namespace LHAN.Core
 
         public void Save()
         {
-            PlayerPrefs.SetString(KeySkin, Skin != null ? Skin.id : string.Empty);
-            PlayerPrefs.SetString(KeyMelee, Melee != null ? Melee.id : string.Empty);
-            PlayerPrefs.SetString(KeyRanged, Ranged != null ? Ranged.id : string.Empty);
+            PlayerPrefs.SetString(KeyPrefix + KeySkin, Skin != null ? Skin.id : string.Empty);
+            PlayerPrefs.SetString(KeyPrefix + KeyMelee, Melee != null ? Melee.id : string.Empty);
+            PlayerPrefs.SetString(KeyPrefix + KeyRanged, Ranged != null ? Ranged.id : string.Empty);
             PlayerPrefs.Save();
         }
 

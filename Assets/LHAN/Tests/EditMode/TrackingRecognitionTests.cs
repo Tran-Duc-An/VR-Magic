@@ -106,28 +106,6 @@ namespace LHAN.Tests
         }
 
         [Test]
-        public void CalibrationConstructorDefersPlayerPrefsReadUntilLoad()
-        {
-            const string key = TrackingCalibration.PlayerPrefsKey;
-            var hadValue = PlayerPrefs.HasKey(key);
-            var previous = hadValue ? PlayerPrefs.GetString(key) : null;
-            try
-            {
-                PlayerPrefs.SetString(key, "{\"yaw0\":17,\"pitch0\":2,\"roll0\":-3,\"gazeX\":0.2,\"gazeY\":-0.1,\"handScale0\":0.9}");
-                var calibration = new TrackingCalibration();
-                Assert.AreEqual(0, calibration.Yaw0);
-                calibration.Load();
-                Assert.AreEqual(17, calibration.Yaw0);
-            }
-            finally
-            {
-                if (hadValue) PlayerPrefs.SetString(key, previous);
-                else PlayerPrefs.DeleteKey(key);
-                PlayerPrefs.Save();
-            }
-        }
-
-        [Test]
         public void HubUsesHighestPriorityFreshSourcePerChannel()
         {
             var gameObject = new GameObject("TrackingHubPriorityTest");
@@ -216,28 +194,19 @@ namespace LHAN.Tests
         [Test]
         public void CameraCalibrationNeverTurnsAKeyboardPlayer()
         {
-            string key = TrackingCalibration.PlayerPrefsKey, before = UnityEngine.PlayerPrefs.GetString(key, null);
-            bool had = UnityEngine.PlayerPrefs.HasKey(key);
-            try
-            {
-                var saved = new TrackingCalibration();
-                var turned = new TrackingSnapshot { Head = new HeadPoseFrame { YawDeg = -20f, Valid = true } };
-                Assert.IsFalse(saved.Capture(turned, false, false), "A held on the keyboard is not a neutral pose");
-                Assert.AreEqual(0f, saved.Yaw0);
-                Assert.IsTrue(saved.Capture(turned));
-                var active = new TrackingCalibration();
-                active.Use(saved, false, false);
-                var head = new HeadGestureDetector();
-                for (int i = 1; i <= 60; i++)
-                    head.Tick(new TrackingSnapshot { Head = new HeadPoseFrame { Timestamp = i / 60.0, Valid = true } }, active, i / 60.0);
-                Assert.AreEqual(0f, head.SteeringTurnRate, 0.001f);
-                active.Use(saved, true, true);
-                Assert.AreEqual(-20f, active.Yaw0, "the camera keeps its neutral pose");
-            }
-            finally
-            {
-                if (had) UnityEngine.PlayerPrefs.SetString(key, before); else UnityEngine.PlayerPrefs.DeleteKey(key);
-            }
+            var saved = new TrackingCalibration();
+            var turned = new TrackingSnapshot { Head = new HeadPoseFrame { YawDeg = -20f, Valid = true } };
+            Assert.IsFalse(saved.Capture(turned, false, false), "A held on the keyboard is not a neutral pose");
+            Assert.AreEqual(0f, saved.Yaw0);
+            Assert.IsTrue(saved.Capture(turned));
+            var active = new TrackingCalibration();
+            active.Use(saved, false, false);
+            var head = new HeadGestureDetector();
+            for (int i = 1; i <= 60; i++)
+                head.Tick(new TrackingSnapshot { Head = new HeadPoseFrame { Timestamp = i / 60.0, Valid = true } }, active, i / 60.0);
+            Assert.AreEqual(0f, head.SteeringTurnRate, 0.001f);
+            active.Use(saved, true, true);
+            Assert.AreEqual(-20f, active.Yaw0, "the camera keeps its neutral pose");
         }
 
         [TestCase(HandPose.Fist)]
@@ -254,6 +223,28 @@ namespace LHAN.Tests
             var read = HandPoseClassifier.Classify(hand, UnityEngine.Vector2Int.zero, false);
             Assert.AreEqual(pose, read.Pose, read.RejectReason);
             Assert.Greater(read.Confidence, 0.6f);
+        }
+
+        [Test]
+        public void ReadingTheScreenDoesNotTurnTheKnight()
+        {
+            float Rate(float yaw, float zone)
+            {
+                var head = new HeadGestureDetector();
+                for (int i = 1; i <= 90; i++)
+                    head.Tick(new TrackingSnapshot { Head = new HeadPoseFrame { Timestamp = i / 60.0, YawDeg = yaw, Valid = true } }, new TrackingCalibration(), i / 60.0, zone);
+                return head.SteeringTurnRate;
+            }
+            Assert.AreEqual(0f, Rate(9f, HeadGestureDetector.CameraDeadZone), 0.001f);
+            Assert.Greater(Rate(25f, HeadGestureDetector.CameraDeadZone), 60f);
+            Assert.Less(Rate(-25f, HeadGestureDetector.CameraDeadZone), -60f);
+        }
+
+        [Test]
+        public void TestsNeverWriteTheRealCalibration()
+        {
+            foreach (var file in System.IO.Directory.GetFiles("Assets/LHAN/Scripts/Tracking", "TrackingCalibration.cs", System.IO.SearchOption.AllDirectories))
+                StringAssert.DoesNotContain("PlayerPrefs", System.IO.File.ReadAllText(file));
         }
     }
 }
