@@ -5,14 +5,18 @@ from make_characters import *
 BRONZE='P_metal_B08A48_8_5'; IRONV='P_metal_7A7C82_8_4'; SKIN='E9CBAA'; BLACK='2A2624'
 RV={}
 def rec(f): RV[f.__name__]=f; return f
+def lining(c,bare=False,m=cloth('3A332E')):
+    """a thin undershirt and drawers where the body was cut away, so no gap between two garments shows an empty shell"""
+    hand=abs(c.h('hand_r').x); arm=('upperarm','lowerarm','clavicle')
+    c.shell('Lining',m,lambda p,b:.78<p.z<1.55 and abs(p.x)<hand-.03 and b.startswith(arm+('spine','pelvis','thigh')) and not(bare and b.startswith(arm) and abs(p.x)>.205),-.003,thick=.002,relax=0)
 def man(name,bare=False,feet=False):
     c=Char(name,'M','Light'); c.setmat(c.body,f'T_Body_M_Light_{SKIN}')
     for e in c.eyes:
         for i,m in enumerate(e.data.materials):
             if 'Hair' in m.name: e.data.materials[i]=c.mat(f'T_Hair1_{BLACK}')
-    c.head_only(hands=True,extra=lambda p,b:(bare and b.startswith(('lowerarm','upperarm'))) or (feet and b.startswith(('foot','ball','calf'))))
-    c.keep(lambda p,b: b in('Head','neck_01') or p.z<1.36 or abs(p.x)<.07 or abs(p.x)>.3)   # no skin through the collar
-    return c
+    c.head_only(hands=True,extra=lambda p,b:(bare and b.startswith(('lowerarm','upperarm','clavicle')) and abs(p.x)>.14) or (feet and b.startswith(('foot','ball','calf'))))
+    c.keep(lambda p,b: b in('Head','neck_01') or p.z<1.36 or abs(p.x)<.07 or abs(p.x)>(.14 if bare else .3))   # no skin through the collar
+    lining(c,bare); return c
 def tunic(c,m,hem=.55,sleeve=None,trim=None,off=.022,flare=.06,slits=True,thigh=.9):
     """ao: body, sleeves to the wrist or to x=sleeve, and skirts slit at both sides"""
     hand=abs(c.h('hand_r').x); end=sleeve or hand-.02

@@ -134,6 +134,14 @@ class Char:
             d={'pelvis':1-th}
             for side,w in((rr,sd),(ll,1-sd)): d['thigh_'+side]=th*w*(1-lo); d['calf_'+side]=th*w*lo
             return d
+        if top is None:                                                           # close the waist: a ring inwards, or you look down into the skirt
+            lid=bmesh.new(); ri=[]
+            for q,z in((.995,z0-.012),(.62,z0)): ri.append([lid.verts.new((math.sin(2*math.pi*k/seg)*rx0*q,cy-math.cos(2*math.pi*k/seg)*ry0*q,z)) for k in range(seg)])
+            for k in range(seg):
+                if gap and gap((k+.5)/seg*2*math.pi,0): continue
+                lid.faces.new((ri[0][k],ri[0][(k+1)%seg],ri[1][(k+1)%seg],ri[1][k]))
+            bmesh.ops.delete(lid,geom=[v for v in lid.verts if not v.link_faces],context='VERTS'); bmesh.ops.recalc_face_normals(lid,faces=lid.faces); bmesh.ops.solidify(lid,geom=lid.faces[:],thickness=.004)
+            s._new(name+'Lid',lid,mat,lambda p:{'pelvis':1},dens)
         return s._new(name,bm,mat,W,dens)
     def lathe(s,name,mat,prof,bone='Head',c=None,sx=1,sy=1,seg=28,cut=None,dens=2.2,rot=None,smooth=True,cap=True):
         """a turned shape, rigid on one bone; prof is [(radius, height)] from the centre c"""

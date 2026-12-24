@@ -47,5 +47,14 @@ namespace LHAN.Tests
             }
             finally { Object.DestroyImmediate(body); }
         }
+
+        [Test]
+        public void NoSkinCanBeSeenThrough()
+        {
+            var prefabs = System.IO.Directory.GetFiles("Assets/LHAN/Prefabs/Heroes", "v_*.prefab").Select(p => p.Replace('\\', '/')).ToArray();
+            var holes = LHAN.EditorTools.CharacterSheet.Holes(prefabs, new[] { "Guard_1H@0.2:0:0", "Guard_1H@0.3:0:3.6", "Duck_1H@0.5" }, 160);
+            Assert.AreEqual(prefabs.Length, holes.Count);
+            foreach (var skin in holes) Assert.Less(skin.Value, 0.6f, skin.Key + " shows the inside of its clothes, percent of the figure"); // the Bau with a missing shoulder had 1.1
+        }
     }
 }

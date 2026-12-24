@@ -20,13 +20,14 @@ namespace LHAN.EditorTools
         public const string Folder = CharacterFactory.Root + "/ClothMeshes";
         private const float Gap = 0.006f;            // metres of air between two layers
         private const float MaxPush = 0.05f;
+        private const string LiningMaterial = "P_cloth_3A332E_0_1"; // make_vietnam.py, lining
         private const int Angles = 48, Rows = 40, ChainCount = 16;
 
         private sealed class Piece
         {
             public int Id;
             public readonly List<int> Verts = new List<int>();
-            public bool Skin, Rigid, Skirt, Cape;
+            public bool Skin, Rigid, Skirt, Cape, Lid, Lining;
             public Vector3 Min = Vector3.one * 99f, Max = Vector3.one * -99f;
         }
 
@@ -94,12 +95,14 @@ namespace LHAN.EditorTools
             var pieces = Split(vertices, welded, weldCount, triangles, source, skin.sharedMaterials);
             foreach (var piece in pieces) piece.Rigid = piece.Verts.All(v => names[weights[v].boneIndex0] == "Head");
             FindHanging(pieces, vertices, weights, names, Bone("pelvis"));
+            foreach (var piece in pieces) piece.Lid = IsLid(piece, Bone("pelvis"));
 
             var log = new StringBuilder(key + ": " + pieces.Count + " pieces, " + pieces.Count(p => p.Skirt) + " hanging, " + pieces.Count(p => p.Cape) + " cape");
             int before = 0, after = 0;
             var hidden = new HashSet<int>();
             var push = new Vector3[vertices.Length];
             foreach (var axis in Axes(Bone, names)) Layer(axis, pieces, vertices, weights, triangles, welded, weldCount, push, hidden, ref before, ref after);
+            CloseWaists(pieces, vertices, Bone("pelvis"));
             log.Append($"; crossings {before} -> {after}, hidden {hidden.Count}, moved up to {vertices.Select((v, i) => Vector3.Distance(v, start[i])).Max() * 100f:0.0} cm");
 
             Hang(model, pieces, vertices, weights, bones, binds, toWorld, Bone, names, log);
@@ -170,6 +173,7 @@ namespace LHAN.EditorTools
                 piece.Min = Vector3.Min(piece.Min, vertices[i]);
                 piece.Max = Vector3.Max(piece.Max, vertices[i]);
                 string look = materials[material[i]] != null ? materials[material[i]].name : "";
+                piece.Lining |= look == LiningMaterial;
                 piece.Skin |= look.StartsWith("T_Body") || look.StartsWith("T_Eye") || look.StartsWith("T_Hair");
             }
             return found.Values.ToList();
@@ -189,6 +193,30 @@ namespace LHAN.EditorTools
                 if (!middle && !wide || piece.Min.y > 0.9f) continue;
                 if (piece.Max.y > 1.25f) piece.Cape = piece.Max.z < pelvis.z + 0.05f;
                 else piece.Skirt = true;
+            }
+        }
+
+        /// <summary>The flat ring that closes the top of a skirt (charlib.py, skirt).</summary>
+        private static bool IsLid(Piece p, Vector3 pelvis)
+            => !p.Skin && !p.Skirt && p.Max.y - p.Min.y < 0.025f && p.Max.x - p.Min.x > 0.3f && Mathf.Abs(p.Min.y - pelvis.y) < 0.2f;
+
+        /// <summary>The skirts may have been moved outwards, so each lid's rim goes back to the skirt around it.</summary>
+        private static void CloseWaists(List<Piece> pieces, Vector3[] v, Vector3 pelvis)
+        {
+            Vector2 Flat(int i) => new Vector2(v[i].x - pelvis.x, v[i].z - pelvis.z);
+            foreach (var lid in pieces.Where(p => p.Lid))
+            {
+                float middle = (lid.Min.y + lid.Max.y) * 0.5f;
+                var rims = pieces.Where(p => p.Skirt && Mathf.Abs(p.Max.y - lid.Max.y) < 0.02f).SelectMany(p => p.Verts).Where(i => v[i].y > lid.Min.y - 0.03f).ToArray();
+                if (rims.Length == 0) continue;
+                foreach (int i in lid.Verts.Where(i => v[i].y < middle))
+                {
+                    var out2 = Flat(i);
+                    var near = rims.OrderBy(r => Vector2.Angle(Flat(r), out2)).Take(6).ToArray();
+                    if (Vector2.Angle(Flat(near[0]), out2) > 12f) continue;
+                    var moved = out2.normalized * (near.Max(r => Flat(r).magnitude) - 0.002f);
+                    v[i] = new Vector3(pelvis.x + moved.x, v[i].y, pelvis.z + moved.y);
+                }
             }
         }
 
@@ -215,7 +243,7 @@ namespace LHAN.EditorTools
             var owner = new int[v.Length];
             foreach (var piece in pieces) foreach (int i in piece.Verts) owner[i] = piece.Id;
             // Legs are sorted around themselves; around the body only what wraps the body counts, plus the legs as something to stay clear of.
-            bool Mine(Piece p) => !p.Rigid && !p.Cape && (body || !p.Skirt);
+            bool Mine(Piece p) => !p.Rigid && !p.Cape && !p.Lid && (body || !p.Skirt);
             bool LegShell(Piece p) => !p.Skirt && (p.Max.y < 1.0f || p.Max.y < 1.12f && p.Min.y < 0.2f);
             var byId = pieces.ToDictionary(p => p.Id);
 
@@ -253,6 +281,7 @@ namespace LHAN.EditorTools
                 float Score(KeyValuePair<int, Field> pair)
                 {
                     if (byId[pair.Key].Skin) return -10f;
+                    if (byId[pair.Key].Lining) return -9f; // stands in for the skin: nothing moves it, and it moves nothing
                     if (body && LegShell(byId[pair.Key])) return -5f;
                     // On an arm or leg the long garment is underneath: cuffs, greaves and wraps go over sleeves and trousers.
                     if (!body) return -(byId[pair.Key].Max - byId[pair.Key].Min).magnitude;
@@ -288,6 +317,7 @@ namespace LHAN.EditorTools
             {
                 var piece = byId[id];
                 var field = measured[id];
+                if (piece.Lining) continue;
                 if (!piece.Skin && !(body && LegShell(piece)))
                 {
                     var need = new float[Angles, Rows];
