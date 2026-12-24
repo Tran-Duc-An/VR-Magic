@@ -33,7 +33,6 @@ namespace LHAN.UI
         private AbilitySelectScreen ability;
         private LoadoutScreen loadoutScreen;
         private HeroSkill heroSkill;
-        private SpellCaster spellCaster;
         private Inventory inventory;
         private bool skillSubscribed;
         private bool lostToastArmed;
@@ -110,7 +109,6 @@ namespace LHAN.UI
         private void RefreshLoadout()
         {
             if (inventory == null) inventory = player.GetComponent<Inventory>();
-            if (spellCaster == null) spellCaster = player.GetComponent<SpellCaster>();
             if (heroSkill == null) heroSkill = player.GetComponent<HeroSkill>();
             if (heroSkill != null && !skillSubscribed)
             {
@@ -119,9 +117,8 @@ namespace LHAN.UI
             }
             if (inventory == null) return;
             vitals?.SetCrest(player.Hero != null ? player.Hero.id : null);
-            loadout?.SetLoadout(inventory.ActiveWeapon, inventory.SecondaryWeapon, inventory.Spell,
-                heroSkill != null ? heroSkill.Def : null, inventory.Potion, inventory.PotionCount, inventory.FreeEnergy,
-                spellCaster != null ? spellCaster.CooldownReady : 1f, heroSkill != null ? heroSkill.ReadyFraction : 1f);
+            loadout?.SetLoadout(inventory.ActiveWeapon, inventory.SecondaryWeapon,
+                heroSkill != null ? heroSkill.Def : null, inventory.Potion, inventory.PotionCount, heroSkill != null ? heroSkill.ReadyFraction : 1f);
         }
 
         private void OnEnable()
@@ -178,7 +175,7 @@ namespace LHAN.UI
         private void RefreshPlayer()
         {
             if (player == null) return;
-            vitals?.SetValues(player.Hp, player.MaxHp, player.Armor, player.MaxArmor, player.Energy, player.MaxEnergy,
+            vitals?.SetValues(player.Hp, player.MaxHp, player.Armor, player.MaxArmor,
                 player.Defense != null ? player.Defense.Stamina / LHAN.Player.PlayerDefense.MaxStamina : 1f);
             crank?.SetReadings(player.Rpm, player.Speed, player.Rpm > 0.1f, player.DodgeCharges);
             RefreshLoadout();
@@ -356,7 +353,7 @@ namespace LHAN.UI
                 if (boss != null && boss.Vitals != null)
                     bossBar.SetBossHealth(boss.DisplayName, boss.Vitals.Current, boss.Vitals.Max, boss.Phase);
                 else
-                    bossBar.SetBossHealth(Strings.BossChancellorHexley, 1, 1);
+                    bossBar.SetBossHealth(Strings.BossSirRattlebones, 1, 1);
             }
             if (UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
@@ -411,8 +408,7 @@ namespace LHAN.UI
 
         private void OnVitalsChanged(VitalsSnapshot value)
             => vitals?.SetValues(value.Hp, value.MaxHp, value.Armor,
-                player != null ? player.MaxArmor : 4, value.Energy,
-                player != null ? player.MaxEnergy : 180,
+                player != null ? player.MaxArmor : 4,
                 player != null && player.Defense != null ? player.Defense.Stamina / LHAN.Player.PlayerDefense.MaxStamina : 1f);
 
         private void OnGoldChanged(int value)

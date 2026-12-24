@@ -14,7 +14,6 @@ namespace LHAN.Player
         [SerializeField] private PlayerVitals vitals;
         [SerializeField] private HeroSkill heroSkill;
         [SerializeField] private WeaponRunner weaponRunner;
-        [SerializeField] private SpellCaster spellCaster;
 
         public PlayerState State { get; private set; } = PlayerState.Idle;
         public bool IsDead => State == PlayerState.Dead;
@@ -33,26 +32,16 @@ namespace LHAN.Player
             if (vitals == null) vitals = GetComponent<PlayerVitals>();
             if (heroSkill == null) heroSkill = GetComponent<HeroSkill>();
             if (weaponRunner == null) weaponRunner = GetComponent<WeaponRunner>();
-            if (spellCaster == null) spellCaster = GetComponent<SpellCaster>();
         }
 
         private void OnEnable()
         {
-            GameEvents.RunStateChanged += OnRunStateChanged;
             GameEvents.DamageDealt += OnDamageDealt;
         }
 
         private void OnDisable()
         {
-            GameEvents.RunStateChanged -= OnRunStateChanged;
             GameEvents.DamageDealt -= OnDamageDealt;
-        }
-
-        private void OnRunStateChanged(RunState from, RunState to)
-        {
-            if (to == RunState.Paused || to == RunState.BoonChoice || to == RunState.Hub ||
-                to == RunState.Victory || to == RunState.Death)
-                EndCharge();
         }
 
         private void OnDamageDealt(DamageEvent e)
@@ -98,10 +87,9 @@ namespace LHAN.Player
 
         public bool TrySetDodge(int dir)
         {
-            if (State == PlayerState.Dead || State == PlayerState.Interacting ||
-                State == PlayerState.Casting || dodgeLocked) return false;
+            if (State == PlayerState.Dead || State == PlayerState.Interacting || dodgeLocked) return false;
             pendingDodgeDir = dir;
-            if (State == PlayerState.Dodging || State == PlayerState.Charging)
+            if (State == PlayerState.Dodging)
             {
                 dodgeLocked = true;
                 stateSince = Time.time;
@@ -122,36 +110,13 @@ namespace LHAN.Player
         public void BeginAttack()
         {
             if (State == PlayerState.Dead || State == PlayerState.Interacting ||
-                State == PlayerState.Dodging || State == PlayerState.Casting) return;
+                State == PlayerState.Dodging) return;
             SetState(PlayerState.Attacking);
         }
 
         public void EndAttack()
         {
             if (State == PlayerState.Attacking) SetState(PlayerState.Idle);
-        }
-
-        public void BeginCharge()
-        {
-            if (State == PlayerState.Dead || State == PlayerState.Interacting ||
-                State == PlayerState.Dodging) return;
-            SetState(PlayerState.Charging);
-        }
-
-        public void EndCharge()
-        {
-            if (State == PlayerState.Charging) SetState(PlayerState.Idle);
-        }
-
-        public void BeginCast()
-        {
-            if (State == PlayerState.Dead || State == PlayerState.Interacting) return;
-            SetState(PlayerState.Casting);
-        }
-
-        public void EndCast()
-        {
-            if (State == PlayerState.Casting) SetState(PlayerState.Idle);
         }
 
         public void BeginInteract()
@@ -171,8 +136,6 @@ namespace LHAN.Player
             {
                 PlayerState.Dead => 0f,
                 PlayerState.Interacting => 0.3f,
-                PlayerState.Casting => 0.5f,
-                PlayerState.Charging => 0.8f,
                 _ => 1f
             };
         }

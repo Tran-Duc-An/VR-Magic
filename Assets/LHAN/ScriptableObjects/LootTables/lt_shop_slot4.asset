@@ -13,21 +13,11 @@ MonoBehaviour:
   m_Name: lt_shop_slot4
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.LootTable
   displayName: Shop Slot 4
-  description: Spell (50 percent) or random Common/Rare boon (50 percent). Spell
-    price 40, Epic 55; boon price 60.
+  description: Random Common or Rare boon, price 60.
   entries:
-  - kind: 6
-    itemId: any_spell
-    weight: 50
-    min: 1
-    max: 1
-    hasRarity: 0
-    rarity: 0
-    guaranteed: 0
-    rollGroup: 0
   - kind: 4
     itemId: random_common_or_rare_boon
-    weight: 50
+    weight: 100
     min: 1
     max: 1
     hasRarity: 0

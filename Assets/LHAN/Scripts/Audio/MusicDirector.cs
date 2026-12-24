@@ -69,7 +69,7 @@ namespace LHAN.Audio
                 case MusicEvent.RoomLeft: return new MusicDirective("Music_F" + floorIndex + "_Explore", 1f, 1f);
                 case MusicEvent.BossIntro:
                     return new MusicDirective(string.IsNullOrEmpty(bossTrackKey)
-                        ? (floorIndex >= 3 ? "Music_Boss_Hexley" : "Music_Boss_Rattlebones")
+                        ? "Music_Boss_Rattlebones"
                         : bossTrackKey, 0.3f, 0f);
                 case MusicEvent.Victory: return new MusicDirective("Music_Victory", 0f, 1f, isVictory: true);
                 case MusicEvent.Death: return new MusicDirective("Music_Death", 0.5f, 1f);

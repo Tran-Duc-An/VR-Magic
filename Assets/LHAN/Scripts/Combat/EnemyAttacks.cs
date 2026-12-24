@@ -29,7 +29,7 @@ namespace LHAN.Combat
             if (def == null || player == null || !player.IsAlive) { currentAttack = null; yield break; }
 
             var kind = def.attack;
-            if (kind == EnemyAttackKind.Bolt || kind == EnemyAttackKind.Spread)
+            if (kind == EnemyAttackKind.Bolt)
                 FireProjectiles(def, playerTransform, bonusDamage);
             else if (kind == EnemyAttackKind.Explode)
                 Explode(def, player, bonusDamage);
@@ -48,7 +48,7 @@ namespace LHAN.Combat
                 if (target == null || !target.IsAlive) continue;
                 var info = new DamageInfo(def.damage + bonusDamage, Team.Enemy, DamageKind.Explosion,
                     collider.ClosestPoint(transform.position), (collider.bounds.center - transform.position).normalized,
-                    0f, null, false);
+                    0f, false);
                 target.ApplyDamage(info);
             }
             AudioManager.Instance?.Play(SfxId.Explosion, transform.position);
@@ -73,7 +73,7 @@ namespace LHAN.Combat
                     speed = speed, radius = Mathf.Max(0.12f, def.hitbox.x),
                     lifetime = Mathf.Max(2f, def.attackRange / speed + 1f)
                 }, origin, direction, null, Team.Enemy, def.damage + bonusDamage,
-                    DamageKind.Projectile, null, 0f, SfxId.ShotBow, false, transform);
+                    DamageKind.Projectile, 0f, SfxId.ShotBow, false, transform);
             }
         }
 

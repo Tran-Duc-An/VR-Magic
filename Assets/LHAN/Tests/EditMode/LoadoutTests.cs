@@ -33,10 +33,10 @@ namespace LHAN.Tests
         public void OffersEverySkinAndEveryWeapon()
         {
             var loadout = New();
-            Assert.That(loadout.Skins.Count, Is.EqualTo(30));
+            Assert.That(loadout.Skins.Count, Is.EqualTo(29));
             Assert.That(loadout.Skins.Select(s => s.id), Is.SupersetOf(new[] { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" }));
             Assert.That(loadout.MeleeWeapons.Count, Is.EqualTo(8));
-            Assert.That(loadout.RangedWeapons.Count, Is.EqualTo(7));
+            Assert.That(loadout.RangedWeapons.Count, Is.EqualTo(3));
             foreach (var skin in loadout.Skins)
             {
                 Assert.That(skin.modelPrefab, Is.Not.Null, skin.id);
@@ -89,10 +89,39 @@ namespace LHAN.Tests
         public void RangedHeroesStartWithTheRangedWeaponInHand()
         {
             var loadout = New();
-            loadout.UseDefaults(Hero("h_mage"));
-            Assert.That(loadout.Active(Hero("h_mage")).kind, Is.EqualTo(WeaponKind.Ranged));
+            loadout.UseDefaults(Hero("h_ranger"));
+            Assert.That(loadout.Active(Hero("h_ranger")).kind, Is.EqualTo(WeaponKind.Ranged));
             Assert.That(loadout.Active(Hero("h_knight")).kind, Is.EqualTo(WeaponKind.Melee));
             Assert.That(loadout.Secondary(Hero("h_knight")).kind, Is.EqualTo(WeaponKind.Ranged));
+        }
+
+        [Test]
+        public void ASavedWandFallsBackToARealWeapon()
+        {
+            PlayerPrefs.SetString(Keys[2], "w_appr_wand"); // removed with the magic
+            var loadout = New();
+            loadout.Load(Hero("h_knight"));
+            Assert.That(loadout.Ranged.id, Is.EqualTo("w_crossbow"));
+        }
+
+        [Test]
+        public void ShootAndSlashDrawTheWeaponTheyNeed()
+        {
+            var go = new GameObject("DrawTest");
+            try
+            {
+                var inventory = go.AddComponent<Inventory>();
+                var loadout = New();
+                loadout.UseDefaults(Hero("h_knight"));
+                inventory.SetWeapons(loadout.Melee, loadout.Ranged);
+                inventory.Hold(WeaponKind.Ranged);
+                Assert.That(inventory.ActiveWeapon, Is.EqualTo(loadout.Ranged));
+                inventory.Hold(WeaponKind.Ranged);
+                Assert.That(inventory.ActiveWeapon, Is.EqualTo(loadout.Ranged), "already in hand");
+                inventory.Hold(WeaponKind.Melee);
+                Assert.That(inventory.ActiveWeapon, Is.EqualTo(loadout.Melee));
+            }
+            finally { Object.DestroyImmediate(go); }
         }
 
         [Test]
@@ -106,7 +135,7 @@ namespace LHAN.Tests
                 loadout.UseDefaults(Hero("h_knight"));
                 while (loadout.Melee.id != "w_spear") loadout.StepMelee(1);
                 while (loadout.Ranged.id != "w_longbow") loadout.StepRanged(1);
-                inventory.SetStartLoadout(loadout.Active(Hero("h_knight")), loadout.Secondary(Hero("h_knight")), null, 4, 180);
+                inventory.SetStartLoadout(loadout.Active(Hero("h_knight")), loadout.Secondary(Hero("h_knight")), 4);
                 inventory.ResetForNewRun();
                 Assert.That((inventory.ActiveWeapon.id, inventory.SecondaryWeapon.id), Is.EqualTo(("w_spear", "w_longbow")));
             }

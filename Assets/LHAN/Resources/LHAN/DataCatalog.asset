@@ -13,50 +13,31 @@ MonoBehaviour:
   m_Name: DataCatalog
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Core.DataCatalog
   weapons:
-  - {fileID: 11400000, guid: 6cbddb1148dc248e3b1695cb3d223d92, type: 2}
   - {fileID: 11400000, guid: 3d097c7c40096433385b0848dae4e261, type: 2}
   - {fileID: 11400000, guid: ad1b35ff14773427ca752d83cd655455, type: 2}
   - {fileID: 11400000, guid: c94f6393a3d8b43feaa7a18d6f0554b8, type: 2}
-  - {fileID: 11400000, guid: 9556ab2678fd04b91a337a713b80aef9, type: 2}
-  - {fileID: 11400000, guid: df6a5b4726c7648ba8b28bd49462d490, type: 2}
   - {fileID: 11400000, guid: cc8a368dccba34c89b4178c62879314d, type: 2}
   - {fileID: 11400000, guid: 2a3588d7f47ca41f987f2f105a2078dd, type: 2}
   - {fileID: 11400000, guid: c8675cc2a66db4d51bc93f1ccfb17a4d, type: 2}
   - {fileID: 11400000, guid: e577072d551674c8bbbcbb5e87b0382a, type: 2}
   - {fileID: 11400000, guid: 0e93304541acf465fb4f181ba755daf6, type: 2}
-  - {fileID: 11400000, guid: 826f2f7e3df17414db7fa7312efbe809, type: 2}
   - {fileID: 11400000, guid: 4c534e41ccf87410cb8647434fdd801b, type: 2}
   - {fileID: 11400000, guid: de8c7d3ffe758474d94c19e3302d04d5, type: 2}
   - {fileID: 11400000, guid: e6ac1dfa2f27042fbb38d36a913319f2, type: 2}
-  spells:
-  - {fileID: 11400000, guid: 570965e513c4c4284a6cda86fbe63c07, type: 2}
-  - {fileID: 11400000, guid: 061cf09f482784f9fb84c53ccd9afe9b, type: 2}
-  - {fileID: 11400000, guid: cf20d15edff2b4b40a3d621ddd75d204, type: 2}
-  - {fileID: 11400000, guid: 1198e87798f6348d4b1adb0969fffe40, type: 2}
-  - {fileID: 11400000, guid: f94d0fdf9ac574386880897927a6406d, type: 2}
-  - {fileID: 11400000, guid: 4e6218cdd4c4b4a938fbf24b3cde3ec6, type: 2}
   consumables:
-  - {fileID: 11400000, guid: 77074b377274b4d5db2e2ef5118cb197, type: 2}
   - {fileID: 11400000, guid: a6acca24f9df34a3c8c8772523376ebd, type: 2}
   - {fileID: 11400000, guid: 7782f42bcd1534cb3ab6d611c6f0afad, type: 2}
   boons:
   - {fileID: 11400000, guid: 8db60ef2321414c66b01f52fa545c859, type: 2}
   - {fileID: 11400000, guid: 40f146278083b47f3b8b55c0a3381fb6, type: 2}
-  - {fileID: 11400000, guid: 3a0a0192a9cf74f9d98ba50d4415e3c4, type: 2}
-  - {fileID: 11400000, guid: d6ad26dae4e5b4d41be2fe9fb7c03fba, type: 2}
   - {fileID: 11400000, guid: 8deaf667833c1486da4b55cb15dee76e, type: 2}
-  - {fileID: 11400000, guid: 3fed669937b64425f8f3756a7f49d8c8, type: 2}
-  - {fileID: 11400000, guid: 3322df077912048fb91213d2ca7c177b, type: 2}
   - {fileID: 11400000, guid: b481ca3e2294a45e686bc4c278e634ee, type: 2}
-  - {fileID: 11400000, guid: 581653c396b964e5fb281dda7dddcda8, type: 2}
   - {fileID: 11400000, guid: c183caf40c3324e8bac51a6ef345f471, type: 2}
   - {fileID: 11400000, guid: 953ad9ca14cc24ddea76db8836e7edbf, type: 2}
   - {fileID: 11400000, guid: 71644ae41a5fc423ea6bdabe890cffc5, type: 2}
-  - {fileID: 11400000, guid: 68db62610fd8d4720a2f87ada81def2b, type: 2}
   - {fileID: 11400000, guid: d95bd50430cee40a691ef03222076f3e, type: 2}
   - {fileID: 11400000, guid: f8dd4f206dc5d4235a7c0be5fd2c3d31, type: 2}
   - {fileID: 11400000, guid: f2848ad27b76c42e18f8982190ce0c59, type: 2}
-  - {fileID: 11400000, guid: 8873edebc8f3c461786e6ef17342264a, type: 2}
   - {fileID: 11400000, guid: 5cf5100ef395143c0be9048f0a947a45, type: 2}
   - {fileID: 11400000, guid: 6ebe75e57893e4f52b67be7ab2b5bdf9, type: 2}
   - {fileID: 11400000, guid: 88e41cc49125145ddbd67a8ea18b600d, type: 2}
@@ -65,24 +46,20 @@ MonoBehaviour:
   - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
   - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
   - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
-  - {fileID: 11400000, guid: 78b4483f841f74397b758b18275ebb5b, type: 2}
   - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
   - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
   bosses:
-  - {fileID: 11400000, guid: 1a9a1e43489a2481bb5878f9e7b6449a, type: 2}
   - {fileID: 11400000, guid: d3e53c4e5496244a2bad6de6681222cb, type: 2}
   events:
   - {fileID: 11400000, guid: ab72a4f6cd771476fb4c9b9499b67b54, type: 2}
   - {fileID: 11400000, guid: c402636f1bc5f4dd8a55e2bb9558635e, type: 2}
   - {fileID: 11400000, guid: c407450143ebe4ccfb4e9022273595ed, type: 2}
   - {fileID: 11400000, guid: 5d919e96e1c724792b3547f81b4fe4b5, type: 2}
-  - {fileID: 11400000, guid: 45eb6ebbd18cd4ade89159ab3433cefd, type: 2}
   - {fileID: 11400000, guid: ba0f21a9efc49467abe6289315a26408, type: 2}
   - {fileID: 11400000, guid: 79277c841b83c4a8eab78370b1b40378, type: 2}
   heroes:
   - {fileID: 11400000, guid: ebb41179e49ac4d068f9a8a0d1305361, type: 2}
   - {fileID: 11400000, guid: 7e18cf4c672304bbf8a7ea02de8840ce, type: 2}
-  - {fileID: 11400000, guid: 9887883068df44304a9d7e5b9f4ad897, type: 2}
   - {fileID: 11400000, guid: f18219bd68a13459dbeb18201b834913, type: 2}
   - {fileID: 11400000, guid: 205a5c3ab55d54adf8803358d65d35a0, type: 2}
   skills:
@@ -90,16 +67,13 @@ MonoBehaviour:
   - {fileID: 11400000, guid: b2722c2243f354f7cb287e35aa5add5a, type: 2}
   - {fileID: 11400000, guid: 11759c86fdcca45a1aa70bb347ee9cce, type: 2}
   - {fileID: 11400000, guid: ec72a64ae6a8248b389b9d90878d117b, type: 2}
-  - {fileID: 11400000, guid: 36027ec0f94c84be79255165c9cf150b, type: 2}
   - {fileID: 11400000, guid: 215f85fcc371640468007da58b217909, type: 2}
   - {fileID: 11400000, guid: 1849c988b0e7a4dc4a9c257ede39dc70, type: 2}
   - {fileID: 11400000, guid: 87af3c63ecd6e4062a566f9b66187aea, type: 2}
   - {fileID: 11400000, guid: f240ced524a5f4ae0aa862beac6614b9, type: 2}
-  - {fileID: 11400000, guid: 0ea41add2abf141fa9cbec6dde98f121, type: 2}
   skins:
   - {fileID: 11400000, guid: 667425b222b8c4377bc4764831109680, type: 2}
   - {fileID: 11400000, guid: 70d05b9f3c00d41318b95e95444f64a0, type: 2}
-  - {fileID: 11400000, guid: 3bf7afbeff35147a38e961dca3cce448, type: 2}
   - {fileID: 11400000, guid: b0c585843d66a4965871ea0280b0242b, type: 2}
   - {fileID: 11400000, guid: 63e0eec4c365241a0afb0440ccfc964a, type: 2}
   - {fileID: 11400000, guid: 982bc891824d54fd0ac7017b55f15b6e, type: 2}

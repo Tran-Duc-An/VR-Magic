@@ -493,7 +493,6 @@ GameObject:
   - component: {fileID: 2699743031328284899}
   - component: {fileID: 302860199101317493}
   - component: {fileID: 481686416630926512}
-  - component: {fileID: 8579144550232836990}
   - component: {fileID: 6724176404937988742}
   - component: {fileID: 7570986172217437480}
   - component: {fileID: 5149982889677273124}
@@ -567,7 +566,6 @@ MonoBehaviour:
   speed: 0
   hp: 6
   armor: 4
-  energy: 180
   gold: 0
   rpm: 0
   animator: {fileID: 4068011473534864063}
@@ -586,10 +584,8 @@ MonoBehaviour:
   health: {fileID: 1167304613762493700}
   maxHp: 6
   maxArmor: 4
-  maxEnergy: 180
   dodgeCharges: 2
   dodgeRechargeSeconds: 2
-  energyRegenOutOfCombat: 3
   hitInvulnerabilitySeconds: 0.8
 --- !u!114 &302860199101317493
 MonoBehaviour:
@@ -604,8 +600,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.Inventory
   activeWeapon: {fileID: 11400000, guid: e577072d551674c8bbbcbb5e87b0382a, type: 2}
-  secondaryWeapon: {fileID: 11400000, guid: 6cbddb1148dc248e3b1695cb3d223d92, type: 2}
-  spell: {fileID: 11400000, guid: cf20d15edff2b4b40a3d621ddd75d204, type: 2}
+  secondaryWeapon: {fileID: 11400000, guid: ad1b35ff14773427ca752d83cd655455, type: 2}
   potion: {fileID: 11400000, guid: 7782f42bcd1534cb3ab6d611c6f0afad, type: 2}
   potionCount: 1
   gold: 0
@@ -628,25 +623,6 @@ MonoBehaviour:
   firePoint: {fileID: 497150942029079311}
   projectilePool: {fileID: 0}
   animator: {fileID: 0}
---- !u!114 &8579144550232836990
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 2074873991377879106}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: a187f1d116de044ca98f63ff97dbd617, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.SpellCaster
-  inventory: {fileID: 302860199101317493}
-  aimResolver: {fileID: 7468943221354620664}
-  castPoint: {fileID: 497150942029079311}
-  projectilePool: {fileID: 0}
-  animator: {fileID: 4068011473534864063}
-  minimumCharge: 0.6
-  maximumCharge: 1.5
 --- !u!114 &6724176404937988742
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -676,7 +652,6 @@ MonoBehaviour:
   vitals: {fileID: 2699743031328284899}
   heroSkill: {fileID: 5149982889677273124}
   weaponRunner: {fileID: 481686416630926512}
-  spellCaster: {fileID: 8579144550232836990}
 --- !u!114 &5149982889677273124
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -724,7 +699,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Player.GestureRouter
   stateMachine: {fileID: 7570986172217437480}
   weaponRunner: {fileID: 481686416630926512}
-  spellCaster: {fileID: 8579144550232836990}
   inventory: {fileID: 302860199101317493}
   heroSkill: {fileID: 5149982889677273124}
   vitals: {fileID: 2699743031328284899}
@@ -785,8 +759,6 @@ MonoBehaviour:
   team: 0
   max: 6
   armor: 4
-  energy: 180
-  maxEnergy: 180
   usePlayerInvulnerability: 1
   invulnerabilitySeconds: 0.5
 --- !u!1 &2087120216589849769
@@ -3348,7 +3320,7 @@ PrefabInstance:
     m_AddedComponents:
     - targetCorrespondingSourceObject: {fileID: 919132149155446097, guid: 509fa3b6cd9c84639b6b7f89ce252a0a, type: 3}
       insertIndex: -1
-      addedObject: {fileID: 3172153971670875598}
+      addedObject: {fileID: 3745563994061470371}
   m_SourcePrefab: {fileID: 100100000, guid: 509fa3b6cd9c84639b6b7f89ce252a0a, type: 3}
 --- !u!4 &427418815800686915 stripped
 Transform:
@@ -3390,7 +3362,7 @@ GameObject:
   m_CorrespondingSourceObject: {fileID: 919132149155446097, guid: 509fa3b6cd9c84639b6b7f89ce252a0a, type: 3}
   m_PrefabInstance: {fileID: 7574754716832429870}
   m_PrefabAsset: {fileID: 0}
---- !u!114 &3172153971670875598
+--- !u!114 &3745563994061470371
 MonoBehaviour:
   m_ObjectHideFlags: 0
   m_CorrespondingSourceObject: {fileID: 0}

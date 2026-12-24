@@ -24,15 +24,14 @@ namespace LHAN.Tests
             Assert.That(guidAfter, Is.Not.Empty);
             Assert.That(guidAfter, Is.EqualTo(guidBefore));
 
-            AssertTypedAssets<WeaponDef>("Weapons", 15);
-            AssertTypedAssets<SkinDef>("Skins", 30);
-            AssertTypedAssets<SpellDef>("Spells", 6);
-            AssertTypedAssets<HeroSkillDef>("Skills", 10);
-            AssertTypedAssets<ConsumableDef>("Consumables", 3);
-            AssertTypedAssets<EnemyDef>("Enemies", 7);
-            AssertTypedAssets<BossDef>("Bosses", 2);
-            AssertTypedAssets<BoonDef>("Boons", 20);
-            AssertTypedAssets<SpecialEventDef>("Events", 7);
+            AssertTypedAssets<WeaponDef>("Weapons", 11);
+            AssertTypedAssets<SkinDef>("Skins", 29);
+            AssertTypedAssets<HeroSkillDef>("Skills", 8);
+            AssertTypedAssets<ConsumableDef>("Consumables", 2);
+            AssertTypedAssets<EnemyDef>("Enemies", 6);
+            AssertTypedAssets<BossDef>("Bosses", 1);
+            AssertTypedAssets<BoonDef>("Boons", 13);
+            AssertTypedAssets<SpecialEventDef>("Events", 6);
             AssertTypedAssets<LootTable>("LootTables", 9);
             AssertTypedAssets<FloorRecipe>("Floors", 3);
         }
@@ -46,9 +45,6 @@ namespace LHAN.Tests
             Assert.That(hammer.damage, Is.EqualTo(18));
             Assert.That(hammer.alwaysStagger, Is.True);
 
-            SpellDef chain = AssetDatabase.LoadAssetAtPath<SpellDef>(Root + "/Spells/s_chain_zap.asset");
-            Assert.That(chain.chainCount, Is.EqualTo(4));
-            Assert.That(chain.status, Is.EqualTo(StatusKind.Shock));
 
             ConsumableDef greenPotion = AssetDatabase.LoadAssetAtPath<ConsumableDef>(Root + "/Consumables/c_green_potion.asset");
             Assert.That(greenPotion.fillArmorToMax, Is.True);
@@ -71,8 +67,8 @@ namespace LHAN.Tests
             Assert.That(altar.interaction, Is.EqualTo("Pinch tap"));
 
             LootTable chest = AssetDatabase.LoadAssetAtPath<LootTable>(Root + "/LootTables/lt_small_chest.asset");
-            Assert.That(chest.entries.Length, Is.EqualTo(3));
-            Assert.That(chest.entries[0].weight, Is.EqualTo(45));
+            Assert.That(chest.entries.Length, Is.EqualTo(2));
+            Assert.That(chest.entries[0].weight, Is.EqualTo(65));
 
             FloorRecipe floor = AssetDatabase.LoadAssetAtPath<FloorRecipe>(Root + "/Floors/floor_1.asset");
             Assert.That(floor.waveBudgets, Is.EqualTo(new[] { 4, 5 }));

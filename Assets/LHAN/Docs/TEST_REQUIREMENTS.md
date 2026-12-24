@@ -83,37 +83,26 @@ No other seam is approved. If a case seems to need one, skip the case and report
 
 ## 4. Test cases that can be written now
 
-### 4.1 Vitals, damage and status — `VitalsTests` (P)
+### 4.1 Vitals and damage — `VitalsTests` (P)
 
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
 | T-VIT-01 | FR-CMB-01 | Player `Health` 6 HP, 4 armor; take 1, 4 and 6 damage in separate tests | 1 → 6 HP / 3 armor; 4 → 6 HP / 0 armor; 6 → 4 HP / 0 armor | Green |
 | T-VIT-02 | FR-CMB-01 | Hit once, wait | No armor back at 2.4 s; +1 pip by 2.5 s, next 0.8 s later; never above max | Green |
 | T-VIT-03 | FR-CMB-01 | Hit at 0 s, 0.5 s and 0.9 s | The 0.5 s hit is ignored, the 0.9 s hit lands | Green |
-| T-VIT-04 | FR-CMB-02 | 100 energy, `FloorPlay`, 4.0 s, no recent damage | 112 energy, ±1 | Green |
-| T-VIT-05 | FR-CMB-02 | Same in `RoomCombat`, `BossIntro` and `BossFight` | Still 100 | Green |
 | T-VIT-06 | FR-CMB-03 | Spend dodge charges three times in one frame | true, true, false | Green |
 | T-VIT-07 | FR-CMB-03 | Spend both charges, wait | First charge is back at 2.0 s, the second at 4.0 s: they recharge one at a time (GDD §2.7) | Red: both return at 2.0 s |
 | T-VIT-08 | FR-CMB-03 | `TryDodge(Left)` on open floor | Moves 3.5 m ±0.1 to the left in 0.25 s | Check |
 | T-VIT-09 | FR-CMB-03 | Dodge, take damage at 0.10 s and (separate test) at 0.35 s | Hit at 0.10 s ignored; hit at 0.35 s lands | Red: no dodge immunity |
-| T-VIT-10 | FR-CMB-09 | Apply Burn to a 20 HP target | 4 damage over 2.0 s, 1 every 0.5 s; re-applying refreshes and does not stack | Check |
-| T-VIT-11 | FR-CMB-09 | Apply Chill once | Speed multiplier 0.6 for 1.5 s, then 1.0 | Check |
-| T-VIT-12 | FR-CMB-09 | Apply Chill twice within 1.5 s | Frozen 1.2 s; another Chill in the next 3 s has no effect | Check |
-| T-VIT-13 | FR-CMB-09 | Apply Shock, call `ConsumeShockBonus` twice | 3, then 0. Separate test: 0 after 3.0 s without a hit | Green |
 
-### 4.2 Weapons, spells, aim and skill — `CombatActionTests` (P)
+### 4.2 Weapons, aim and skill — `CombatActionTests` (P)
 
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
-| T-ACT-01 | FR-CMB-05 | Hold fire for 3.0 s with each weapon at a target in range with 10,000 HP | First attack at once; attack count = 1 + floor(3.0 × rate), ±1; energy spent = shots × cost | Check |
+| T-ACT-01 | FR-CMB-05 | Hold fire for 3.0 s with each weapon at a target in range with 10,000 HP | First attack at once; attack count = 1 + floor(3.0 × rate), ±1; stamina spent = shots × cost | Check |
 | T-ACT-02 | FR-CMB-05 | One hit from each weapon | Damage equals the GDD §2.10 value (double if crit) | Check |
-| T-ACT-03 | FR-CMB-05 | Ranged weapon with cost 2, energy 1 | No shot, energy still 1 | Green |
-| T-ACT-04 | FR-CMB-05 | Point with a melee weapon active; Fist with a ranged one | Spark: 2 dmg, 0 energy, 2.0/s. Shove: 1 dmg, every 0.6 s | Check |
-| T-ACT-05 | FR-CMB-07 | Charge Ember Burst 0.50 s, release | No cast, energy unchanged, can charge again at once | Green |
-| T-ACT-06 | FR-CMB-07 | Charge 0.60, 1.05 and 1.50 s in separate tests at a target | Damage 14, 17–18, 21 (±1); energy −30 each | Check |
-| T-ACT-07 | FR-CMB-07 | Cast, then try to charge again | Refused until 1.5 s after the release | Green |
-| T-ACT-08 | FR-CMB-07 | Charge and never release | Casts by itself at 4.0 s | Green |
-| T-ACT-09 | FR-CMB-05 | Cast Pedal Prayer three times on one floor, then change floor | Two heals, third refused with no energy spent; works again on the next floor | Check |
+| T-ACT-03 | FR-CMB-05 | Ranged weapon with cost 14, stamina 10 | No shot, stamina still 10 | Green |
+| T-ACT-04 | FR-CMB-05 | Point with a melee weapon active; Fist with a ranged one | The matching weapon is drawn first. Only with two ranged weapons: Shove, 1 dmg, every 0.6 s | Check |
 | T-ACT-10 | FR-CMB-06 | Targets at 20° and 40° off centre, range 10 m | Candidate is the 20° one; with only the 40° one, none | Green |
 | T-ACT-11 | FR-CMB-06 | Keep one target in the cone, resolving every frame | Not locked at 0.4 s; locked by 0.5 s | Green |
 | T-ACT-12 | FR-CMB-06 | Locked target moves to 45° | Still locked at 0.9 s, released by 1.0 s. Separate tests: released at once when dead or beyond 1.2 × range | Green |
@@ -123,26 +112,21 @@ No other seam is approved. If a case seems to need one, skip the case and report
 
 ### 4.3 Boons — `BoonEffectTests` (P)
 
-Load the real boon assets with `DataCatalog.FindAll<BoonDef>()`. Start each from a fresh player with 6 HP, 4 armor, 180 energy.
+Load the real boon assets with `DataCatalog.FindAll<BoonDef>()`. Start each from a fresh player with 6 HP, 4 armor.
 
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
 | T-BOON-01 | FR-ECO-04 | Take Thick Bones at 3 HP | Max 7, HP 4 | Green |
-| T-BOON-02 | FR-ECO-04 | Iron Rig; Big Juice Tank at 100 energy | Max armor 5; max energy 220 and energy 220 | Red: energy is not refilled (asset `value2` is 0) |
+| T-BOON-02 | FR-ECO-04 | Iron Rig | Max armor 5 | Green |
 | T-BOON-03 | FR-ECO-04 | Quick Calves twice | Move multiplier 1.21 | Green |
 | T-BOON-04 | FR-ECO-04 | Sharp Stuff; Steady Aim | Melee bonus 2; ranged bonus 1 and projectile speed ×1.2 | Green |
 | T-BOON-05 | FR-ECO-04 | Coin Magnet | Magnet ×2.5; each gold drop worth 1 more | Check |
 | T-BOON-06 | FR-ECO-04 | Second Wind | Three dodges can be spent in a row | Red: always two charges |
 | T-BOON-07 | FR-ECO-04 | Spark Plug | Cost 2 → 1, cost 0 → 0 | Green |
-| T-BOON-08 | FR-ECO-04 | Spark Plug, then cast Ember Burst | Still costs 30: the boon covers ranged weapons only | Red: spells are reduced too |
 | T-BOON-09 | FR-ECO-04 | Crit Happens with the Rusty Sword | Crit chance 0.20 | Green |
-| T-BOON-10 | FR-ECO-04 | Hot Hands: hit with melee, ranged and spell | Target has Burn each time | Check |
-| T-BOON-11 | FR-ECO-04 | Cold Feet: dodge beside an enemy within 2.0 m | Enemy has Chill | Red: no effect |
-| T-BOON-12 | FR-ECO-04 | Quick Charge | Casts from 0.35 s; full power at 1.00 s | Green |
 | T-BOON-13 | FR-ECO-04 | Snack Vampire at 3 HP, 25 kills | 3 HP after 24, 4 HP after 25 | Check |
 | T-BOON-14 | FR-ECO-04 | Fast Patch, take a hit | Armor back after 1.5 s, then every 0.5 s | Green |
 | T-BOON-15 | FR-ECO-04 | Rally Plus | Skill ready 10 s after the effect ends, ±0.1 | Red: asset value 5 is used as a multiplier, so 75 s |
-| T-BOON-16 | FR-ECO-04 | Echo Spell with Ember Burst at minimum charge | Two hits 0.3 s apart, 14 and 8 (±1); energy −30 once | Check |
 | T-BOON-17 | FR-ECO-04 | Angel Pedal: lethal hit, another at 1.5 s, another at 2.1 s | 2 HP and alive; the 1.5 s hit is ignored; the 2.1 s hit lands. Works once per run | Red: immunity is overwritten to 0.8 s in `Health.ApplyDamage` |
 | T-BOON-18 | FR-ECO-04 | Two Hands Two Swords, melee attack | Also fires one Spark for 2 dmg | Check |
 | T-BOON-19 | FR-ECO-04 | Gold Rush | Room bonus 5 → 15; prices 15 → 12, 45 → 34 (rounded up) | Red: asset value 0.25 is used as a multiplier, so 45 → 12 |
@@ -158,12 +142,9 @@ Drive `GestureRecognizer.Tick` and `HeadGestureDetector.Tick` with synthetic fra
 | T-GES-02 | FR-INP-08 | Hold each pose: Victory 0.30 s, Horns 0.40 s, ThumbsUp 0.50 s, Pinch 0.80 s | Its action fires once, within one frame of the threshold, and not again while held | Green |
 | T-GES-03 | FR-INP-08 | Release Pinch at 0.05, 0.40 and 0.75 s | Only 0.40 s gives `InteractTap` | Check |
 | T-GES-04 | FR-INP-08 | Fist, then Point, with no gap | `MeleeHoldStart`, `MeleeHoldEnd`, `RangedHoldStart`, in order | Green |
-| T-GES-05 | FR-INP-08 | Open palm released at 0.40 s and 0.80 s | `ChargeCancel`; `ChargeRelease` | Green |
 | T-GES-06 | NFR-REL-02 | Lose the hand 0.20 s during a Fist hold | No `MeleeHoldEnd` | Green |
-| T-GES-07 | NFR-REL-02 | Lose the hand 0.60 s during a charge, then return with an open palm | No cancel, no release; the lost time after 0.25 s is not counted | Check |
-| T-GES-08 | NFR-REL-02 | Lose the hand 1.1 s during a charge | One `ChargeCancel`, no `ChargeRelease` | Green |
 | T-GES-09 | FR-INP-10 | Right dominant and lost, left visible | Left active after 0.3 s; right active again 0.5 s after it returns | Green |
-| T-GES-10 | FR-RUN-07 | Both palms open 1.0 s | One `Pause`, no `ChargeRelease` | Green |
+| T-GES-10 | FR-RUN-07 | Both palms open 1.0 s | One `Pause`, nothing else | Green |
 | T-GES-11 | FR-INP-06 | Roll 0° → 20° in 0.20 s, left and right; then 0° → 20° over 0.50 s | One dodge to the tilt side; none for the slow tilt | Green |
 | T-GES-12 | FR-INP-06 | Both eyes closed 0.20, 0.50 and 1.20 s | Only 0.50 s gives a back dodge | Green |
 | T-GES-13 | FR-INP-06 | Cadence 60 → 95 RPM within 0.40 s from a crank source (P) | `CrankDashRequested` fires once | Red: Space key only |
@@ -196,7 +177,7 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-WAV-04 | FR-DUN-06 | Leave 3 alive | Wave 2 starts 20 s (±1) after wave 1 finished spawning | Red: no timer |
 | T-WAV-05 | NFR-PER-06 | Recipe copy with a budget of 40, kill nothing | Never more than 12 alive | Green |
 | T-WAV-06 | FR-CMB-10 | Spawn 200 waves, fixed seeds | At most 1 Bone Brute and 2 Barrel Buddies per wave | Red: `maxPerWave` is never read |
-| T-WAV-07 | FR-CMB-10 | Each of the 7 enemies in reach of the player | Time from telegraph start to first damage is at least its GDD §2.14 telegraph | Check |
+| T-WAV-07 | FR-CMB-10 | Each of the 6 enemies in reach of the player | Time from telegraph start to first damage is at least its GDD §2.14 telegraph | Check |
 | T-WAV-08 | FR-CMB-11 | Champion and normal Rattle Guard on floor 2 | HP 63 and 25; scale ×1.15 | Green |
 | T-WAV-09 | FR-DUN-07 | Enemy and player with a cover block between them | Enemy gets within its attack range in 10 s | Check |
 | T-WAV-10 | FR-DUN-04 | (E) Recipe copy that cannot be satisfied | `UsedFallback` true, all rooms connected, spawn and exit set | Check |
@@ -206,7 +187,7 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
 | T-BOSS-01 | FR-RUN-04 | Floor 3, teleport 3.5 m inside the boss room | `BossIntro` for 2.5 s, then `BossFight` with one live boss | Green |
-| T-BOSS-02 | FR-CMB-12 | For each boss, damage to 61 %, 60 %, 26 %, 25 % | Phase 1, 2, 2, 3; no damage taken for 1.5 s after each change | Check |
+| T-BOSS-02 | FR-CMB-12 | For the boss, damage to 61 %, 60 %, 26 %, 25 % | Phase 1, 2, 2, 3; no damage taken for 1.5 s after each change | Check |
 | T-BOSS-03 | FR-CMB-12 | Boss for seeds 1–200 | Both appear, each 70–130 times; same seed, same boss | Check |
 | T-BOSS-04 | FR-RUN-04 | Reduce the boss to 0 HP | State `Victory`, `Stats.victory` true | Check |
 
@@ -219,7 +200,7 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-ECO-03 | FR-ECO-02 | At a pedestal in the scene: tap F, then hold F 0.8 s | Tap buys nothing; hold buys | Red: tap buys at once |
 | T-ECO-04 | FR-ECO-01 | (E) 10,000 rolls of each chest table and weapon rarity per floor | Within ±2 points of GDD §2.17 | Check |
 | T-ECO-05 | FR-CMB-04 | Pick up a third weapon; add a fourth potion | Active weapon replaced; count stays 3 | Check |
-| T-ECO-06 | FR-CMB-05 | Use each potion | +2 HP; +80 energy; armor full +1 for 10 s. Never above max except the bonus armor pip | Check |
+| T-ECO-06 | FR-CMB-05 | Use each potion | +2 HP; armor full +1 for 10 s. Never above max except the bonus armor pip | Check |
 
 ### 4.9 Run flow, saves and screens — `RunLoopTests` (P)
 
@@ -233,8 +214,8 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-RUN-06 | FR-SAV-02 | Win in 300 s, then 400 s, then 200 s; then die at 100 s | Best 300, 300, 200, 200; wins 3 | Check |
 | T-RUN-07 | FR-SAV-01 | Finish a run, change volume, reload the game with `GameScene` | Run count +1 and volume kept | Red: `SaveData.Save` has no caller |
 | T-RUN-08 | FR-SAV-01 | (E) `SaveData.Load` with no keys | Music 0.5, SFX 0.8, dominant hand 0 (right), as in GDD §5.10–5.11 | Red: loads 1, 1 and 2 |
-| T-RUN-09 | FR-UI-02 | Take Thick Bones, Iron Rig and Big Juice Tank | HUD shows max 7 hearts, 5 armor, 220 energy | Check |
-| T-RUN-10 | FR-UI-06 | Clear a room; lose the hand; shoot with no energy; buy with no gold; skill becomes ready | The matching GDD §1.2 toast each time | Red: messages not connected |
+| T-RUN-09 | FR-UI-02 | Take Thick Bones and Iron Rig | HUD shows max 7 hearts, 5 armor | Check |
+| T-RUN-10 | FR-UI-06 | Clear a room; lose the hand; shoot with no stamina; buy with no gold; skill becomes ready | The matching GDD §1.2 toast each time | Red: messages not connected |
 | T-RUN-11 | FR-UI-03 | Enter the first two rooms of a floor | Only visited rooms and their direct neighbours are shown | Check |
 | T-RUN-12 | FR-UI-04, FR-UI-05 | On Boon, Pause and Run End: arrows + Enter; hold F 0.8 s; mouse click | Each selects and confirms; hold progress goes 0 → 1; release at 0.5 s does nothing | Check |
 | T-RUN-13 | FR-AUD-02 | **Deferred** until the owner starts the sound stage. Attack, pick up gold, confirm a menu | A sound effect source plays each time | Deferred |
@@ -244,10 +225,10 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
-| T-PRJ-01 | NFR-MNT-01 | Scan `Scripts/**/*.cs` for `UnityEngine.Random` use, qualified or not, except `Scripts/Audio/` | None. Do not match `System.Random` | Red: `WeaponRunner`, `HexleyBrain`, `Npc` |
+| T-PRJ-01 | NFR-MNT-01 | Scan `Scripts/**/*.cs` for `UnityEngine.Random` use, qualified or not, except `Scripts/Audio/` | None. Do not match `System.Random` | Red: `WeaponRunner`, `Npc` |
 | T-PRJ-02 | NFR-MNT-02 | Read the `LHAN.Runtime` asmdef | References only `Unity.*` assemblies; no script mentions `CyclingToWalking` | Green |
 | T-PRJ-03 | NFR-USA-06 | Every string in `Strings` that has a limit in GDD §1.2 | Within its limit, with no Vietnamese letters. Format strings are checked with their longest real value | Check |
-| T-PRJ-04 | FR-CMB-05 | All weapon, spell and potion assets | 12, 6 and 3, with every number matching GDD §2.10, §2.11 and §2.13 | Check |
+| T-PRJ-04 | FR-CMB-05 | All weapon and potion assets | 11 and 2, with every number matching GDD §2.10 and §2.13 | Check |
 | T-PRJ-05 | FR-CMB-10 | All enemy and boss assets | 7 and 2, matching GDD §2.14 and §2.15 | Check |
 | T-PRJ-06 | NFR-SEC-04 | `BridgeProtocol` parsers: empty, truncated at every length, wrong magic, oversized, 1,000 random buffers (seeded) | Returns failure; never throws | Check |
 | T-PRJ-07 | NFR-SEC-04 | `CrankHttpSource.TryParseJson`: empty, null, broken JSON, text or huge numbers | Returns false or a finite value; never throws | Check |
@@ -265,16 +246,16 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 
 | Case | Requirement | Must be true | Needs |
 |---|---|---|---|
-| T-HERO-01 | FR-CMB-13 | 5 hero assets match every column of GDD §2.20; each has one melee weapon, one ranged weapon, 2 skills | P5.1 |
-| T-HERO-02 | FR-CMB-14 | 10 skill assets match GDD §2.12; each belongs to exactly one hero | P5.1 |
-| T-HERO-03 | FR-CMB-13 | `ApplyHero` gives each hero its own HP, armor, energy, weapons and spell; 20 swaps leave exactly one model | P5.2 |
+| T-HERO-01 | FR-CMB-13 | 4 hero assets match every column of GDD §2.20; each has one melee weapon, one ranged weapon, 2 skills | P5.1 |
+| T-HERO-02 | FR-CMB-14 | 8 skill assets match GDD §2.12; each belongs to exactly one hero | P5.1 |
+| T-HERO-03 | FR-CMB-13 | `ApplyHero` gives each hero its own HP, armor and weapons; 20 swaps leave exactly one model | P5.2 |
 | T-SKL-01 … T-SKL-10 | FR-CMB-14 | One test per skill, in GDD §2.12 order: exact effect, duration, end of effect and cooldown. Boss exception included for Smoke Break | P5.3 |
 | T-FLOW-01 | FR-RUN-09 | Launch shows `Title`; Enter leads to `Hub`; no later path returns to `Title` | P5.4 |
 | T-FLOW-02 | FR-RUN-11 | Portal → `AbilitySelect` with that hero's 2 skills; picking one → `BoonChoice` with it active; Change Hero and Esc → `Hub` | P5.4 |
 | T-FLOW-03 | FR-RUN-12 | After victory and after death, the default button returns to `Hub` with the same hero | P5.5 |
 | T-FLOW-04 | FR-RUN-06 | Run it back keeps hero and ability and resets to that hero's start values | P5.4 |
 | T-FLOW-05 | FR-SAV-01 | Last hero and ability survive reloading the game with `GameScene`; an unknown or mismatched ID falls back as in GDD §5.11 | P5.4 |
-| T-FLOW-06 | FR-RUN-10 | Hub shows the 4 unplayed heroes; hold F swaps, tap F only talks; no hero appears twice after 20 swaps | P5.6 |
+| T-FLOW-06 | FR-RUN-10 | Hub shows the 3 unplayed heroes; hold F swaps, tap F only talks; no hero appears twice after 20 swaps | P5.6 |
 | T-FLOW-07 | FR-UI-09 | Hero card and ability cards show the values from the assets | P5.5 |
 | T-FLOW-08 | NFR-USA-05 | Title, hero card, ability select and an 11-heart row: no overlap, no cut-off text at the four resolutions | P5.5 |
 | T-E2E-04 | FR-INP-14 | T-E2E-02 for each hero, keys only in every menu: Title → Hub → Ability → run → Run End → Hub | P5.7 |

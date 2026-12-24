@@ -93,7 +93,7 @@ namespace LHAN.Core
             var d = DamageUtility.Find(target);
             if (d != null && d.IsAlive)
                 d.ApplyDamage(new DamageInfo(damage, Team.Player, DamageKind.Melee, target.transform.position,
-                    Vector3.forward, 0f, null, false));
+                    Vector3.forward, 0f, false));
         }
 
         private IEnumerator Start()
@@ -136,15 +136,14 @@ namespace LHAN.Core
                 }
                 Check(run.SelectedHero == hero, "hero " + run.SelectedHero.id);
                 Check(Player.MaxHp == hero.maxHp && Player.Hero == hero, "hub player is the hero");
-                Check(FindObjectsByType<Npc>(FindObjectsSortMode.None).Count(n => n.Hero != null) == 4, "four heroes in hub");
+                Check(FindObjectsByType<Npc>(FindObjectsSortMode.None).Count(n => n.Hero != null) == heroes.Length - 1, "the other heroes stand in the hub");
 
                 var portal = FindFirstObjectByType<StartPortal>();
                 Player.Teleport(portal.transform.position - Vector3.forward * 1.5f, 0f);
                 yield return Wait(0.5f);
                 yield return Press(K.F, 1.3f, 0.8f);
                 Check(run.State == RunState.Loadout, "loadout, got " + run.State);
-                // Keys only: three rows up, then a different skin and melee weapon per hero.
-                for (int i = 0; i < 3; i++) yield return Press(K.UpArrow, 0.1f, 0.35f);
+                // Keys only: the screen opens on the skin row; then a different skin and melee weapon per hero.
                 for (int i = 0; i < 5; i++) yield return Press(K.RightArrow, 0.1f, 0.1f);
                 yield return Press(K.DownArrow, 0.1f, 0.35f);
                 for (int i = 0; i <= h; i++) yield return Press(K.RightArrow, 0.1f, 0.1f);
@@ -274,7 +273,7 @@ namespace LHAN.Core
                     typeof(Health).GetField("invulnerableUntil", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance)?.SetValue(health, 0f);
                     for (int i = 0; i < 20 && run.State != RunState.Death; i++)
                     {
-                        health.ApplyDamage(new DamageInfo(3, Team.Enemy, DamageKind.Melee, Player.transform.position, Vector3.forward, 0f, null, false));
+                        health.ApplyDamage(new DamageInfo(3, Team.Enemy, DamageKind.Melee, Player.transform.position, Vector3.forward, 0f, false));
                         yield return Wait(1f);
                     }
                     Check(run.State == RunState.Death, "death, got " + run.State);

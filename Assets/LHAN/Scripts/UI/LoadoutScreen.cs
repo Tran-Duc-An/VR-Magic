@@ -162,7 +162,7 @@ namespace LHAN.UI
         {
             if (weapon.kind == WeaponKind.Ranged)
                 return $"{weapon.damage}{(weapon.projectilesPerShot > 1 ? " × " + weapon.projectilesPerShot : "")} damage · {weapon.rate:0.0}/s · {weapon.range:0} m" +
-                    (weapon.energyCost > 0 ? $" · {weapon.energyCost} energy" : "");
+                    $" · {weapon.staminaCost:0} stamina";
             var slash = weapon.Attack(AttackType.Slash);
             return $"{(weapon.twoHanded ? "Two hands" : weapon.dualWield ? "Pair" : "One hand")} · {slash.damage} damage · {weapon.attacks.Max(a => a.reach):0.0} m\n" +
                 $"One blow in {slash.Total:0.0} s";

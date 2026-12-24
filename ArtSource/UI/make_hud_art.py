@@ -21,7 +21,7 @@ def bar(name,rgb,w=640,h=48,point=22):
     spots=(noise(h,w,4)>.955)|((noise(h,w,6)>.84)&(x<.22))  # dark flakes, denser near the crest
     col=np.where(spots[...,None],col*.22,col)
     Image.fromarray(np.dstack([col,a*255]).astype('uint8')).save(OUT+name+'.png')
-bar('bar_worn_health',(112,176,62)); bar('bar_worn_stamina',(205,176,74)); bar('bar_worn_energy',(70,120,190)); bar('bar_worn_back',(30,27,30))
+bar('bar_worn_health',(112,176,62)); bar('bar_worn_stamina',(205,176,74)); bar('bar_worn_back',(30,27,30))
 bar('bar_worn_boss',(176,42,40))
 
 def crest(name,field,charge):
@@ -57,7 +57,7 @@ def crest(name,field,charge):
     b=np.asarray(im).astype(float); yy,xx=np.mgrid[0:S,0:S]; r=np.hypot(xx-c,yy-c)/(S/2)
     b[...,:3]*=(1.12-.45*r**2)[...,None]*(1+.16*(grunge(S,S)-.5)*2)[...,None]
     Image.fromarray(np.clip(b,0,255).astype('uint8')).resize((256,256),Image.LANCZOS).save(OUT+name+'.png')
-crest('crest_knight',(28,66,140),'knight'); crest('crest_barbarian',(140,34,30),'barbarian'); crest('crest_mage',(74,44,120),'mage')
+crest('crest_knight',(28,66,140),'knight'); crest('crest_barbarian',(140,34,30),'barbarian');
 crest('crest_ranger',(34,92,56),'ranger'); crest('crest_rogue',(44,44,52),'rogue')
 # plain helpers
 S=128; r=Image.new('RGBA',(S*4,S*4),(0,0,0,0)); ImageDraw.Draw(r).ellipse((6,6,S*4-6,S*4-6),fill=(255,255,255,255)); r.resize((S,S),Image.LANCZOS).save(OUT+'disc.png')

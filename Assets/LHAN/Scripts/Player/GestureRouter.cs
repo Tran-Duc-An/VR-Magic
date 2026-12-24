@@ -12,7 +12,6 @@ namespace LHAN.Player
     {
         [SerializeField] private PlayerStateMachine stateMachine;
         [SerializeField] private WeaponRunner weaponRunner;
-        [SerializeField] private SpellCaster spellCaster;
         [SerializeField] private Inventory inventory;
         [SerializeField] private HeroSkill heroSkill;
         [SerializeField] private PlayerVitals vitals;
@@ -21,7 +20,6 @@ namespace LHAN.Player
         {
             if (stateMachine == null) stateMachine = GetComponent<PlayerStateMachine>();
             if (weaponRunner == null) weaponRunner = GetComponent<WeaponRunner>();
-            if (spellCaster == null) spellCaster = GetComponent<SpellCaster>();
             if (inventory == null) inventory = GetComponent<Inventory>();
             if (heroSkill == null) heroSkill = GetComponent<HeroSkill>();
             if (vitals == null) vitals = GetComponent<PlayerVitals>();
@@ -72,18 +70,6 @@ namespace LHAN.Player
                     break;
                 case GestureAction.RangedHoldEnd:
                     weaponRunner?.EndHold();
-                    break;
-                case GestureAction.ChargeStart:
-                    stateMachine?.BeginCharge();
-                    spellCaster?.BeginCharge();
-                    break;
-                case GestureAction.ChargeRelease:
-                    stateMachine?.EndCharge();
-                    spellCaster?.ReleaseCharge();
-                    break;
-                case GestureAction.ChargeCancel:
-                    stateMachine?.EndCharge();
-                    spellCaster?.CancelCharge();
                     break;
                 case GestureAction.InteractTap:
                     InteractNearest(false);

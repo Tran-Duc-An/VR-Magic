@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace LHAN.Player
 {
-    public enum PlayerState { Idle, Moving, Sprinting, Attacking, Charging, Casting, Dodging, Interacting, Hurt, Dead }
+    public enum PlayerState { Idle, Moving, Sprinting, Attacking, Dodging, Interacting, Hurt, Dead }
 
     [RequireComponent(typeof(CharacterController))]
     public sealed class PlayerController : MonoBehaviour, IDamageable, WeaponRunner.PlayerControllerLink
@@ -29,7 +29,6 @@ namespace LHAN.Player
         [SerializeField] private float speed;
         [SerializeField] private int hp = 6;
         [SerializeField] private int armor = 4;
-        [SerializeField] private int energy = 180;
         [SerializeField] private int gold;
         [SerializeField] private float rpm;
 
@@ -41,11 +40,9 @@ namespace LHAN.Player
 
         public int Hp => health != null ? health.Current : hp;
         public int Armor => health != null ? health.Armor : armor;
-        public int Energy => health != null ? health.Energy : energy;
         // Current maxima, including boon increases (Health holds the live values).
         public int MaxHp => health != null ? health.Max : hp;
         public int MaxArmor => health != null ? health.MaxArmor : armor;
-        public int MaxEnergy => health != null ? health.MaxEnergy : energy;
         public int Gold => inventory != null ? inventory.Gold : gold;
 
         public static float SteeringTurnRate(float yawRelativeDegrees)
@@ -87,7 +84,7 @@ namespace LHAN.Player
             if (health == null && hp > 0)
             {
                 health = gameObject.AddComponent<Health>();
-                health.Configure(Team.Player, 6, 4, 180);
+                health.Configure(Team.Player, 6, 4);
             }
             dodgeReadyAt = new float[2];
             fighter = GetComponent<FighterAnimator>();
@@ -104,7 +101,9 @@ namespace LHAN.Player
         public int DodgeCharges => vitals != null ? vitals.DodgeChargesAvailable : 2;
         public bool Walking => speed > 0.6f;
         public bool CanAttack => IsAlive && State != PlayerState.Dodging && (defense == null || !defense.Staggered && !defense.Blocking);
+
         public void SpendStamina(float amount) => defense?.Spend(Mathf.Min(amount, defense.Stamina));
+        public bool TrySpendStamina(float amount) => defense == null || defense.Spend(amount);
 
         /// <summary>A short shove or lunge that respects walls.</summary>
         public void Push(Vector3 direction, float distance)
@@ -126,30 +125,6 @@ namespace LHAN.Player
             pushRoutine = null;
         }
 
-        private void OnFrostDodge(Vector3 position) => StartCoroutine(FrostPuddle(position));
-
-        /// <summary>Cold Feet (§2.16): a 2 m puddle that chills for 2 s.</summary>
-        private IEnumerator FrostPuddle(Vector3 position)
-        {
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "FrostPuddle";
-            Destroy(disc.GetComponent<Collider>());
-            disc.transform.position = new Vector3(position.x, 0.02f, position.z);
-            disc.transform.localScale = new Vector3(4f, 0.01f, 4f);
-            disc.GetComponent<Renderer>().material.color = new Color32(0x64, 0xD2, 0xFF, 0xFF);
-            Destroy(disc, 2f);
-            for (float until = Time.time + 2f; Time.time < until;)
-            {
-                foreach (var effects in FindObjectsByType<StatusEffects>(FindObjectsSortMode.None))
-                {
-                    var target = DamageUtility.Find(effects);
-                    if (target != null && target.Team == Team.Enemy &&
-                        Vector3.Distance(effects.transform.position, position) <= 2f)
-                        effects.Apply(StatusKind.Chill, Team.Player);
-                }
-                yield return new WaitForSeconds(0.25f);
-            }
-        }
 
         /// <summary>GDD §2.20: take the hero's model, stats and loadout.</summary>
         public SkinDef Skin { get; private set; }
@@ -163,10 +138,10 @@ namespace LHAN.Player
             shownModel = model;
             Skin = skin;
             Hero = hero;
-            if (vitals != null) vitals.SetBaseStats(hero.maxHp, hero.maxArmor, hero.maxEnergy);
+            if (vitals != null) vitals.SetBaseStats(hero.maxHp, hero.maxArmor);
             if (inventory != null)
                 inventory.SetStartLoadout(loadout != null ? loadout.Active(hero) : hero.activeWeapon,
-                    loadout != null ? loadout.Secondary(hero) : hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
+                    loadout != null ? loadout.Secondary(hero) : hero.secondaryWeapon, hero.maxArmor);
             if (heroSkill != null) heroSkill.SetSkill(skill != null ? skill : hero.SkillOrDefault(null));
             if (newModel) SwapModel(model);
             ResetForNewRun();
@@ -196,14 +171,12 @@ namespace LHAN.Player
             var right = HeroRig.Find(model.transform, HeroRig.RightSlot);
             var left = HeroRig.Find(model.transform, HeroRig.LeftSlot);
             GetComponent<WeaponRunner>()?.Bind(next, right);
-            GetComponent<SpellCaster>()?.Bind(next, right);
             GetComponent<WeaponVisual>()?.Bind(right, left);
             LhanLayers.SetRecursive(model, LhanLayers.Player);
         }
 
         private void Start()
         {
-            if (inventory != null) inventory.FrostDodgeRequested += OnFrostDodge;
             hub = TrackingInputHub.Instance;
             cameraRig = FindFirstObjectByType<ThirdPersonCameraRig>();
             if (hub != null)
@@ -406,8 +379,6 @@ namespace LHAN.Player
             {
                 case PlayerState.Dead: return 0f;
                 case PlayerState.Interacting: multiplier *= 0.3f; break;
-                case PlayerState.Casting: multiplier *= 0.5f; break;
-                case PlayerState.Charging: multiplier *= 0.8f; break;
             }
             if (inventory != null) multiplier *= inventory.MoveMultiplier;
             if (heroSkill != null) multiplier *= heroSkill.MoveMultiplier;
@@ -466,7 +437,7 @@ namespace LHAN.Player
             RunManager.Instance?.NotifyPlayerDied();
         }
 
-        /// <summary>FR-RUN-06: a new run starts with a living knight at full health, armor and energy.</summary>
+        /// <summary>FR-RUN-06: a new run starts with a living knight at full health and armor.</summary>
         public void ResetForNewRun()
         {
             if (dodgeRoutine != null) { StopCoroutine(dodgeRoutine); dodgeRoutine = null; }
@@ -474,7 +445,6 @@ namespace LHAN.Player
             if (vitals != null) vitals.ResetForNewRun();
             GetComponent<HeroSkill>()?.ResetForNewRun();
             GetComponent<PlayerStateMachine>()?.SetState(PlayerState.Idle);
-            GetComponent<SpellCaster>()?.ResetForNewRun();
             GetComponent<WeaponRunner>()?.ResetForNewRun();
             defense?.ResetForNewRun();
             // Boons from the previous run must not carry over: reset loadout, gold, boon effects first.
@@ -483,11 +453,9 @@ namespace LHAN.Player
             {
                 int baseHp = vitals != null ? vitals.MaxHp : hp;
                 int baseArmor = vitals != null ? vitals.MaxArmor : armor;
-                int baseEnergy = vitals != null ? vitals.MaxEnergy : energy;
-                health.Configure(LHAN.Combat.Team.Player, baseHp, baseArmor, baseEnergy);
+                health.Configure(LHAN.Combat.Team.Player, baseHp, baseArmor);
                 // Health keeps boon-raised maxima, so put them back to the base values.
                 health.SetArmorMaximum(baseArmor);
-                health.MaxEnergy = baseEnergy;
                 health.SetArmorRegeneration(
                     inventory != null ? inventory.ArmorRegenDelay : 2.5f,
                     inventory != null ? inventory.ArmorRegenInterval : 0.8f);
@@ -496,7 +464,6 @@ namespace LHAN.Player
             {
                 hp = 6;
                 armor = 4;
-                energy = 180;
             }
             Halt();
             State = PlayerState.Idle;
@@ -529,7 +496,7 @@ namespace LHAN.Player
             if (health != null)
             {
                 health.ApplyDamage(new DamageInfo(amount, Team.Enemy, DamageKind.Contact, transform.position,
-                    Vector3.zero, 0f, null, false));
+                    Vector3.zero, 0f, false));
                 return;
             }
             int remaining = amount;
@@ -542,7 +509,7 @@ namespace LHAN.Player
             if (remaining > 0)
             {
                 hp = Mathf.Max(0, hp - remaining);
-                if (State != PlayerState.Charging && State != PlayerState.Dead)
+                if (State != PlayerState.Dead)
                     State = PlayerState.Hurt;
                 Invoke(nameof(ResetFromHurt), 0.25f);
             }
@@ -556,8 +523,7 @@ namespace LHAN.Player
             {
                 Hp = hp,
                 MaxHp = health != null ? health.Max : hp,
-                Armor = armor,
-                Energy = energy
+                Armor = armor
             });
         }
 
@@ -603,7 +569,6 @@ namespace LHAN.Player
                 : dir == DodgeDirection.Back ? "Dash_B" : "Dash_F", DodgeDuration + 0.15f, false, 0.03f);
             dodgeRoutine = StartCoroutine(DodgeRoutine(direction));
             health?.GrantDashProtection(0.30f); // FR-CMB-03: arrows and blasts only
-            inventory?.NotifyDodge(transform.position);
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.Dodge, transform.position);
             return true;
         }

@@ -18,7 +18,6 @@ namespace LHAN.Combat
         private int damage = 1;
         private float knockback;
         private DamageKind damageKind = DamageKind.Projectile;
-        private StatusKind? status;
         private SfxId? impactSfx;
         private readonly HashSet<IDamageable> hitTargets = new HashSet<IDamageable>();
         private ProjectilePool pool;
@@ -27,10 +26,10 @@ namespace LHAN.Combat
 
         public void Launch(ProjectileSpec projectileSpec, Vector3 origin, Vector3 dir,
             IAimTarget target, Team owner)
-            => Launch(projectileSpec, origin, dir, target, owner, 1, DamageKind.Projectile, null, 0f, null);
+            => Launch(projectileSpec, origin, dir, target, owner, 1, DamageKind.Projectile, 0f, null);
 
         public void Launch(ProjectileSpec projectileSpec, Vector3 origin, Vector3 dir,
-            IAimTarget target, Team owner, int damageAmount, DamageKind kind, StatusKind? appliedStatus,
+            IAimTarget target, Team owner, int damageAmount, DamageKind kind,
             float appliedKnockback, SfxId? sfx, bool returnsToSender = false, Transform sender = null)
         {
             spec = projectileSpec;
@@ -38,7 +37,6 @@ namespace LHAN.Combat
             homingTarget = target;
             damage = Mathf.Max(0, damageAmount);
             damageKind = kind;
-            status = appliedStatus;
             knockback = Mathf.Max(0f, appliedKnockback);
             impactSfx = sfx;
             returnToSender = returnsToSender;
@@ -129,15 +127,8 @@ namespace LHAN.Combat
             if (target != null)
             {
                     var info = new DamageInfo(damage, team, damageKind, point,
-                        velocity.normalized, knockback, status, false);
-                if (target is MonoBehaviour behaviour)
-                {
-                    var statuses = behaviour.GetComponent<StatusEffects>();
-                    int bonus = statuses != null ? statuses.ConsumeShockBonus() : 0;
-                    info = info.WithAmount(info.Amount + bonus);
-                    target.ApplyDamage(info);
-                    if (info.Status.HasValue) statuses?.Apply(info.Status.Value, team);
-                }
+                        velocity.normalized, knockback, false);
+                target.ApplyDamage(info);
             }
             if (spec.explodeRadius > 0f) Explode(point);
             AudioManager.Instance?.Play(impactSfx ?? SfxId.Explosion, point);
@@ -152,10 +143,8 @@ namespace LHAN.Combat
                 hitTargets.Add(target);
                 Vector3 direction = (collider.bounds.center - point).normalized;
                 var hit = new DamageInfo(damage, team, DamageKind.Explosion, point, direction,
-                    knockback, status, false);
+                    knockback, false);
                 target.ApplyDamage(hit);
-                if (hit.Status.HasValue && target is Component component)
-                    component.GetComponent<StatusEffects>()?.Apply(hit.Status.Value, team);
             }
         }
 
@@ -180,7 +169,6 @@ namespace LHAN.Combat
             homingTurnRate = 0f;
             damage = 1;
             knockback = 0f;
-            status = null;
             impactSfx = null;
             damageKind = DamageKind.Projectile;
             var body = GetComponent<Rigidbody>();

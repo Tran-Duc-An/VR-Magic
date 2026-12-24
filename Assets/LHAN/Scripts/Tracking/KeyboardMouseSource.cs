@@ -81,7 +81,6 @@ namespace LHAN.Tracking
             var pose = HandPose.None;
             if (buttons?.leftButton.isPressed == true || IsPressed(keyboard?.jKey)) pose = HandPose.Fist;
             if (buttons?.rightButton.isPressed == true || IsPressed(keyboard?.lKey)) pose = HandPose.Point;
-            if (IsPressed(keyboard?.rKey) || IsPressed(keyboard?.oKey)) pose = HandPose.OpenPalm;
             if (IsPressed(keyboard?.fKey)) pose = HandPose.Pinch;
             if (IsPressed(keyboard?.digit1Key)) pose = HandPose.Victory;
             if (IsPressed(keyboard?.digit2Key)) pose = HandPose.ThumbsUp;

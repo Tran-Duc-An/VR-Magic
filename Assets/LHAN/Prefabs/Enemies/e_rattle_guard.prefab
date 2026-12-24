@@ -391,7 +391,6 @@ GameObject:
   m_Component:
   - component: {fileID: 5603879579756131931}
   - component: {fileID: 6985167040586936780}
-  - component: {fileID: 8974499132818861453}
   - component: {fileID: 8235307923425313400}
   - component: {fileID: 6740558770177235972}
   - component: {fileID: 24310392437083971}
@@ -436,22 +435,8 @@ MonoBehaviour:
   team: 1
   max: 6
   armor: 0
-  energy: 0
-  maxEnergy: 180
   usePlayerInvulnerability: 0
   invulnerabilitySeconds: 0.5
---- !u!114 &8974499132818861453
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 1395574960253482092}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d187453f241e487bb98da03339a7f9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.StatusEffects
 --- !u!114 &8235307923425313400
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -480,7 +465,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyBrain
   aimPoint: {fileID: 7341763772759924298}
   health: {fileID: 6985167040586936780}
-  statuses: {fileID: 8974499132818861453}
   attacks: {fileID: 8235307923425313400}
   animator: {fileID: 4854539272087191310}
   fighter: {fileID: 24310392437083971}

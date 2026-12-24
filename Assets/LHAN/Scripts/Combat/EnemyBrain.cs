@@ -22,7 +22,6 @@ namespace LHAN.Combat
 
         [SerializeField] private Transform aimPoint;
         [SerializeField] private Health health;
-        [SerializeField] private StatusEffects statuses;
         [SerializeField] private EnemyAttacks attacks;
         [SerializeField] private Animator animator;
         [SerializeField] private FighterAnimator fighter;
@@ -69,12 +68,10 @@ namespace LHAN.Combat
         private void Awake()
         {
             if (health == null) health = GetComponent<Health>();
-            if (statuses == null) statuses = GetComponent<StatusEffects>();
             if (attacks == null) attacks = GetComponent<EnemyAttacks>();
             if (aimPoint == null) aimPoint = transform;
             if (animator == null) animator = GetComponentInChildren<Animator>();
             if (health == null) health = gameObject.AddComponent<Health>();
-            if (statuses == null) statuses = gameObject.AddComponent<StatusEffects>();
             if (attacks == null) attacks = gameObject.AddComponent<EnemyAttacks>();
             if (fighter == null) fighter = GetComponent<FighterAnimator>();
             if (fighter == null && animator != null) fighter = gameObject.AddComponent<FighterAnimator>();
@@ -132,7 +129,6 @@ namespace LHAN.Combat
             stateUntil = Time.time + stateLength;
         }
 
-        private float Pace => Mathf.Max(0.1f, statuses != null ? statuses.SpeedMultiplier : 1f);
 
         private void Update()
         {
@@ -140,8 +136,7 @@ namespace LHAN.Combat
             EnsurePlayer();
             if (startingAllies < Alive.Count) startingAllies = Alive.Count;
             Vector3 before = transform.position;
-            if (statuses != null && statuses.IsFrozen) stateUntil += Time.deltaTime;
-            else Step();
+            Step();
             // The legs follow what the body really did, so nobody slides or walks on the spot.
             velocity = Vector3.Lerp(velocity, (transform.position - before) / Mathf.Max(0.0001f, Time.deltaTime), 0.35f);
             fighter?.SetMove(Current == State.Thinking ? transform.InverseTransformDirection(velocity) : Vector3.zero);
@@ -231,7 +226,7 @@ namespace LHAN.Combat
             landed = false;
             playerAtWindup = transform.InverseTransformPoint(playerTransform.position);
             bool melee = !traits.ranged && Def.attack != EnemyAttackKind.Explode;
-            float seconds = (melee ? WindupSeconds(Swing, champion) : Mathf.Max(MinWindup, Def.telegraph)) / Pace;
+            float seconds = (melee ? WindupSeconds(Swing, champion) : Mathf.Max(MinWindup, Def.telegraph));
             Enter(State.Windup, seconds);
             if (melee) fighter?.Windup(Swing.type, seconds);
             else fighter?.Play(Def.windupState, seconds);
@@ -296,7 +291,7 @@ namespace LHAN.Combat
             Vector3 push = playerTransform.position - transform.position;
             push.y = 0f;
             playerDamageable.ApplyDamage(new DamageInfo(swing.damage + championBonus, LHAN.Combat.Team.Enemy, DamageKind.Melee,
-                playerTransform.position + Vector3.up, push.normalized, swing.knockback, null, false));
+                playerTransform.position + Vector3.up, push.normalized, swing.knockback, false));
         }
 
         /// <summary>What the group remembers: only the visible result, never a key press.</summary>
@@ -375,7 +370,7 @@ namespace LHAN.Combat
         {
             if (health != null && health.IsAlive)
                 health.ApplyDamage(new DamageInfo(health.Current + health.Armor + 1, LHAN.Combat.Team.Player,
-                    DamageKind.Explosion, transform.position, Vector3.zero, 0f, null, false));
+                    DamageKind.Explosion, transform.position, Vector3.zero, 0f, false));
             Die();
         }
 
@@ -394,7 +389,7 @@ namespace LHAN.Combat
             float distance = delta.magnitude;
             if (distance < 0.12f) return;
             // Ease in on the spot instead of jittering around it.
-            Slide(delta / distance * Mathf.Min(distance, speed * Pace * Mathf.Clamp01(distance / 0.5f + 0.25f) * Time.deltaTime));
+            Slide(delta / distance * Mathf.Min(distance, speed * Mathf.Clamp01(distance / 0.5f + 0.25f) * Time.deltaTime));
         }
 
         /// <summary>Moves, but slides along walls and cover instead of passing through.</summary>
@@ -472,7 +467,7 @@ namespace LHAN.Combat
             direction.y = 0f;
             if (direction.sqrMagnitude > 0.001f)
                 transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction),
-                    degreesPerSecond * Pace * Time.deltaTime);
+                    degreesPerSecond * Time.deltaTime);
         }
 
         private void Die()

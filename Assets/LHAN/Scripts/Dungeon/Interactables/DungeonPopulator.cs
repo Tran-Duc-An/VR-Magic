@@ -13,7 +13,6 @@ namespace LHAN.Dungeon.Interactables
         private static readonly string[][] HubNpcQuips =
         {
             new[] { "Pedal harder. Then pedal more.", "I bench-pressed a shieldman once." },
-            new[] { "Open palm, hold, release. Magic is just patience.", "Point to shoot. Pointing is rude, but effective." },
             new[] { "Tall swings: step aside. Wide swings: duck.", "Look at what you want to hit. Eyes are aim." },
             new[] { "Shops take gold. Guards drop gold. Circle of life.", "Thumbs up drinks a potion. Very positive." }
         };
@@ -174,7 +173,6 @@ namespace LHAN.Dungeon.Interactables
         {
             var random = Rng.For(seed, floor, RngStream.Loot, 900 + room.Node.Id);
             var weapons = FindAssets<WeaponDef>();
-            var spells = FindAssets<SpellDef>();
             var potions = FindAssets<ConsumableDef>();
             var boons = FindAssets<BoonDef>();
 
@@ -198,27 +196,18 @@ namespace LHAN.Dungeon.Interactables
             var slot2 = CreatePedestal(points[1], 1, room.transform);
             if (red != null) slot2.SetOffer(red, 15);
 
-            // Slot 3: random potion (Blue 50 / Green 50), 15 gold.
-            string potionId = random.Next(2) == 0 ? "c_blue_potion" : "c_green_potion";
-            var randomPotion = FindPotion(potions, potionId) ?? LootResolver.Choose(potions, random);
+            // Slot 3: Green Potion, 15 gold.
+            var randomPotion = FindPotion(potions, "c_green_potion") ?? LootResolver.Choose(potions, random);
             var slot3 = CreatePedestal(points[2], 2, room.transform);
             if (randomPotion != null) slot3.SetOffer(randomPotion, 15);
 
-            // Slot 4: Spell (50 %) or random Common/Rare boon (50 %).
+            // Slot 4: random Common/Rare boon.
             var slot4 = CreatePedestal(points[3], 3, room.transform);
-            if (random.Next(2) == 0)
-            {
-                var spell = LootResolver.Choose(spells, random);
-                if (spell != null) slot4.SetOffer(spell, spell.rarity == Rarity.Epic ? 55 : 40);
-            }
-            else
-            {
-                var pool = new List<BoonDef>();
-                foreach (var boon in boons)
-                    if (boon != null && (boon.rarity == Rarity.Common || boon.rarity == Rarity.Rare)) pool.Add(boon);
-                var boonPick = pool.Count > 0 ? pool[random.Next(pool.Count)] : null;
-                if (boonPick != null) slot4.SetOffer(boonPick, 60);
-            }
+            var pool = new List<BoonDef>();
+            foreach (var boon in boons)
+                if (boon != null && (boon.rarity == Rarity.Common || boon.rarity == Rarity.Rare)) pool.Add(boon);
+            var boonPick = pool.Count > 0 ? pool[random.Next(pool.Count)] : null;
+            if (boonPick != null) slot4.SetOffer(boonPick, 60);
 
             // Shopkeeper NPC quip.
             WorldPrefabs library = WorldPrefabs.Load();

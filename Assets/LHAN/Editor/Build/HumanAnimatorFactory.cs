@@ -27,7 +27,7 @@ namespace LHAN.EditorTools
             ("Block_1H", "Block_1H"), ("Block_2H", "Block_2H"), ("BlockHit_1H", "BlockHit_1H"), ("BlockHit_2H", "BlockHit_2H"),
             ("Duck_1H", "Duck_1H"), ("Duck_2H", "Duck_2H"), ("Dash_L", "Dash_L"), ("Dash_R", "Dash_R"), ("Dash_B", "Dash_B"), ("Dash_F", "Dash_F"),
             ("Jump", "Jump"), ("Stagger", "Stagger"), ("Hurt", "Hit_Chest"), ("Death", "Death01"), ("Spawn", "LayToIdle"), ("Roar", "Yes"),
-            ("Cast", "Spell_Simple_Shoot"), ("Cast_Hold", "Spell_Simple_Idle_Loop"), ("Cast_Raise", "Spell_Simple_Enter"),
+            ("Raise", "Spell_Simple_Enter"),
             ("Throw", "OverhandThrow"), ("Shoot", "Pistol_Shoot"), ("Aim", "Pistol_Idle_Loop"), ("Bow", "Bow_Loose"), ("Bow_Draw", "Bow_Draw"),
             ("Drink", "Consume"), ("Interact", "Interact")
         };

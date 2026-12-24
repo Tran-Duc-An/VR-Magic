@@ -7,9 +7,8 @@ namespace LHAN.Combat
     public sealed class HeroDef : ScriptableObject
     {
         public string id, displayName, tagline;
-        public int order, maxHp, maxArmor, maxEnergy;
+        public int order, maxHp, maxArmor;
         public WeaponDef activeWeapon, secondaryWeapon;
-        public SpellDef spell;
         public HeroSkillDef[] skills = new HeroSkillDef[0];
         public string[] lines = new string[0];
         public GameObject modelPrefab;

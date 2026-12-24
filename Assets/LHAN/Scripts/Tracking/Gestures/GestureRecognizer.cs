@@ -5,7 +5,7 @@ namespace LHAN.Tracking
 {
     public enum GestureAction
     {
-        MeleeHoldStart, MeleeHoldEnd, RangedHoldStart, RangedHoldEnd, ChargeStart, ChargeRelease, ChargeCancel,
+        MeleeHoldStart, MeleeHoldEnd, RangedHoldStart, RangedHoldEnd,
         InteractTap, ConfirmHold, SwapWeapon, UsePotion, UseSkill, Pause
     }
 
@@ -16,15 +16,13 @@ namespace LHAN.Tracking
         private Handedness activeHand = Handedness.Right;
         private double fallbackSince = double.NaN, dominantSince = double.NaN;
         private HandPose lastActionPose;
-        private bool charging, confirmFired, swapFired, potionFired, skillFired;
-        private double chargeStarted, activeLostAt = double.NaN, bothPalmsSince = double.NaN;
-        private float frozenCharge;
+        private bool confirmFired, swapFired, potionFired, skillFired;
+        private double activeLostAt = double.NaN, bothPalmsSince = double.NaN;
         private bool lossPaused, trackedForGestures;
 
         public Handedness ActiveHand => activeHand;
         public PoseDebouncer Left { get; } = new PoseDebouncer();
         public PoseDebouncer Right { get; } = new PoseDebouncer();
-        public float ChargeSeconds { get; private set; }
         public float ConfirmProgress { get; private set; }
         public float HoldProgress { get; private set; }
         public event Action<GestureAction> ActionFired;
@@ -81,8 +79,6 @@ namespace LHAN.Tracking
                 {
                     var pauseDuration = Math.Max(0, now - (activeLostAt + 0.25));
                     activeDebouncer.PauseHeld(pauseDuration);
-                    if (charging) chargeStarted += pauseDuration;
-                    frozenCharge = 0;
                 }
                 lossPaused = false;
                 activeLostAt = double.NaN;
@@ -99,14 +95,11 @@ namespace LHAN.Tracking
                     EndHeldAction(activeDebouncer.StablePose);
                     if (activeDebouncer.StablePose == HandPose.Fist || activeDebouncer.StablePose == HandPose.Point)
                         lastActionPose = HandPose.None;
-                    if (charging) frozenCharge = Mathf.Clamp((float)(activeLostAt + 0.25 - chargeStarted), 0, 1.5f);
                     lostHoldStopped[activeIndex] = true;
                     lossPaused = true;
                 }
                 if (loss > 1.0)
                 {
-                    if (charging) { charging = false; ChargeSeconds = 0; Fire(GestureAction.ChargeCancel); }
-                    frozenCharge = 0;
                     activeDebouncer.ForceNone(now);
                     lastActionPose = HandPose.None;
                 }
@@ -132,11 +125,7 @@ namespace LHAN.Tracking
             var lostFor = double.IsNaN(activeLostAt) ? 0 : now - activeLostAt;
             if (activeTracked || lostFor <= 0.25 || lostFor > 1.0)
                 UpdateActions(pose, activeDebouncer, now, activeTracked);
-            else
-            {
-                ChargeSeconds = charging ? Mathf.Min(1.5f, frozenCharge) : 0;
-                HoldProgress = 0;
-            }
+            else HoldProgress = 0;
             var bothOpen = Right.StablePose == HandPose.OpenPalm && Left.StablePose == HandPose.OpenPalm &&
                 IsTracked(snapshot.Right) && IsTracked(snapshot.Left);
             if (bothOpen)
@@ -144,7 +133,6 @@ namespace LHAN.Tracking
                 if (double.IsNaN(bothPalmsSince)) bothPalmsSince = now;
                 if (now - bothPalmsSince >= 1.0)
                 {
-                    if (charging) { charging = false; ChargeSeconds = 0; Fire(GestureAction.ChargeCancel); }
                     Fire(GestureAction.Pause);
                     bothPalmsSince = double.PositiveInfinity;
                 }
@@ -161,34 +149,8 @@ namespace LHAN.Tracking
                 swapFired = potionFired = skillFired = confirmFired = false;
                 if (pose == HandPose.Fist) Fire(GestureAction.MeleeHoldStart);
                 else if (pose == HandPose.Point) Fire(GestureAction.RangedHoldStart);
-                else if (pose == HandPose.OpenPalm) { charging = false; frozenCharge = 0; }
             }
-            var held = frozenCharge > 0 ? frozenCharge : debouncer.HeldSeconds(now);
-            if (pose == HandPose.OpenPalm)
-            {
-                if (!charging && held >= 0.25f)
-                {
-                    charging = true;
-                    chargeStarted = now - held;
-                    Fire(GestureAction.ChargeStart);
-                }
-                ChargeSeconds = charging ? Mathf.Min(1.5f, Math.Max(frozenCharge, (float)(now - chargeStarted))) : 0;
-                if (charging && held >= 4.0f)
-                {
-                    charging = false;
-                    Fire(GestureAction.ChargeRelease);
-                    ChargeSeconds = 0;
-                }
-            }
-            else if (charging)
-            {
-                var duration = frozenCharge > 0 ? frozenCharge : Math.Max(0, (float)(now - chargeStarted));
-                charging = false;
-                if (duration >= 0.60f) Fire(GestureAction.ChargeRelease);
-                else Fire(GestureAction.ChargeCancel);
-                ChargeSeconds = 0;
-                frozenCharge = 0;
-            }
+            var held = debouncer.HeldSeconds(now);
             if (pose == HandPose.Pinch)
             {
                 ConfirmProgress = Mathf.Clamp01(held / 0.8f);
@@ -226,8 +188,6 @@ namespace LHAN.Tracking
             activeLostAt = double.NaN;
             lossPaused = false;
             fallbackSince = dominantSince = double.NaN;
-            frozenCharge = 0;
-            if (charging) { charging = false; ChargeSeconds = 0; Fire(GestureAction.ChargeCancel); }
         }
 
         private void Fire(GestureAction action) => ActionFired?.Invoke(action);

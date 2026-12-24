@@ -10,7 +10,6 @@ namespace LHAN.Combat.Loot
         [SerializeField, Min(0)] private int amount = 1;
         [SerializeField] private ConsumableDef consumable;
         [SerializeField] private WeaponDef weapon;
-        [SerializeField] private SpellDef spell;
         [SerializeField] private BoonDef boon;
         [SerializeField] private float magnetRadius = 3f;
         [SerializeField] private float magnetSpeed = 12f;
@@ -34,7 +33,6 @@ namespace LHAN.Combat.Loot
             amount = roll.Amount;
             consumable = roll.Consumable;
             weapon = roll.Weapon;
-            spell = roll.Spell;
             boon = roll.Boon;
             origin = transform.position;
         }
@@ -58,10 +56,6 @@ namespace LHAN.Combat.Loot
             switch (kind)
             {
                 case LootKind.Gold: inventory.AddGold(amount); AudioManager.Instance?.Play(SfxId.Coin, transform.position); break;
-                case LootKind.Orb:
-                    inventory.RestoreEnergy(8 * Mathf.Max(1, amount));
-                    AudioManager.Instance?.Play(SfxId.Orb, transform.position);
-                    break;
                 case LootKind.HealthOrb:
                     inventory.Vitals?.Heal(Mathf.Max(1, amount));
                     AudioManager.Instance?.Play(SfxId.Heal, transform.position);
@@ -71,7 +65,6 @@ namespace LHAN.Combat.Loot
                     else return;
                     break;
                 case LootKind.Weapon: if (weapon != null) inventory.Equip(weapon); else return; break;
-                case LootKind.Spell: if (spell != null) inventory.SetSpell(spell); else return; break;
                 case LootKind.Boon: if (boon != null) inventory.ApplyBoon(boon); else return; break;
                 default: return;
             }
@@ -84,7 +77,6 @@ namespace LHAN.Combat.Loot
             switch (roll.Kind)
             {
                 case LootKind.Gold: return library != null ? library.coin : null;
-                case LootKind.Orb: return library != null ? library.energyOrb : null;
                 case LootKind.HealthOrb: return library != null ? library.hpOrb : null;
                 case LootKind.Potion: return roll.Consumable != null ? roll.Consumable.pickupPrefab : null;
                 case LootKind.Weapon: return roll.Weapon != null ? roll.Weapon.pickupPrefab : null;

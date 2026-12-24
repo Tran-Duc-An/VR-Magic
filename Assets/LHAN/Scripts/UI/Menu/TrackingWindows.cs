@@ -109,9 +109,9 @@ namespace LHAN.UI
                 var size = Vector2.Scale(seen.Head.FaceSize, new Vector2(Width, Height));
                 var centre = Place(seen.Head.FaceCenter);
                 sketch.Box(new Rect(centre - size * 0.5f, size), 2f, UiTheme.Gold);
-                if (seen.Eyes.Valid) sketch.Line(centre, centre + seen.Eyes.Gaze * 70f, 4f, UiTheme.Energy);
+                if (seen.Eyes.Valid) sketch.Line(centre, centre + seen.Eyes.Gaze * 70f, 4f, UiTheme.Blue);
             }
-            Draw(seen.Left, UiTheme.Energy);
+            Draw(seen.Left, UiTheme.Blue);
             Draw(seen.Right, Good);
             Set(status, (seen.Head.Valid ? "Face" : "No face") + "  ·  " + (seen.Right.Valid ? "Right hand" : "No right hand") + (seen.Left.Valid ? "  ·  Left hand" : "") + rate);
         }
@@ -248,7 +248,6 @@ namespace LHAN.UI
             {
                 case HandPose.Fist: return "Sword attack";
                 case HandPose.Point: return "Shoot";
-                case HandPose.OpenPalm: return "Charge a spell";
                 case HandPose.Pinch: return "Use, hold to confirm";
                 case HandPose.Victory: return "Swap weapon";
                 case HandPose.ThumbsUp: return "Drink potion";
@@ -289,7 +288,7 @@ namespace LHAN.UI
             var span = Vector2.Scale(max - min, stretch);
             float scale = (Box - 50f) / Mathf.Max(0.001f, Mathf.Max(span.x, span.y));
             for (int i = 0; i < joints.Length; i++) joints[i] = Vector2.Scale(hand.Points[i] - (min + max) * 0.5f, stretch) * scale;
-            hands[side].Hand(joints, 1.3f, side == 0 ? UiTheme.Energy : Good);
+            hands[side].Hand(joints, 1.3f, side == 0 ? UiTheme.Blue : Good);
             Set(names[side], label + ": " + (pose == HandPose.None ? "no pose" : pose == HandPose.OpenPalm ? "Open palm" : pose == HandPose.ThumbsUp ? "Thumbs up" : pose.ToString()));
             Set(sure[side], $"{Does(pose)}  ·  {hand.Confidence * 100f:0}% sure");
         }
@@ -401,7 +400,7 @@ namespace LHAN.UI
                 }
             if (open < 0.25f) return;
             var pupil = centre + new Vector2(gaze.x * 38f, gaze.y * lid * 0.45f);
-            eyes.Dot(pupil, Mathf.Min(17f, lid * 0.8f), UiTheme.Energy);
+            eyes.Dot(pupil, Mathf.Min(17f, lid * 0.8f), UiTheme.Blue);
             eyes.Dot(pupil, Mathf.Min(8f, lid * 0.4f), UiTheme.InkDark);
         }
     }

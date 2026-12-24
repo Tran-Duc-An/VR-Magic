@@ -9,7 +9,6 @@ namespace LHAN.Dungeon.Interactables
     {
         [SerializeField, Min(0)] private int price;
         [SerializeField] private WeaponDef weapon;
-        [SerializeField] private SpellDef spell;
         [SerializeField] private ConsumableDef potion;
         [SerializeField] private BoonDef boon;
         private bool sold;
@@ -25,7 +24,7 @@ namespace LHAN.Dungeon.Interactables
         {
             if (itemLabel == null) return;
             if (sold) { itemLabel.text = "Sold"; return; }
-            string itemName = weapon != null ? weapon.displayName : spell != null ? spell.displayName
+            string itemName = weapon != null ? weapon.displayName
                 : potion != null ? potion.displayName : boon != null ? boon.displayName : string.Empty;
             itemLabel.text = string.IsNullOrEmpty(itemName) ? string.Empty : itemName + "\n" + price + "g";
         }
@@ -37,7 +36,7 @@ namespace LHAN.Dungeon.Interactables
         {
             get
             {
-                string itemName = weapon != null ? weapon.displayName : spell != null ? spell.displayName
+                string itemName = weapon != null ? weapon.displayName
                     : potion != null ? potion.displayName : boon != null ? boon.displayName : string.Empty;
                 return string.Format(LHAN.UI.Strings.ShopPrompt, itemName, price);
             }
@@ -46,11 +45,10 @@ namespace LHAN.Dungeon.Interactables
         public event Action Purchased;
 
         public void SetOffer(WeaponDef item, int cost) { weapon = item; ClearOtherOffers(); price = Mathf.Max(0, cost); sold = false; RefreshLabel(); RefreshItemVisual(item != null ? item.pickupPrefab : null); }
-        public void SetOffer(SpellDef item, int cost) { spell = item; ClearOtherOffers(); price = Mathf.Max(0, cost); sold = false; RefreshLabel(); RefreshItemVisual(null); }
         public void SetOffer(ConsumableDef item, int cost) { potion = item; ClearOtherOffers(); price = Mathf.Max(0, cost); sold = false; RefreshLabel(); RefreshItemVisual(item != null ? item.pickupPrefab : null); }
         public void SetOffer(BoonDef item, int cost) { boon = item; ClearOtherOffers(); price = Mathf.Max(0, cost); sold = false; RefreshLabel(); RefreshItemVisual(null); }
 
-        /// <summary>§2.17: shows the offered item model on the pedestal (gold orb marker for spells and boons).</summary>
+        /// <summary>§2.17: shows the offered item model on the pedestal (gold orb marker for boons).</summary>
         private void RefreshItemVisual(GameObject prefab)
         {
             Transform anchor = transform.Find("Visual/ItemAnchor");
@@ -99,7 +97,6 @@ namespace LHAN.Dungeon.Interactables
                 return false;
             }
             if (weapon != null) inventory.Equip(weapon);
-            else if (spell != null) inventory.SetSpell(spell);
             else if (potion != null) inventory.AddPotion(potion);
             else if (boon != null) inventory.ApplyBoon(boon);
             else { inventory.AddGold(adjustedPrice); return false; }
@@ -116,7 +113,6 @@ namespace LHAN.Dungeon.Interactables
         private void ClearOtherOffers()
         {
             weapon = null;
-            spell = null;
             potion = null;
             boon = null;
         }

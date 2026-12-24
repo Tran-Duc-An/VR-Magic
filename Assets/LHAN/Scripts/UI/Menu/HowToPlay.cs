@@ -308,7 +308,7 @@ namespace LHAN.UI
             player = FindFirstObjectByType<PlayerController>();
             builder = FindFirstObjectByType<DungeonBuilder>();
 
-            Say("", "Floor 1. Top left: green is health, yellow is stamina, blue is energy for spells and shooting.");
+            Say("", "Floor 1. Top left: green is health, yellow is stamina for blocking, dodging blows and shooting.");
             yield return Wait(5.5f);
             Say("", "Top right: the map. The orange mark is you. The goal is to reach the exit room.");
             yield return Wait(5f);
@@ -411,12 +411,9 @@ namespace LHAN.UI
         /// <summary>The moves the first fight did not need, shown in the empty room.</summary>
         private IEnumerator OtherMoves()
         {
-            Say("HOLD L", "The room is empty, so here are your other moves. Hold L, or the right mouse button, to shoot. Strong ranged weapons use blue energy.");
+            Say("HOLD L", "The room is empty, so here are your other moves. Hold L, or the right mouse button, to draw your ranged weapon and shoot. Each shot costs yellow stamina.");
             yield return Wait(3f);
             yield return Tap(K.L, 1.6f, 1.5f);
-            Say("HOLD O", "Hold O or R to charge your spell, then let go to cast it. It uses blue energy too.");
-            yield return Wait(2f);
-            yield return Tap(K.O, 1.3f, 2f);
             Say("HOLD K", "Hold K or C to block. It stops every kind of blow from the front, but each one costs yellow stamina.");
             yield return Wait(1f);
             yield return Tap(K.K, 2.5f, 1f);

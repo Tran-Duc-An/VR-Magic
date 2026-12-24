@@ -28,7 +28,7 @@ namespace LHAN.Tests
                         if (e != MusicEvent.Victory && e != MusicEvent.Pause && e != MusicEvent.Resume) // these start coroutines
                             audio.HandleMusicEvent(e);
                 foreach (SfxId id in Enum.GetValues(typeof(SfxId))) audio.Play(id);
-                audio.PlayLoop(SfxId.ChargeLoop);
+                audio.PlayLoop(SfxId.Swing);
                 audio.PlayUi(AudioClip.Create("ui", 441, 1, 44100, false));
                 if (!enabled)
                     Assert.That(go.GetComponentsInChildren<AudioSource>().Any(s => s.isPlaying || s.clip != null), Is.False);

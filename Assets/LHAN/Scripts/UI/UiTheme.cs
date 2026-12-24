@@ -23,7 +23,7 @@ namespace LHAN.UI
         public static readonly Color Health = new Color32(0x7C, 0xB8, 0x4A, 0xFF);     // the player's green bar
         public static readonly Color Stamina = new Color32(0xCD, 0xB0, 0x4A, 0xFF);
         public static readonly Color Armor = new Color32(0xB4, 0xBA, 0xC6, 0xFF);
-        public static readonly Color Energy = new Color32(0x6F, 0xA4, 0xF0, 0xFF);
+        public static readonly Color Blue = new Color32(0x6F, 0xA4, 0xF0, 0xFF);
         public static readonly Color Gold = new Color32(0xF0, 0xCE, 0x82, 0xFF);
         public static readonly Color Muted = new Color32(0xA8, 0x9E, 0x90, 0xFF);
         /// <summary>Tint for kit art: the sprites already carry their own colours.</summary>
@@ -40,8 +40,8 @@ namespace LHAN.UI
             "bar_frame", "bar_track", "boss_bar_frame", "minimap_square_frame", "minimap_circle_frame", "minimap_player_arrow",
             "minimap_marker_boss", "minimap_marker_chest", "minimap_marker_portal", "minimap_marker_quest",
             "cooldown_overlay_radial", "globe_bezel_ornate", "equip_weapon", "equip_shield", "glyph_arrow_left", "glyph_arrow_right",
-            "bar_worn_health", "bar_worn_stamina", "bar_worn_energy", "bar_worn_boss", "bar_worn_back",
-            "crest_knight", "crest_barbarian", "crest_mage", "crest_ranger", "crest_rogue", "disc", "ring", "pip_shield"
+            "bar_worn_health", "bar_worn_stamina", "bar_worn_boss", "bar_worn_back",
+            "crest_knight", "crest_barbarian", "crest_ranger", "crest_rogue", "disc", "ring", "pip_shield"
         };
 
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();

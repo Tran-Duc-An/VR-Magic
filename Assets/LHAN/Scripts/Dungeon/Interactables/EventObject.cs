@@ -64,7 +64,6 @@ namespace LHAN.Dungeon.Interactables
                 case SpecialEventKind.Fountain:
                     inventory.Vitals?.Heal(3);
                     inventory.Vitals?.FillArmor();
-                    inventory.Vitals?.RestoreEnergy(180);
                     used = true;
                     break;
                 case SpecialEventKind.Dice:
@@ -98,14 +97,6 @@ namespace LHAN.Dungeon.Interactables
                     EventTriggered?.Invoke(eventDef.kind);
                     used = true;
                     return true;
-                case SpecialEventKind.Lectern:
-                    var spells = DataCatalog.FindAll<SpellDef>()
-                        .Where(item => item != null && item != inventory.Spell).ToArray();
-                    var chosen = LootResolver.Choose(spells, random);
-                    if (chosen == null) return false;
-                    inventory.SetSpell(chosen);
-                    used = true;
-                    break;
                 case SpecialEventKind.Presents:
                     if (presentRewards == null)
                     {

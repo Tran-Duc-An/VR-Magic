@@ -29,7 +29,7 @@ namespace LHAN.UI
         public const string DoorsLocked = "Doors barred. Steel out.";
         public const string FloorLabel = "{0}-{1} · {2}";
         public const string TrackingSourceLost = "Tracking stopped. Keys and mouse still work.";
-        public const string LowEnergy = "Out of juice! Melee or find orbs.";
+        public const string LowStamina = "Out of breath! Rest, or use your blade.";
         public const string SkillReady = "Skill ready!";
         public const string TitlePrompt = "Pinch and hold, or press Enter";
         public const string HeroSelectTitle = "Pick a Hero";
@@ -52,14 +52,12 @@ namespace LHAN.UI
         public const string CrankOk = "Crank OK";
         public const string HpLabel = "HP";
         public const string ArmorLabel = "ARMOR";
-        public const string EnergyLabel = "ENERGY";
         public const string GoldLabel = "GOLD";
         public const string RpmLabel = "RPM";
         public const string SpeedLabel = "m/s";
         public const string DodgeLabel = "DODGE";
         public const string ActiveWeapon = "IRON SWORD";
         public const string SecondaryWeapon = "SECONDARY";
-        public const string SpellLabel = "SPELL";
         public const string PotionLabel = "POTION";
         public const string SkillLabel = "RALLY";
         public const string SwapHint = "V-sign to swap";
@@ -80,14 +78,11 @@ namespace LHAN.UI
         public const string CrankReadout = "{0:0} RPM · {1:0.0} m/s";
         public const string HpFormat = "{0:0} / {1:0}";
         public const string ArmorFormat = "ARMOR {0:0}/{1:0}";
-        public const string EnergyFormat = "ENERGY {0:0}/{1:0}";
         public const string SkillCaption = "RALLY · HORNS";
         public const string WeaponGlyph = "SWORD";
         public const string SecondaryGlyph = "2ND";
-        public const string SpellGlyph = "S";
         public const string PotionGlyph = "P";
         public const string RallyGlyph = "R";
-        public const string EnergyCostPrefix = "E";
         public const string SwapKey = "1";
         public const string MapSpawn = "S";
         public const string MapCombat = "X";
@@ -103,8 +98,8 @@ namespace LHAN.UI
         public const string FatigueNudge = "Legs tired? Keys work too.";
         public const string RestartTitle = "Restart?";
         public const string BoonThickBones = "Thick Bones";
-        public const string BoonSparkStep = "Spark Step";
-        public const string BoonBigSword = "Big Sword Energy";
+        public const string BoonQuickStep = "Quick Step";
+        public const string BoonBigSword = "Big Sword";
         public const string BoonCommon = "COMMON";
         public const string BoonRare = "RARE";
         public const string BoonLegendary = "LEGENDARY";
@@ -112,13 +107,13 @@ namespace LHAN.UI
         public const string BoonDodgeEffect = "Gain one dodge charge";
         public const string BoonDamageEffect = "Melee damage +20 percent";
         public const string BoonBonesFlavor = "Calcium-certified.";
-        public const string BoonSparkFlavor = "Leg day, but magical.";
+        public const string BoonQuickFlavor = "Leg day paid off.";
         public const string BoonSwordFlavor = "Subtle? Never.";
         public const string VictoryCredit = "A very rude castle, defeated.";
         public const string DeathCredit = "The Gloomkeep remains rude.";
         public const string PauseHelp = "Seed {0} \u00b7 Arrows select \u00b7 Enter confirm";
         public const string InputHelp = "W A S D move \u00b7 Shift run \u00b7 Mouse turn and look\n" +
-            "J slash \u00b7 U thrust \u00b7 I overhead \u00b7 K block \u00b7 L shoot \u00b7 O spell\n" +
+            "J slash \u00b7 U thrust \u00b7 I overhead \u00b7 K block \u00b7 L shoot\n" +
             "or mouse: left, wheel up, wheel down, middle, right\n" +
             "X duck \u00b7 Space jump \u00b7 Q / E / Z dash \u00b7 F interact\n" +
             "1 swap \u00b7 2 potion \u00b7 3 skill \u00b7 Esc / P pause\n" +
@@ -143,7 +138,6 @@ namespace LHAN.UI
         public const string ToastDamage = "-{0}";
         public const string BossPhase = "PHASE {0}";
         public const string BossSirRattlebones = "SIR RATTLEBONES";
-        public const string BossChancellorHexley = "CHANCELLOR HEXLEY";
 
         public const string FloorName1 = "Bone Lobby";
         public const string FloorName2 = "The Rattling Halls";
@@ -151,8 +145,6 @@ namespace LHAN.UI
 
         public const string BossA_Name = "SIR RATTLEBONES";
         public const string BossA_Quip = "Holds the relic. Will not share.";
-        public const string BossB_Name = "CHANCELLOR HEXLEY";
-        public const string BossB_Quip = "Taxes your HP. Audits your soul.";
 
         public const string VictoryTitle = "RELIC RETURNED";
         public const string DeathTitle = "YOU GOT BONKED";
