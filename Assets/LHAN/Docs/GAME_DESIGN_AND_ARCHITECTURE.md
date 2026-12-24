@@ -796,7 +796,7 @@ first weapon is ranged (Mage, Ranger) start with the ranged one in hand.
 | Skins | |
 |---|---|
 | Heroes | Crank Knight, Barbarian, Mage, Ranger, Rogue |
-| Vietnamese fighters, **first pass** | Twenty skins from the Ly, Tran, Le, Trinh and Nguyen sides and the Bau lords, in order of time. List, sources and guesses: `DOMESTIC_SKINS_SOURCES.md` |
+| Vietnamese fighters, **first pass** | Twenty-five skins from the Dinh, Ly, Tran, Le, Trinh and Nguyen sides and the Bau lords, in order of time. List, sources and guesses: `DOMESTIC_SKINS_SOURCES.md` |
 
 Text stays English without diacritics (§0), so the names are written Ly, Tran, Trinh, Nguyen, Bau.
 
@@ -2204,7 +2204,7 @@ A Mac menu bar drawn in the game's iron and brass: **Relic Run, Game, View, Wind
 
 | Window | Opens with | Shows |
 |---|---|---|
-| Domestic Skins | *Window ▸ Domestic Skins*, F4 | The twenty Vietnamese fighters, one page each. Left drag turns, wheel zooms, double click faces front, *Wear This Skin* in the Hub and on the loadout screen |
+| Domestic Skins | *Window ▸ Domestic Skins*, F4 | The twenty-five Vietnamese fighters, one page each. Left drag turns, wheel zooms, double click faces front, *Wear This Skin* in the Hub and on the loadout screen |
 | Keyboard Control | *Window ▸ Debug ▸ View Keyboard Control*, F3 | Every key and mouse button, lit while down, with its action (`KeyGuide`) and recent inputs |
 | Webcam | *Window ▸ Show Webcam*, F5 | The mirrored picture with the hands, face and gaze found in it, or why there is no picture |
 | Crank Control | *View ▸ Show Crank Control*, F6 | Pedal speed, its source, whether CrankLink answers, and a bar that pedals without a crank (stops when the window closes) |

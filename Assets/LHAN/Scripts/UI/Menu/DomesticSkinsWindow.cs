@@ -178,8 +178,8 @@ namespace LHAN.UI
             for (int i = 0; i < models.Count; i++)
             {
                 bool near = Mathf.Abs(i - index) <= 1;
-                if (near && models[i].childCount == 0) Dress(models[i], skins[i], i);
                 if (models[i].gameObject.activeSelf != near) models[i].gameObject.SetActive(near);
+                if (near && models[i].childCount == 0) Dress(models[i], skins[i], i); // after: a hidden Animator has no states
             }
         }
 

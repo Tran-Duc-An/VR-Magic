@@ -1,36 +1,42 @@
 # Domestic Skins: references and sources
 
-The twenty Vietnamese skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen: what each one is based on, how strong that evidence is, and what is
+The twenty-five Vietnamese skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen: what each one is based on, how strong that evidence is, and what is
 guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Instagram links in the browser you signed in to.
 
 **In short**
 
-- Two skins follow pictures made in their own period: `v_nguyen` (N2) and `v_trinh_spear` (N1). `v_tran` follows a period statue in outline.
-- `v_le_guard` follows a modern drawing that quotes an old text. The others follow modern artists or replicas. `v_bau` is imagined.
-- All twenty are first passes built by script, and the game labels them so. Do not present them as historically accurate.
+- Eight skins follow objects or pictures from their own period, at least in outline: `v_nguyen`, `v_trinh_spear`, `v_giaochi`, `v_le_tomb`, `v_le_mace`, `v_tran_tiger`, `v_tran` and `v_ly`.
+  Statues show no colours, so the colours of the last five are guessed.
+- `v_dinh` and `v_le_guard` follow old texts. The others follow modern artists or replicas. `v_bau` is imagined.
+- All twenty-five are first passes built by script, and the game labels them so. Do not present them as historically accurate.
 - No reference picture was copied into a model or texture. The pictures were only looked at.
 - A skin changes only the clothes. The weapon is the one chosen on the *Arm Yourself* screen, not the one in the source.
 
 | Skin | In the game | Based on | Strength | Mainly guessed |
 |---|---|---|---|---|
-| `v_nguyen` | Dang Trong Swordsman | N2 | **Period** | Collar, belt and shoes; exact colours |
+| `v_nguyen` | Dang Trong Swordsman | N2 | **Period** | Collar and belt; exact colours |
 | `v_trinh_spear` | Trinh Spearman | N1 | **Period** | Cut of the coat and hat; the figures are tiny |
+| `v_giaochi` | Giao Chi Soldier | S8, Boxer Codex | **Period** | Back view |
+| `v_le_tomb` | Tomb Guardian | S7, stone statue | **Period**, no colours | All colours; what the armour was made of |
+| `v_le_mace` | Gate Guard | S6, stone statues | **Period**, no colours | All colours; what is worn beneath |
+| `v_tran_tiger` | Tiger Helm Warrior | S2, clay figure | Period, broken off below the waist | Colours, arms, everything below the waist |
+| `v_ly` | Ly Guard | S1a and S1, temple statues | Period, but partly invented by the sculptor | Colours; metal or padded silk |
+| `v_dinh` | Ten Circuits Soldier | S1, text on the year 974 | Old text (hat only) | Everything except the hat |
 | `v_tran` | Tran Vanguard | S2, statue | Period, badly worn | Colours, sleeves, helmet outline |
 | `v_le_guard` | Imperial Guard | N3 | Old text | Back view; the plume |
 | `v_tran_archer` | Tran Archer | N4 | Modern, from period objects | Back view |
 | `v_tran_shield` | Tran Swordsman | N4 | Modern, from period objects | Back view |
 | `v_tran_polearm` | Tran Pole-arm Man | N4 | Modern, from period objects | Back view |
-| `v_tran_oarsman` | Tran Oarsman | N4 | Modern, **disputed** | Tattoo pattern. Commenters doubt the tattoos |
-| `v_le_commander` | Lam Son Commander | N5 | Modern, from a statue | Legs and boots. Drawn there as Lê Lợi himself |
+| `v_tran_oarsman` | Tran Oarsman | N4, S5 | Modern drawing, backed by old texts and a Trần jar | Exact tattoo pattern |
+| `v_le_commander` | Lam Son Commander | N5, helmet wings S5a | Modern, from statues | Legs and boots. Drawn there as Lê Lợi himself |
 | `v_ly_scale` | Scale Guard | N6, N7 | Replica | Which dynasty: the makers say Lý-Trần |
 | `v_ly_ungchau` | Ung Chau Veteran | N8 | Modern | Below the knee |
-| `v_le_armour` | Le Armoured Soldier | N9 | Modern | Below the thigh |
+| `v_le_armour` | Le Armoured Soldier | N9 | Modern; brimmed helmets are on statues in S6 | Below the thigh |
 | `v_trinh_lord` | Trinh Tac | N10 | Modern | Back view. A ruler, not a soldier |
 | `v_trinh_musket` | Trinh Musketeer | N11 | Modern | Everything below the waist |
 | `v_ng_musket` | Dang Trong Musketeer | N12, some N11 | Modern | Back view |
 | `v_ng_officer` | Dang Trong Officer | N13 | Modern | Which rank; the back view |
-| `v_ly` | Ly Guard | S1 | Drawing of Tang Chinese armour | N6-N8 suggest a cloth headband instead of this helmet |
-| `v_letrunghung` | Le Revival Soldier | S3 | Modern | Head cloth |
+| `v_letrunghung` | Le Revival Soldier | S3 | Modern; the cap also on a period statue | Exact cut |
 | `v_trinh` | Trinh Household Guard | S4 | Book picture from 1939 | Embroidery reduced to one badge |
 | `v_bau` | Bau Highlander | N15 | **Imagined** | A follower dressed like the drawing of his lord. Nothing on Bầu soldiers was found |
 
@@ -40,32 +46,68 @@ guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Ins
 |---|---|---|---|
 | S1 | Quốc Sử Quán blog, [Trang phục quân đội thời Lý - trang bị nhẹ](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-ly-trang-bi-nhe.html), July 2016 (from your notes) | Hobby history blog with drawings and statue photos | `v_ly` |
 | S2 | Quốc Sử Quán blog, [Trang phục quân đội thời Trần - Trang bị nặng](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-tran-trang-bi.html), July 2016 (found from S1) | Same blog; quotes *Đại Việt sử ký toàn thư* | `v_tran` |
-| S3 | Quốc Sử Quán blog, [Trang phục quân đội thời Lê Trung Hưng - các dạng trang bị khác](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-le-trung-hung_96.html), July 2016 (from your notes) | Same blog; quotes *Vũ trung tùy bút* by Phạm Đình Hổ | `v_letrunghung`, hat of `v_nguyen` |
+| S3 | Quốc Sử Quán blog, [Trang phục quân đội thời Lê Trung Hưng - các dạng trang bị khác](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-le-trung-hung_96.html), July 2016 (from your notes) | Same blog; quotes *Vũ trung tùy bút* by Phạm Đình Hổ | `v_letrunghung` |
 | S4 | [Kiêu binh Thanh Nghệ](https://commons.wikimedia.org/wiki/File:Ki%C3%AAu_binh_Thanh_Ngh%E1%BB%87.jpg), Wikimedia Commons (from your notes). Commons credits Nguyễn Triệu Luật's book *Loạn kiêu binh* (1939) and marks it public domain | Illustration made long after the events | `v_trinh` |
+| S1a | Same blog, [Lý, heavy equipment](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-ly-trang-bi-nang.html) | Photos of two excavated Lý helmets (Thăng Long citadel, 2009) and of the Đọi pagoda guardian statues | `v_ly` |
+| S5 | Same blog, [Trần, light equipment](https://quocsuquan92.blogspot.com/2016/07/trang-bi-quan-oi-thoi-tran-trang-bi-nhe.html) | Photo of a Trần jar with two fighters in loincloths; quotes Yuan travellers on tattoos | `v_tran_oarsman` |
+| S5a | Same blog, [Early Lê army](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-le-so.html) | Two statue heads with small phoenix wings on the helmet; chronicle entries on helmets and hats | `v_le_commander` |
+| S6 | Same blog, [Lê Trung Hưng helmets](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-le-trang-bi.html) | Stone guards of the Dinh Hương tomb (Bắc Giang) and a table of helmet types from statues | `v_le_mace` |
+| S7 | Same blog, armour [part 1](https://quocsuquan92.blogspot.com/2016/07/trang-bi-nang-quan-oi-thoi-le-trung.html) and [part 2](https://quocsuquan92.blogspot.com/2016/07/trang-bi-nang-quan-oi-thoi-le-trung_14.html) | About ten armoured tomb statues. The figure used stands at the tomb of Phạm Huy Đĩnh | `v_le_tomb` |
+| S8 | Same blog, [hair in the Lê period](https://quocsuquan92.blogspot.com/2016/07/nguoi-viet-thoi-ky-nay-con-tuc-cat-toc.html), with a page of the Boxer Codex (about 1590) labelled as a soldier of Giao Chỉ | Period picture | `v_giaochi` |
 
 The blog is a secondary source written by an enthusiast. The old books it quotes were not checked in the original.
 
 ## Skin by skin
 
+### `v_dinh`: Đinh dynasty, 10th century
+- **Source:** the chronicle *Đại Việt sử ký toàn thư*, quoted in S1, on the hat given to all soldiers in 974: leather, flat on top, four sides sewn together, narrow above and wide below. It says the hat was still worn in the later Lê period.
+- **Guessed:** everything else. The dark robe, bare feet and hair knot follow a Song Chinese account of Lý commoners, about two hundred years later. The blog's pictures of the hat are from television dramas and were not followed.
+
 ### `v_ly`: Lý dynasty, 11th-13th century
-- **Picture followed:** the first drawing in S1, numbered 1-11. The blog's own caption calls it *Minh Quang* armour of about the **middle of the Tang dynasty**, not Lý armour. It is used there because Lý armour is known mainly from temple guardian statues, which the blog says are simplified and partly invented.
-- **Taken from it:** bronze helmet with red plume and neck guard, shoulder plates, two round chest discs and one at the belly, long laced coat with red border, green under-robe, shin guards.
-- **Guessed:** exact colours, how the plates are laced, the shoes and the beard.
+- **Followed:** the guardian statues of Đọi pagoda (S1a) for the plain bowl helmet, neck cloth, tasselled fringe and shin guards; the first drawing in S1 for the chest discs and lacing. That drawing shows armour of about the **middle of the Tang dynasty**.
+- **Changed after reading the whole blog:** the red plume is gone, because the statues have none, and the fringe was added.
+- **Doubt:** the blog thinks the statues may show padded silk worn at ceremonies, but does not rule out real armour.
 
 ### `v_tran`: Trần dynasty, 13th-14th century
-- **Picture followed:** the Kim Cương guardian statue found at the Bảo Tháp site (Vân Đồn), shown in S2. This is the only object from the right period behind any of the skins. The blog warns that the statue is partly invented and badly worn.
+- **Picture followed:** the Kim Cương guardian statue found at the Bảo Tháp site (Vân Đồn), shown in S2. The blog warns that the statue is partly invented and badly worn.
 - **Taken from it:** *Minh Quang* type chest armour, fish-scale (*ngư lân*) armour below, and a *đâu mâu* helmet with a brow ornament. The look of the scales also follows the Ming Chinese picture in S2.
 - **Guessed:** all colours, the sleeve armour, the helmet's outline and the sash.
 
 ### `v_letrunghung`: Lê Trung Hưng (Revival Lê), 16th-18th century
 - **Picture followed:** the figure on the far right of a five-man reconstruction drawing in S3. The blog credits these drawings to **Nam Thanh Phan**, a member of the group Đại Việt Cổ Phong.
-- **Taken from it:** red sleeveless coat over violet sleeves, pale sash, dark trousers, wrapped lower legs, dark head cloth.
-- **Guessed:** the head cloth's folds and the exact cut. The drawing is itself a modern interpretation.
+- **Taken from it:** red sleeveless coat over violet sleeves, pale sash, dark trousers, wrapped lower legs, dark *Đinh Tự* cap.
+- **Changed after reading the whole blog:** the wrapped head cloth became the soft *Đinh Tự* cap. A stone groom at the Dinh Hương tomb wears one too.
+- **Guessed:** the exact cut. The drawing is itself a modern interpretation.
 
 ### `v_trinh`: Trịnh lords, 18th century
 - **Picture followed:** S4, soldiers from Thanh Hóa and Nghệ An leading a prisoner.
 - **Taken from it:** green coat with gold borders and chest ornament, orange pointed helmet with red neck cloth, red leggings, tan boots, beard.
 - **Simplified:** the embroidery became one round medallion, and the upturned boot tips were left out.
+
+### New from the rest of the blog
+- **`v_tran_tiger`:** a small clay figure in the national history museum, dated to the Trần, wears a helmet shaped like a tiger's head with flaps to the shoulders (S2). The blog compares it with Tang figures and takes it as a sign of an elite unit; that part is its interpretation.
+- **`v_le_tomb`:** ribbed bowl helmet with neck cloth, short shoulder cape, front-closing scale coat and long armoured skirt. The ribs are left out.
+- **`v_le_mace`:** crossed collar, wide sleeves, low helmet with a narrow brim. The statues hold maces.
+- **`v_giaochi`:** bare chest and feet, white loincloth with loose ends, long loose hair.
+
+### What else the blog changed or confirmed
+- **`v_nguyen`** is now barefoot. The shoes were my guess, and several travellers quoted by the blog say people went barefoot. An account of 1688 also says soldiers of Đàng Trong had hair above the forehead shaved. N2 does not show that clearly, so it was not added.
+- **`v_tran_oarsman`:** the earlier note called the tattoos disputed. The chronicle quoted in S1 says early soldiers were tattooed with dragons on belly, back and thighs, so the tattoos now cover the body too. The blog adds that fighting in only a loincloth was not the rule: it was for heat and hard work.
+- **`v_le_commander`:** small red-gold wings added to the helmet.
+- **`v_trinh_lord`:** at court the Trịnh lord wore a purple robe and a *Tam Sơn* hat ([page](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-thoi-le-trung-hung-thuong.html)). The skin shows him in armour, which rests on N10 alone.
+- **`v_ly_scale`, `v_ly_ungchau`:** nothing on the blog confirms or contradicts them in detail.
+- **`v_bau`:** the blog has nothing on the Bầu lords.
+
+### Blog pages read but not used for a skin
+
+| Page | Why not |
+|---|---|
+| [Nguyễn army](https://quocsuquan92.blogspot.com/2016/07/trang-bi-quan-oi-thoi-nguyen.html) | 19th and 20th century Nguyễn dynasty, not the Nguyễn lords |
+| [Lê Trung Hưng, light equipment](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-quan-oi-thoi-le-trung-hung.html) | Officers' lacquered hats. The European engravings are useful for a future officer skin |
+| [Early Lê military officials](https://quocsuquan92.blogspot.com/2016/07/trang-phuc-thoi-le-so-quan-vo.html) | Court robes and rank badges |
+| Commoners of the Lý, Trần and Lê (hair, clothes, hats) and the Trịnh lord's robes | Not soldiers; used only for hair and bare feet |
+
+The blog's 99 posts were listed. Its pages on kings, queens and civil officials were not read, because no skin shows them.
 
 ### Replaced on 24 December 2026
 The first `v_nguyen` (conical hat, red tunic) and `v_bau` (indigo cloth, hide vest) were guesses without a picture. The skins of the same id now follow N2 and N15.
