@@ -76,9 +76,9 @@ namespace LHAN.Tracking
             };
 
             var pose = HandPose.None;
-            if (buttons?.leftButton.isPressed == true) pose = HandPose.Fist;
-            if (buttons?.rightButton.isPressed == true) pose = HandPose.Point;
-            if (IsPressed(keyboard?.rKey)) pose = HandPose.OpenPalm;
+            if (buttons?.leftButton.isPressed == true || IsPressed(keyboard?.jKey)) pose = HandPose.Fist;
+            if (buttons?.rightButton.isPressed == true || IsPressed(keyboard?.lKey)) pose = HandPose.Point;
+            if (IsPressed(keyboard?.rKey) || IsPressed(keyboard?.oKey)) pose = HandPose.OpenPalm;
             if (IsPressed(keyboard?.fKey)) pose = HandPose.Pinch;
             if (IsPressed(keyboard?.digit1Key)) pose = HandPose.Victory;
             if (IsPressed(keyboard?.digit2Key)) pose = HandPose.ThumbsUp;
@@ -94,11 +94,11 @@ namespace LHAN.Tracking
             active[3] = pose != HandPose.None;
             if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.pKey.wasPressedThisFrame == true)
                 ActionRequested?.Invoke(GestureAction.Pause);
-            if (keyboard?.kKey.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
+            if (keyboard?.digit0Key.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
             if (keyboard?.zKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
             // A key has no "long blink": S dodges on press instead of on release.
             if (keyboard?.sKey.wasPressedThisFrame == true) BackDodgeRequested?.Invoke();
-            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, A/D, Q/E/S/Z dash, X duck, Space jump, C block, mouse, R/F, 1-3, Esc/P, K." : "Fallback input ready.");
+            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, A/D, Q/E/S/Z dash, X duck, Space jump, J/L/K/U/I/O or mouse, C block, R/F, 1-3, Esc/P, 0." : "Fallback input ready.");
             snapshot.CopyFrom(simulated);
         }
 
@@ -115,7 +115,8 @@ namespace LHAN.Tracking
 
         private static bool IsPressed(KeyControl key) => key != null && key.isPressed;
 
-        private static void MakeHand(HandPoseFrame frame, HandPose pose, double now, bool inGrace)
+        /// <summary>The hand a key stands for. Public so a test can check that the recogniser reads each one as meant.</summary>
+        public static void MakeHand(HandPoseFrame frame, HandPose pose, double now, bool inGrace)
         {
             frame.Timestamp = now;
             frame.Hand = Handedness.Right;
@@ -157,6 +158,12 @@ namespace LHAN.Tracking
             {
                 points[4] = new Vector2(0.42f, 0.80f);
                 points[3] = new Vector2(0.42f, 0.68f);
+            }
+            if (pose == HandPose.OpenPalm)
+            {
+                // A thumb this far out is what tells an open palm from four raised fingers.
+                points[3] = new Vector2(0.30f, 0.46f);
+                points[4] = new Vector2(0.24f, 0.50f);
             }
             if (pose == HandPose.Pinch) points[4] = points[8] + new Vector2(0.025f, 0);
             for (var i = 0; i < frame.JointConfidence.Length; i++) frame.JointConfidence[i] = 1;

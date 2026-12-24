@@ -415,13 +415,14 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | Z | Dash forward |
 | Space | Jump |
 | X or left Ctrl | Duck (hold to stay down) |
-| C or middle mouse (hold) | Block |
+| K, C or middle mouse (hold) | Block |
 | A / D | Head yaw −20° / +20° (turn left / right) |
 | Q / E | Side dodge left / right |
 | S | Back dodge |
 | Mouse X position | Gaze X (−1 at left edge, +1 at right edge) |
 | Mouse Left (hold) | Fist: slash |
-| Mouse wheel up / down | One thrust / one overhead |
+| U / I, or mouse wheel up / down | One thrust / one overhead |
+| J / L / O | Same as left mouse / right mouse / R: slash, shoot, spell |
 | Mouse Right (hold) | Point |
 | R (hold) | OpenPalm |
 | F | Pinch (tap / hold) |
@@ -430,7 +431,7 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | Enter | Confirm the selection at once (no hold) |
 | Mouse Left (click, on a screen) | Select and confirm the clicked card or button |
 | Esc / P | Pause; Esc on Ability select = Change Hero |
-| K | Recalibrate |
+| 0 | Recalibrate |
 | F1 | Help overlay listing every key (Big Sur rule: every key is listed) |
 
 **The whole game must be playable with keyboard and mouse only**, with no camera, crank or calibration. This is how the game is tested day to day. One full loop on keys:
@@ -442,7 +443,7 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | Hub: start | W and A / D into the start portal, hold F 0.8 s |
 | Arm yourself | Up / Down row, Left / Right change, Enter on Continue |
 | Ability select, boon choice | ← / → then Enter, or click a card |
-| Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, C block, mouse aim, Left / wheel melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
+| Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, K or C block, mouse aim, J / U / I or Left / wheel melee, L or Right ranged, O or R spell, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
 
 - Keys work in every tracking profile at any time, with no mode switch.
@@ -756,7 +757,7 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 |---|---|---|---|---|
 | Duck | X or left Ctrl (hold to stay down) | Quick head drop: 0.35 face heights within 0.25 s | 0.75 s | 8 |
 | Jump | Space | Quick head rise, same limits | 0.62 s, feet clear 0.25 m for the middle part | 12 |
-| Block | C or middle mouse (hold) | Both hands raised to the face, 0.10 s | while held | 22 per light blow, 40 per heavy |
+| Block | K, C or middle mouse (hold) | Both hands raised to the face, 0.10 s | while held | 22 per light blow, 40 per heavy |
 | Dash | Q / E / S / Z | Head tilt, long blink, cadence burst (§2.5) | 0.25 s, 3.5 m | none, uses a dash charge |
 
 Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
@@ -2207,8 +2208,12 @@ Each window is either inside the game (default) or a real macOS window: *Window 
 `build.sh`, then restart Unity); they never take the keyboard from the game and hide while another app is in front. Other platforms have only the
 windows inside the game.
 
+*Help ▸ How to Play* (`HowToPlay`): the game plays itself slowly from the title or hub to the end of floor 1, with captions and the keyboard on screen. It only
+presses keys and moves the mouse. Esc or *Help ▸ Stop How to Play* ends it at any time and returns to the hub. The first fight runs at 60 % speed. While it
+runs, `RunManager.Practice` keeps hero, look, weapons, wins and best time from being saved, and tracking uses the keyboard profile.
+
 *Game ▸ Play with Webcam* (on by default) switches the camera off and on; keyboard, mouse and crank always work. The first time the camera sees the player
-for one second, that pose is saved as straight ahead; K or *Game ▸ Recalibrate Tracking* sets it again.
+for one second, that pose is saved as straight ahead; 0 or *Game ▸ Recalibrate Tracking* sets it again.
 
 A new window is a `GameWindow` subclass, one entry in `GameMenuBar.windows` and one command in `GameMenus.cs`. A new game key also needs a `KeyGuide` entry; a test checks this.
 

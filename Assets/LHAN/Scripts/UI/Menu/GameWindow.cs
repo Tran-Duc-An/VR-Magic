@@ -17,6 +17,7 @@ namespace LHAN.UI
         private RectTransform frame;
         private Transform layer;
         private NativeWindow native;
+        private bool keepInside;
 
         protected abstract string Id { get; }
         protected abstract string Title { get; }
@@ -36,7 +37,7 @@ namespace LHAN.UI
         /// <summary>A real macOS window instead of one drawn inside the game.</summary>
         public bool Separate
         {
-            get => NativeWindow.Supported && PlayerPrefs.GetInt(Key + ".Separate", 0) == 1;
+            get => !keepInside && NativeWindow.Supported && PlayerPrefs.GetInt(Key + ".Separate", 0) == 1;
             set
             {
                 if (!NativeWindow.Supported || value == Separate) return;
@@ -46,7 +47,7 @@ namespace LHAN.UI
         }
 
         /// <summary>Canvas units, y down from the top left. Empty while the window is separate.</summary>
-        public Rect Bounds => IsSeparate ? default : new Rect(frame.anchoredPosition.x, -frame.anchoredPosition.y, Size.x, Size.y);
+        public Rect Bounds => IsSeparate ? default : new Rect(frame.anchoredPosition.x, -frame.anchoredPosition.y, Size.x * frame.localScale.x, Size.y * frame.localScale.y);
 
         public static T Create<T>(Transform layer) where T : GameWindow
         {
@@ -111,12 +112,29 @@ namespace LHAN.UI
                 Toasts.Show("macOS did not open a separate window.");
             }
             Undock();
+            frame.localScale = Vector3.one;
             transform.SetAsLastSibling();
             string saved = PlayerPrefs.GetString(Key, string.Empty);
             var at = Home;
             var parts = saved.Split(',');
             if (parts.Length == 2 && int.TryParse(parts[0], out int x) && int.TryParse(parts[1], out int y)) at = new Vector2(x, y);
             MoveTo(new Vector2(at.x, -at.y), false);
+        }
+
+        /// <summary>Shows it inside the game at a place and size of the caller's choice, until <see cref="EndShowAt"/>. Nothing remembered changes.</summary>
+        public void ShowAt(Vector2 at, float scale)
+        {
+            keepInside = true;
+            Show();
+            frame.localScale = new Vector3(scale, scale, 1f);
+            frame.anchoredPosition = new Vector2(at.x, -at.y);
+        }
+
+        public void EndShowAt(bool stayOpen)
+        {
+            keepInside = false;
+            Hide();
+            if (stayOpen) Show();
         }
 
         private void Undock()

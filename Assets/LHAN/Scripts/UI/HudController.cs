@@ -84,6 +84,8 @@ namespace LHAN.UI
             bossTitleName = bossTitleCard != null ? bossTitleCard.transform.Find("Name")?.GetComponent<TMP_Text>() : null;
             bossTitleQuip = bossTitleCard != null ? bossTitleCard.transform.Find("Quip")?.GetComponent<TMP_Text>() : null;
             helpOverlay = toasts != null ? toasts.Find("HelpOverlay")?.gameObject : null;
+            var helpBody = helpOverlay != null ? helpOverlay.transform.Find("Body")?.GetComponent<TMP_Text>() : null;
+            if (helpBody != null) helpBody.text = Strings.InputHelp; // the prefab may hold an older list
             if (screens != null)
             {
                 title = BuildScreen<TitleScreen>("TitleScreen");
@@ -427,7 +429,7 @@ namespace LHAN.UI
         private static void SaveRunResult(bool victory)
         {
             var manager = RunManager.Instance;
-            if (manager == null) return;
+            if (manager == null || manager.Practice) return;
             PlayerPrefs.SetInt(SaveData.KeyRuns, PlayerPrefs.GetInt(SaveData.KeyRuns, 0) + 1);
             PlayerPrefs.Save();
             if (!victory) return;

@@ -101,7 +101,7 @@ namespace LHAN.Player
                     if (keys.xKey.wasPressedThisFrame || keys.leftCtrlKey.wasPressedThisFrame) TryDuck();
                     else if (Ducking && (keys.xKey.isPressed || keys.leftCtrlKey.isPressed)) duckUntil = Mathf.Max(duckUntil, Time.time + 0.1f);
                     if (keys.spaceKey.wasPressedThisFrame) TryJump();
-                    wantBlock = keys.cKey.isPressed;
+                    wantBlock = keys.cKey.isPressed || keys.kKey.isPressed;
                 }
                 wantBlock |= mouse != null && mouse.middleButton.isPressed;
                 wantBlock |= hub != null && hub.Defense.BlockHeld;

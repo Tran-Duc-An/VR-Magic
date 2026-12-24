@@ -108,7 +108,7 @@ namespace LHAN.Player
 
         /// <summary>
         /// §2.3: where the fist is raised picks the swing. Above the eyes = overhead, below the chin line = thrust, between = slash.
-        /// The mouse button is always a slash; the wheel gives the other two.
+        /// J and the mouse button are always a slash; U, I and the wheel give the other two.
         /// </summary>
         private static AttackType FistType()
         {
@@ -128,12 +128,13 @@ namespace LHAN.Player
         private void Update()
         {
             var mouse = UiInputGate.Mouse;
-            if (mouse == null || weaponRunner == null || SceneFlow.Busy) return;
+            var keys = UiInputGate.Keyboard;
+            if (weaponRunner == null || SceneFlow.Busy) return;
             var run = RunManager.Instance;
             if (run != null && run.State != RunState.FloorPlay && run.State != RunState.RoomCombat && run.State != RunState.BossFight) return;
-            float wheel = mouse.scroll.ReadValue().y;
-            if (Mathf.Abs(wheel) < 0.1f) return;
-            weaponRunner.SwingOnce(wheel > 0f ? AttackType.Thrust : AttackType.Overhead);
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            if (wheel > 0.1f || keys != null && keys.uKey.wasPressedThisFrame) weaponRunner.SwingOnce(AttackType.Thrust);
+            else if (wheel < -0.1f || keys != null && keys.iKey.wasPressedThisFrame) weaponRunner.SwingOnce(AttackType.Overhead);
         }
 
         private void ConfirmInHub()

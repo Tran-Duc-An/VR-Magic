@@ -26,7 +26,7 @@ namespace LHAN.UI
                 GameMenuItem.Line(),
                 GameMenuItem.Command("Play with Webcam", () => TrackingInputHub.Instance.WebcamOn = !TrackingInputHub.Instance.WebcamOn, "",
                     () => TrackingInputHub.Instance != null && TrackingInputHub.Instance.ProfileHasWebcam, () => TrackingInputHub.Instance != null && TrackingInputHub.Instance.WebcamOn),
-                GameMenuItem.Command("Recalibrate Tracking", Recalibrate, "K", () => TrackingInputHub.Instance != null)),
+                GameMenuItem.Command("Recalibrate Tracking", Recalibrate, "0", () => TrackingInputHub.Instance != null)),
             GameMenuItem.Menu("View",
                 Show<CrankWindow>(bar, "Crank Control"),
                 GameMenuItem.Line(),
@@ -48,6 +48,12 @@ namespace LHAN.UI
                 Separate(bar),
                 GameMenuItem.Command("Reset Window Positions", () => bar.ResetWindows())),
             GameMenuItem.Menu("Help",
+                GameMenuItem.Toggle(() => HowToPlay.Running ? "Stop How to Play" : "How to Play", () =>
+                {
+                    if (HowToPlay.Running) HowToPlay.Stop();
+                    else Ask(bar, InRun, "Watch how to play?", "This run ends and its progress is lost.", "Watch", HowToPlay.Begin);
+                }),
+                GameMenuItem.Line(),
                 GameMenuItem.Toggle(() => HudController.HelpPinned ? "Hide Controls" : "Show Controls", () => HudController.HelpPinned = !HudController.HelpPinned, "Hold F1"))
         };
 

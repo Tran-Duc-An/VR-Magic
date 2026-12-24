@@ -74,9 +74,21 @@ namespace LHAN.Core
             Loadout.Load(SelectedHero);
         }
 
+        /// <summary>True while Help ▸ How to Play is on: nothing it chooses, wins or loses is saved.</summary>
+        public bool Practice { get; private set; }
+
+        /// <summary>Leaving practice brings back the player's own hero, look and weapons.</summary>
+        public void SetPractice(bool on)
+        {
+            Practice = on;
+            if (on) return;
+            LoadSelection();
+            ApplyHeroToPlayer();
+        }
+
         private void SaveSelection()
         {
-            if (SelectedHero == null) return;
+            if (SelectedHero == null || Practice) return;
             PlayerPrefs.SetString(SaveData.KeyHero, SelectedHero.id);
             PlayerPrefs.SetString(SaveData.KeySkill, SelectedSkill != null ? SelectedSkill.id : string.Empty);
             Loadout.Save();

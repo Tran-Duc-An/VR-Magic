@@ -107,6 +107,34 @@ namespace LHAN.EditorTools
         /// <summary>Fractions of the Game view from its bottom left. Screen.width would be the editor window's here.</summary>
         private static Vector2 At(string x, string y) => Vector2.Scale(new Vector2((float)Number(x), (float)Number(y)), Handles.GetMainGameViewSize());
 
+        public static bool Filming;
+
+        /// <summary>Writes numbered JPGs and their times to a folder until Filming is false. ffmpeg turns them into a video.</summary>
+        public static void Film(string folder, float interval = 0.1f)
+        {
+            Directory.CreateDirectory(folder);
+            Filming = true;
+            RunManager.Instance.StartCoroutine(FilmFrames(folder, interval));
+        }
+
+        private static System.Collections.IEnumerator FilmFrames(string folder, float interval)
+        {
+            var end = new WaitForEndOfFrame();
+            float start = Time.realtimeSinceStartup, next = 0f;
+            for (int count = 0; Filming;)
+            {
+                yield return end;
+                float now = Time.realtimeSinceStartup;
+                if (now < next) continue;
+                next = now + interval;
+                var shot = ScreenCapture.CaptureScreenshotAsTexture(Screen.width < 1200 ? 2 : 1);
+                string name = "f" + (count++).ToString("00000") + ".jpg";
+                File.WriteAllBytes(folder + "/" + name, shot.EncodeToJPG(85));
+                UnityEngine.Object.Destroy(shot);
+                File.AppendAllText(folder + "/times.txt", name + " " + (now - start).ToString("0.000", CultureInfo.InvariantCulture) + "\n");
+            }
+        }
+
         private static double Number(string s) => double.Parse(s, CultureInfo.InvariantCulture);
         private static void Pause(double seconds) => resumeAt = EditorApplication.timeSinceStartup + seconds;
     }

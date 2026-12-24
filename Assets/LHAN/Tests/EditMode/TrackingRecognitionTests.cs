@@ -239,5 +239,21 @@ namespace LHAN.Tests
                 if (had) UnityEngine.PlayerPrefs.SetString(key, before); else UnityEngine.PlayerPrefs.DeleteKey(key);
             }
         }
+
+        [TestCase(HandPose.Fist)]
+        [TestCase(HandPose.Point)]
+        [TestCase(HandPose.OpenPalm)]
+        [TestCase(HandPose.Pinch)]
+        [TestCase(HandPose.Victory)]
+        [TestCase(HandPose.ThumbsUp)]
+        [TestCase(HandPose.Horns)]
+        public void EveryKeyboardHandIsReadAsMeant(HandPose pose)
+        {
+            var hand = new HandPoseFrame();
+            KeyboardMouseSource.MakeHand(hand, pose, 1.0, true);
+            var read = HandPoseClassifier.Classify(hand, UnityEngine.Vector2Int.zero, false);
+            Assert.AreEqual(pose, read.Pose, read.RejectReason);
+            Assert.Greater(read.Confidence, 0.6f);
+        }
     }
 }
