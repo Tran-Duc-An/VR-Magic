@@ -11,6 +11,11 @@ namespace LHAN.UI
     public sealed class HudController : MonoBehaviour
     {
         public static int SessionRunCount { get; private set; }
+        /// <summary>View ▸ Hide HUD and Help ▸ Show Controls; both start fresh every launch.</summary>
+        public static bool HudHidden, HelpPinned;
+        [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
+        private static void ResetView() => HudHidden = HelpPinned = false;
+        private Canvas hudCanvas;
         private Transform hud;
         private Transform screens;
         private HudVitals vitals;
@@ -150,10 +155,12 @@ namespace LHAN.UI
             if (player == null) player = FindFirstObjectByType<PlayerController>();
             if (tracking == null) tracking = TrackingInputHub.Instance;
             RefreshPlayer();
-            var keyboard = Keyboard.current;
+            var keyboard = UiInputGate.Keyboard;
+            if (hudCanvas == null && hud != null) hudCanvas = hud.GetComponent<Canvas>();
+            if (hudCanvas != null && hudCanvas.enabled == HudHidden) hudCanvas.enabled = !HudHidden;
             if (helpOverlay != null)
             {
-                bool showHelp = keyboard != null && keyboard.f1Key.isPressed;
+                bool showHelp = HelpPinned || keyboard != null && keyboard.f1Key.isPressed;
                 if (helpOverlay.activeSelf != showHelp) helpOverlay.SetActive(showHelp);
             }
             UpdateRoomTag();

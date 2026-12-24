@@ -35,7 +35,9 @@ namespace LHAN.Tracking
         public void Poll(double now, TrackingSnapshot snapshot)
         {
             if (Status != SourceStatus.Running) return;
-            var keyboard = Keyboard.current;
+            var keyboard = LHAN.Core.UiInputGate.Keyboard;
+            // The pointer still aims while it is over a window, but its buttons belong to the window.
+            var buttons = LHAN.Core.UiInputGate.Mouse;
             var mouse = Mouse.current;
             var dt = lastTick <= 0 ? 0 : Mathf.Clamp((float)(now - lastTick), 0, 0.1f);
             lastTick = now;
@@ -50,7 +52,7 @@ namespace LHAN.Tracking
                 lastMousePosition = position;
                 hasMousePosition = true;
             }
-            if (movingMouse || mouse?.leftButton.wasPressedThisFrame == true || mouse?.rightButton.wasPressedThisFrame == true)
+            if (movingMouse || buttons?.leftButton.wasPressedThisFrame == true || buttons?.rightButton.wasPressedThisFrame == true)
                 lastUsed[2] = now;
             if (forward > 0 || IsPressed(keyboard?.zKey)) lastUsed[0] = now;
             if (IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey))
@@ -70,8 +72,8 @@ namespace LHAN.Tracking
             };
 
             var pose = HandPose.None;
-            if (mouse?.leftButton.isPressed == true) pose = HandPose.Fist;
-            if (mouse?.rightButton.isPressed == true) pose = HandPose.Point;
+            if (buttons?.leftButton.isPressed == true) pose = HandPose.Fist;
+            if (buttons?.rightButton.isPressed == true) pose = HandPose.Point;
             if (IsPressed(keyboard?.rKey)) pose = HandPose.OpenPalm;
             if (IsPressed(keyboard?.fKey)) pose = HandPose.Pinch;
             if (IsPressed(keyboard?.digit1Key)) pose = HandPose.Victory;

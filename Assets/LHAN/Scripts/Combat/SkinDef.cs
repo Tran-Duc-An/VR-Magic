@@ -11,5 +11,7 @@ namespace LHAN.Combat
         public bool firstPass;
         public int order;
         public GameObject modelPrefab;
+        /// <summary>The Vietnamese soldiers, listed in Window ▸ Domestic Skins.</summary>
+        public bool IsDomestic => id != null && id.StartsWith("v_", System.StringComparison.Ordinal);
     }
 }

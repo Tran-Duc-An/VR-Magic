@@ -68,6 +68,7 @@ namespace LHAN.Core
             PlayerPrefs.Save();
         }
 
+        public void Wear(SkinDef skin) { if (Array.IndexOf(skins, skin) >= 0) Skin = skin; }
         public void StepSkin(int direction) => Skin = Step(skins, Skin, direction);
         public void StepMelee(int direction) => Melee = Step(melee, Melee, direction);
         public void StepRanged(int direction) => Ranged = Step(ranged, Ranged, direction);

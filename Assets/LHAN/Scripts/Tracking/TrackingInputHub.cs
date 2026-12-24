@@ -273,6 +273,7 @@ namespace LHAN.Tracking
             source.BackDodgeRequested += OnBackDodgeRequested;
         }
 
+        public void Recalibrate() => OnCalibrationRequested();
         private void OnCalibrationRequested() => Calibration.Capture(current);
         private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
         private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();

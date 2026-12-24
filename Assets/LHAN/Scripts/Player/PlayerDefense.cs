@@ -91,8 +91,8 @@ namespace LHAN.Player
             if (Time.time >= regenAt && !Blocking) Stamina = Mathf.Min(MaxStamina, Stamina + RegenPerSecond * Time.deltaTime);
             if (exhaustedLock && Stamina >= MeleeRules.LightBlockCost) exhaustedLock = false;
 
-            var keys = Keyboard.current;
-            var mouse = Mouse.current;
+            var keys = LHAN.Core.UiInputGate.Keyboard;
+            var mouse = LHAN.Core.UiInputGate.Mouse;
             bool wantBlock = false;
             if (InPlay)
             {

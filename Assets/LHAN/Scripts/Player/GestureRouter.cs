@@ -127,7 +127,7 @@ namespace LHAN.Player
 
         private void Update()
         {
-            var mouse = UnityEngine.InputSystem.Mouse.current;
+            var mouse = UiInputGate.Mouse;
             if (mouse == null || weaponRunner == null || SceneFlow.Busy) return;
             var run = RunManager.Instance;
             if (run != null && run.State != RunState.FloorPlay && run.State != RunState.RoomCombat && run.State != RunState.BossFight) return;

@@ -1,0 +1,77 @@
+using System;
+using LHAN.Core;
+using LHAN.Tracking;
+using UnityEngine;
+
+namespace LHAN.UI
+{
+    /// <summary>Every menu command in one place. A new tool window is one entry here and one in GameMenuBar.windows.</summary>
+    public static class GameMenus
+    {
+        private static RunManager Run => RunManager.Instance;
+        private static bool In(params RunState[] states) => Run != null && Array.IndexOf(states, Run.State) >= 0;
+        private static bool Playing => In(RunState.FloorPlay, RunState.RoomCombat, RunState.BossIntro, RunState.BossFight);
+        private static bool Paused => In(RunState.Paused);
+        private static bool InRun => Playing || Paused;
+
+        public static GameMenuItem[] Build(GameMenuBar bar) => new[]
+        {
+            GameMenuItem.Menu("Relic Run",
+                GameMenuItem.Command("Quit Relic Run", () => Ask(bar, InRun, "Quit Relic Run?", "This run ends and its progress is lost.", "Quit", Quit))),
+            GameMenuItem.Menu("Game",
+                GameMenuItem.Toggle(() => Paused ? "Resume" : "Pause", () => { if (Paused) Run.Resume(); else Run.RequestPause(); }, "Esc", () => InRun),
+                GameMenuItem.Line(),
+                GameMenuItem.Command("Restart Run…", () => Ask(bar, true, "Restart this run?", "You start again on floor 1 and lose this run's progress.", "Restart", () => Run.RestartRun()), "", () => InRun),
+                GameMenuItem.Command("Return to Hub…", () => Ask(bar, true, "Return to the hub?", "This run ends and its progress is lost.", "Return", () => Run.BackToHub()), "", () => InRun),
+                GameMenuItem.Line(),
+                GameMenuItem.Command("Recalibrate Tracking", Recalibrate, "K", () => TrackingInputHub.Instance != null)),
+            GameMenuItem.Menu("View",
+                GameMenuItem.Toggle(() => HudController.HudHidden ? "Show HUD" : "Hide HUD", () => HudController.HudHidden = !HudController.HudHidden),
+                GameMenuItem.Command("Always Show Menu Bar", () => bar.Pinned = !bar.Pinned, "", null, () => bar.Pinned),
+                GameMenuItem.Line(),
+                GameMenuItem.Toggle(() => Screen.fullScreen && !Application.isEditor ? "Exit Full Screen" : "Enter Full Screen",
+                    () => Screen.fullScreen = !Screen.fullScreen, "", () => !Application.isEditor)),
+            GameMenuItem.Menu("Window",
+                GameMenuItem.Command("Domestic Skins", () => bar.Window<DomesticSkinsWindow>().Toggle(), "F4", null, () => bar.Window<DomesticSkinsWindow>().Visible),
+                GameMenuItem.Menu("Debug",
+                    GameMenuItem.Command("View Keyboard Control", () => bar.Window<KeyboardWindow>().Toggle(), "F3", null, () => bar.Window<KeyboardWindow>().Visible)),
+                GameMenuItem.Line(),
+                Separate(bar),
+                GameMenuItem.Command("Reset Window Positions", () => bar.ResetWindows())),
+            GameMenuItem.Menu("Help",
+                GameMenuItem.Toggle(() => HudController.HelpPinned ? "Hide Controls" : "Show Controls", () => HudController.HelpPinned = !HudController.HelpPinned, "Hold F1"))
+        };
+
+        /// <summary>One check per window: on is a real macOS window, off is a window inside the game.</summary>
+        private static GameMenuItem Separate(GameMenuBar bar)
+        {
+            var items = new System.Collections.Generic.List<GameMenuItem>();
+            foreach (var window in bar != null ? bar.Windows : Array.Empty<GameWindow>())
+                items.Add(GameMenuItem.Command(window.Name, () => window.Separate = !window.Separate, "", null, () => window.Separate));
+            var menu = GameMenuItem.Menu("Separate Windows", items.ToArray());
+            menu.Enabled = () => NativeWindow.Supported;
+            return menu;
+        }
+
+        private static void Ask(GameMenuBar bar, bool needed, string question, string consequence, string verb, Action action)
+        {
+            if (needed) bar.Alert.Ask(question, consequence, verb, action);
+            else action();
+        }
+
+        private static void Recalibrate()
+        {
+            TrackingInputHub.Instance.Recalibrate();
+            Toasts.Show("Tracking recalibrated.");
+        }
+
+        private static void Quit()
+        {
+#if UNITY_EDITOR
+            UnityEditor.EditorApplication.isPlaying = false;
+#else
+            Application.Quit();
+#endif
+        }
+    }
+}

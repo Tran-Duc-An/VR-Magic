@@ -121,7 +121,7 @@ namespace LHAN.UI
             "LMB slash \u00b7 Wheel up thrust \u00b7 Wheel down overhead\n" +
             "C block \u00b7 X duck \u00b7 Space jump \u00b7 Q / E / S / Z dash\n" +
             "RMB shoot \u00b7 R spell \u00b7 F interact \u00b7 1 swap \u00b7 2 potion \u00b7 3 skill\n" +
-            "Esc / P pause \u00b7 K recalibrate \u00b7 F1 help";
+            "Esc / P pause \u00b7 K recalibrate \u00b7 F1 help \u00b7 F2 menu bar";
         public const string HelpTitle = "CONTROLS";
 
         public static readonly string[] RoomNamesCombat =

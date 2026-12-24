@@ -13,7 +13,7 @@ namespace LHAN.EditorTools
 {
     /// <summary>
     /// Plays the real game from a small text script, for automated keyboard-and-mouse checks. Commands, one per ';':
-    /// key Enter 0.15 | keys W+E 1 | mouse Left 0.5 0.5 0.5 (button, x, y, seconds) | wait 1 | shot name | state text.
+    /// key Enter 0.15 | keys W+E 1 | mouse Left 0.5 0.5 0.5 (button, x, y, seconds) | drag Left 0.5 0.5 0.7 0.5 0.4 | wait 1 | shot name | state text.
     /// Results go to Logs/playtest/log.txt and Logs/playtest/*.png.
     /// </summary>
     public static class PlaytestScript
@@ -68,12 +68,26 @@ namespace LHAN.EditorTools
                     Pause(p.Length > 2 ? Number(p[2]) : 0.15);
                     break;
                 case "mouse":
-                    var at = new Vector2((float)Number(p[2]) * Screen.width, (float)Number(p[3]) * Screen.height);
+                    var at = At(p[2], p[3]);
                     var state = new MouseState { position = at };
                     if (p[1] != "None") state = state.WithButton((MouseButton)Enum.Parse(typeof(MouseButton), p[1]));
                     InputSystem.QueueStateEvent(Mouse.current, state);
                     release = () => InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = at });
                     Pause(Number(p[4]));
+                    break;
+                case "drag": // button, from x y, to x y, seconds
+                    var button = (MouseButton)Enum.Parse(typeof(MouseButton), p[1]);
+                    Vector2 a = At(p[2], p[3]), b = At(p[4], p[5]);
+                    double start = EditorApplication.timeSinceStartup, length = Number(p[6]);
+                    void Step()
+                    {
+                        float t = Mathf.Clamp01((float)((EditorApplication.timeSinceStartup - start) / length));
+                        InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = Vector2.Lerp(a, b, t) }.WithButton(button));
+                        if (t >= 1f || !Application.isPlaying) EditorApplication.update -= Step;
+                    }
+                    EditorApplication.update += Step;
+                    release = () => InputSystem.QueueStateEvent(Mouse.current, new MouseState { position = b });
+                    Pause(length + 0.1);
                     break;
                 case "shot":
                     ScreenCapture.CaptureScreenshot(Folder + "/" + p[1] + ".png");
@@ -89,6 +103,9 @@ namespace LHAN.EditorTools
                 default: Pause(p.Length > 1 ? Number(p[1]) : 0.5); break;
             }
         }
+
+        /// <summary>Fractions of the Game view from its bottom left. Screen.width would be the editor window's here.</summary>
+        private static Vector2 At(string x, string y) => Vector2.Scale(new Vector2((float)Number(x), (float)Number(y)), Handles.GetMainGameViewSize());
 
         private static double Number(string s) => double.Parse(s, CultureInfo.InvariantCulture);
         private static void Pause(double seconds) => resumeAt = EditorApplication.timeSinceStartup + seconds;

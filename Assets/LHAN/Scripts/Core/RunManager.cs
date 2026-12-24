@@ -146,6 +146,19 @@ namespace LHAN.Core
             if (row > 0) FindFirstObjectByType<Inventory>()?.Hold(row == 1 ? WeaponKind.Melee : WeaponKind.Ranged);
         }
 
+        /// <summary>Raised when the skin changes outside the loadout screen.</summary>
+        public event System.Action LoadoutChanged;
+        public bool CanChangeSkin => State == RunState.Hub || State == RunState.Loadout;
+
+        public void WearSkin(SkinDef skin)
+        {
+            if (!CanChangeSkin || skin == null) return;
+            Loadout.Wear(skin);
+            SaveSelection();
+            ApplyHeroToPlayer();
+            LoadoutChanged?.Invoke();
+        }
+
         public void ConfirmLoadout()
         {
             if (State != RunState.Loadout) return;
@@ -203,6 +216,7 @@ namespace LHAN.Core
 
         private void Start()
         {
+            LHAN.UI.GameMenuBar.Create(transform);
             if (audioManager == null) audioManager = FindFirstObjectByType<AudioManager>();
             if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
             LoadSelection();

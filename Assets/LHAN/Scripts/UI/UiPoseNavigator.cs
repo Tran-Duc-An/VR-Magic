@@ -145,7 +145,7 @@ namespace LHAN.UI
         private void Update()
         {
             if (count == 0 || LHAN.Core.SceneFlow.Busy) return;
-            var keyboard = Keyboard.current;
+            var keyboard = LHAN.Core.UiInputGate.Keyboard;
             if (keyboard != null)
             {
                 bool steps = axis == UiSelectionAxis.StepRows;

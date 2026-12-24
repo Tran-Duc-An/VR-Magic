@@ -85,7 +85,7 @@ namespace LHAN.UI
 
         private void Update()
         {
-            var keyboard = Keyboard.current;
+            var keyboard = UiInputGate.Keyboard;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame)
                 RunManager.Instance?.CancelAbilitySelect();
         }

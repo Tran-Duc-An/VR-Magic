@@ -2183,6 +2183,27 @@ When a screen opens, its default selection stays until the head or hand has move
 
 Selection changes play `UiTick`; confirm plays `UiConfirm`. A selection must be stable for 0.2 s before it moves (prevents jitter).
 
+### 6.8 Menu bar and windows (`Scripts/UI/Menu`)
+
+A Mac menu bar drawn in the game's iron and brass: **Relic Run, Game, View, Window, Help**. Every command is listed in `GameMenus.cs`.
+
+- Click, or press, drag and release. Sliding along the bar switches menus. F2 opens it by keyboard; arrows, Enter and Esc work as on a Mac.
+- Always visible on menu screens. During play it hides and returns when the pointer rests on the top edge for 0.25 s, or with *View ▸ Always Show Menu Bar*.
+- Game time stops while a menu or alert is open. `UiInputGate` gives a key or click to the menu, a window or the game, never to two of them.
+- Commands that end a run ask first; Cancel is the default.
+
+| Window | Opens with | Shows |
+|---|---|---|
+| Domestic Skins | *Window ▸ Domestic Skins*, F4 | The six Vietnamese soldiers, one page each. Left drag turns, wheel zooms, double click faces front, *Wear This Skin* in the Hub and on the loadout screen |
+| Keyboard Control | *Window ▸ Debug ▸ View Keyboard Control*, F3 | Every key and mouse button, lit while down, with its action (`KeyGuide`) and recent inputs |
+
+Each window is either inside the game (default) or a real macOS window: *Window ▸ Separate Windows*, the *Separate Window* button in its title bar, or
+*Move into Game* on the Mac window. The choice, position and Mac window size are remembered. The Mac windows come from `Native~/MacWindows` (run
+`build.sh`, then restart Unity); they never take the keyboard from the game and hide while another app is in front. Other platforms have only the
+windows inside the game.
+
+A new window is a `GameWindow` subclass, one entry in `GameMenuBar.windows` and one command in `GameMenus.cs`. A new game key also needs a `KeyGuide` entry; a test checks this.
+
 ---
 
 ## 7. Unity Editor Debug & Video Simulation Tooling

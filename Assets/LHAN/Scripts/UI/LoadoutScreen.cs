@@ -89,9 +89,12 @@ namespace LHAN.UI
 
         private void OnDestroy() => BindNavigator(null);
 
+        private void OnEnable() { if (RunManager.Instance != null) RunManager.Instance.LoadoutChanged += Refresh; }
+        private void OnDisable() { if (RunManager.Instance != null) RunManager.Instance.LoadoutChanged -= Refresh; }
+
         private void Update()
         {
-            var keyboard = Keyboard.current;
+            var keyboard = UiInputGate.Keyboard;
             if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame) RunManager.Instance?.CancelLoadout();
         }
 
