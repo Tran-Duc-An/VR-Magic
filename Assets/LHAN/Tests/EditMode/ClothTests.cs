@@ -1,0 +1,50 @@
+using System.Linq;
+using LHAN.Player;
+using NUnit.Framework;
+using UnityEditor;
+using UnityEngine;
+
+namespace LHAN.Tests
+{
+    /// <summary>Hanging clothes: every domestic skin has them, all layers share the bones, and they stay out of the legs.</summary>
+    public sealed class ClothTests
+    {
+        private static readonly string[] Skins = { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" };
+
+        private static GameObject Spawn(string id) => Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LHAN/Prefabs/Heroes/" + id + ".prefab"));
+
+        [TestCaseSource(nameof(Skins))]
+        public void SkirtStaysOutsideTheLegsWhileStandingAndStepping(string id)
+        {
+            var body = Spawn(id);
+            try
+            {
+                var cloth = body.GetComponentInChildren<ClothChains>();
+                Assert.NotNull(cloth, "no hanging clothes");
+                Assert.AreEqual(cloth.Nodes.Length * cloth.Limbs.Length, cloth.RestSides.Length);
+                cloth.HangFor(120);
+                Assert.Less(cloth.WorstDepthInLegs(), 0.02f, "standing");
+                cloth.Limbs[0].A.Rotate(body.transform.right, -40f, Space.World);
+                cloth.HangFor(120);
+                Assert.Less(cloth.WorstDepthInLegs(), 0.03f, "one knee raised");
+                Assert.IsTrue(cloth.Nodes.All(n => n.position.y > body.transform.position.y - 0.01f && n.position.y < 1.6f), "no node flies away");
+            }
+            finally { Object.DestroyImmediate(body); }
+        }
+
+        [TestCaseSource(nameof(Skins))]
+        public void EveryVertexHasFullWeightOnRealBones(string id)
+        {
+            var body = Spawn(id);
+            try
+            {
+                var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+                Assert.AreEqual(skin.bones.Length, skin.sharedMesh.bindposes.Length);
+                Assert.IsTrue(skin.bones.All(b => b != null));
+                foreach (var w in skin.sharedMesh.boneWeights)
+                    if (Mathf.Abs(w.weight0 + w.weight1 + w.weight2 + w.weight3 - 1f) > 0.02f || Mathf.Max(w.boneIndex0, w.boneIndex1, w.boneIndex2, w.boneIndex3) >= skin.bones.Length) Assert.Fail("bad weight");
+            }
+            finally { Object.DestroyImmediate(body); }
+        }
+    }
+}

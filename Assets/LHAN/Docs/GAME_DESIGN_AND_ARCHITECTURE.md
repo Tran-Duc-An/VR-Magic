@@ -1186,6 +1186,11 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 
 **Prefabs** (built by **LHAN ▸ Build ▸ Rebuild Prefabs**, `PrefabFactory`, into `Assets/LHAN/Prefabs/`): `Player/CrankKnight.prefab` (all player logic, model in child `Model`), `Heroes/<id>.prefab` (5, model only: swapped into `Model`, and used for the Hub heroes), `Enemies/<id>.prefab` (7), `Bosses/<id>.prefab` (2), `Weapons/<id>.prefab` (12, world pickups + held versions), `Props/<template char>.prefab` (one per legend char), `Rooms/Tiles/{Floor,Wall,Doorway,Pillar,Torch}.prefab`, `Pickups/{Coin,EnergyOrb,HpOrb,Potion_<id>}.prefab`, `Interactables/{Chest,GoldChest,Portal,ShopPedestal,EventAltar...}.prefab`, `NPC/<name>.prefab`.
 
+**Clothes.** `ClothRigBuilder` (editor) finishes every character when its prefab is built: it sorts the separate pieces of the model from the skin outwards around the
+torso and each limb, moves each layer 6 mm clear of the one beneath, drops inner faces nobody can see, and skins skirts, sashes and capes to rings of cloth bones.
+`ClothChains` moves those bones with gravity and lag, and keeps them outside the legs and above the floor. All layers of a skirt share the bones, so they cannot cross.
+The finished meshes are in `Art/Characters/ClothMeshes`. *LHAN ▸ Build ▸ Rebuild Prefabs* makes them again.
+
 ### 4.4 Animation mapping (Humanoid, one controller for every fighter)
 
 `Fighter.controller` is built by `HumanAnimatorFactory`; `FighterAnimator` enters its states by name and stretches each clip to the time the design

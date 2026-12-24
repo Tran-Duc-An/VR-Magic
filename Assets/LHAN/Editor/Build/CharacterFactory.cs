@@ -185,6 +185,7 @@ namespace LHAN.EditorTools
             animator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
             animator.applyRootMotion = false;
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
+            ClothRigBuilder.Apply(model, key);
             foreach (var skin in model.GetComponentsInChildren<SkinnedMeshRenderer>())
             {
                 skin.updateWhenOffscreen = false;

@@ -59,6 +59,7 @@ namespace LHAN.EditorTools
                         animator.Play(state, 0, Number(numbers[0]));
                         animator.Update(0.0001f);
                         foreach (var mount in instance.GetComponentsInChildren<ShieldMount>()) mount.Place();
+                        foreach (var cloth in instance.GetComponentsInChildren<LHAN.Player.ClothChains>()) cloth.HangFor(90);
                         var baked = Bake(instance, scene);
                         camera.Render();
                         foreach (var copy in baked) { Object.DestroyImmediate(copy.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(copy); }
