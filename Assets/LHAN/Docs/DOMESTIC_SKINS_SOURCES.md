@@ -66,7 +66,8 @@ The blog is a secondary source written by an enthusiast. The old books it quotes
 
 ## Your links from `note.txt`
 
-All 13 social media links open and are usable. So are four of the five Google Images links, once followed to the page behind the picture.
+All 13 social media links open and are usable. Of the five Google Images links, two are usable once
+followed to the page behind the picture, and a third led to a better source (N2).
 
 **How strong each one is:** *Period* = made at the time. *Old text* = a modern drawing that follows a quoted old book. *Replica* = modern armour worn by a person.
 *Modern* = a modern artist's idea, with no source given.
