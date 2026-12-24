@@ -1,11 +1,14 @@
 # Domestic Skins: references and sources
 
 The six Vietnamese soldier skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen. This file says what each one is based on, how strong
-that evidence is, and what is guessed. All web pages were read on 24 December 2026.
+that evidence is, and what is guessed. All web pages were read on 24 December 2026. The Facebook, TikTok and Instagram
+links were read later that day, in the browser you signed in to. **The six skins in the game were built before that and do not use them yet**; see
+*Planned characters*.
 
 **In short**
 
-- No skin is based directly on a soldier's portrait or a surviving uniform from its own period. The nearest evidence is a worn Trần temple statue.
+- None of the six skins now in the game is based on a soldier's portrait or uniform from its own period. The nearest evidence is a worn Trần temple statue.
+- Two period pictures of soldiers have since been found through your links (N1, N2). The next characters should start from them.
 - `v_ly`, `v_letrunghung` and `v_trinh` follow modern drawings. `v_tran` follows a statue in outline only. `v_nguyen` is mostly guessed. `v_bau` is entirely guessed.
 - All six are first passes built by script, and the game labels them so. Do not present them as historically accurate.
 - No reference picture was copied into a model or texture. The pictures were only looked at.
@@ -61,15 +64,78 @@ The blog is a secondary source written by an enthusiast. The old books it quotes
 - **Searched:** a web search for the soldiers' dress of Vũ Văn Uyên and Vũ Văn Mật. It returned the family's history and the Bầu citadel (for example the [National Museum of History](https://baotanglichsu.vn/en/Articles/3174/19338/tuyen-quang-province-to-preserve-bau-citadel.html)), but nothing on what their soldiers wore.
 - **Guessed:** everything. Indigo cloth, a hide vest and a head cloth were chosen because they seemed plausible for the highlands.
 
-## Your links that were not used
+## Your links from `note.txt`
 
-| Links in `note.txt` | Why |
+All 13 social media links open and are usable. So are four of the five Google Images links, once followed to the page behind the picture.
+
+**How strong each one is:** *Period* = made at the time. *Old text* = a modern drawing that follows a quoted old book. *Replica* = modern armour worn by a person.
+*Modern* = a modern artist's idea, with no source given.
+
+| No. | Link | Shows | Strength |
+|---|---|---|---|
+| N1 | [Scroll painting of the Lê-Trịnh period](https://commons.wikimedia.org/wiki/File:Tranh_ve_thoi_Le_Trinh.jpg), 17th or 18th century, artist unknown (behind Google link 1, through [Wikipedia](https://vi.wikipedia.org/wiki/Qu%C3%A2n_%C4%91%E1%BB%99i_nh%C3%A0_L%C3%AA_trung_h%C6%B0ng)) | Spearmen and glaive bearers walking before an elephant: knee-length red, dark or white coats, white or dark trousers, black hats. No armour | **Period** |
+| N2 | [Chaya Shinroku scroll](https://commons.wikimedia.org/wiki/File:Chaya_Shinroku_Kochi_toko_zukan_%C3%A1o_%C4%91%E1%BB%91i_kh%C3%A2m_ch%E1%BA%BDn_tay_v%C3%B5_s%C4%A9_%C4%91%C3%A0ng_trong.jpg), a Japanese scroll of a voyage to Đàng Trong, 17th century (found next to Google link 4) | Four Đàng Trong swordsmen: long open blue-grey or black coats, long yellow or red garment beneath, hair in a knot, long two-handed swords on the shoulder. No armour, no hats | **Period** |
+| N3 | [Ấm Chè, imperial guard](https://www.facebook.com/warm21/posts/c%E1%BA%A5m-v%E1%BB%87-qu%C3%A2n-th%E1%BB%9Di-l%C3%AA-trung-h%C6%B0ng-l%E1%BB%8Bch-tri%E1%BB%81u-hi%E1%BA%BFn-ch%C6%B0%C6%A1ng-lo%E1%BA%A1i-ch%C3%AD-ch%C3%A9p-sau-%C4%91%E1%BB%9Di-trun/2113866575511585/), 2018 | Lê Trung Hưng palace guard with glaive. Quotes *Lịch triều hiến chương loại chí*: red hemp hats, dark cloth coats with one wide and one narrow sleeve, red edges with white trim | Old text |
+| N4 | [Ấm Chè, soldiers of the Trần](https://www.facebook.com/warm21/photos/binh-l%C3%ADnh-th%E1%BB%9Di-tr%E1%BA%A7n-ph%E1%BB%8Fng-%C4%91o%C3%A1n-v%C3%A0-d%E1%BB%B1ng-l%E1%BA%A1i-theo-c%C3%A1c-m%E1%BA%ABu-tranh-t%C6%B0%E1%BB%A3ng-c%C3%B9ng-hi%E1%BB%87n-v%E1%BA%AD/1718147771750136/), 2015 | Six figures: shield bearer in rich armour, archer in lamellar, guard in red robe, pole-arm man in brown robe, swordsman with long shield, tattooed oarsman. Said to follow period pictures, statues and objects; the oarsman and the bare feet are disputed in the comments | Modern, from period objects |
+| N5 | [Dong Nguyen, Lê Lợi](https://www.facebook.com/groups/Vietnam.ancient/posts/7549925161762304/), 2024 | Early Lê commander, 15th century. Armour after the guardian statue of Nhân Trai pagoda; soldiers behind him in blue-grey coats | Modern, from a statue |
+| N6 | [Kỳ Nhân Đất Việt, Lý-Trần armour](https://www.facebook.com/groups/Vietnam.ancient/posts/25839646145696927/), February 2026 | Four photos: white scale coat, black leather shoulders with metal ornaments, dark red sleeves, black headband, glaive. Made by Đại Việt Võ Bị; the post itself asks whether any source exists | Replica |
+| N7 | [Minh Nhut, Lý-Trần armour](https://www.tiktok.com/@minhnhutaction/video/7251981492677528837), TikTok, 12 s | Walking, so front and side are visible: laced lamellar cape, vest and skirt panels, rust-red robe, pale trousers, black boots, black head cloth | Replica |
+| N8 | [asianwarriors90, Lý soldier](https://www.instagram.com/p/DCeIqz6zr1i/), 2024 | Soldier after the siege of Ung Châu, 11th century: brown head cloth, dark breastplate with two gold bosses, scale shoulders and forearms, olive robe, wide white sash, fork-headed spear | Modern |
+| N9 | [Đông Kinh, armoured soldier](https://www.facebook.com/groups/Vietnam.ancient/posts/24074845795510313/), 2025 | Lê Trung Hưng: brimmed iron helmet with orange plume and neck cloth, grey scale armour, orange chest and skirt panels, blue sash | Modern |
+| N10 | [Đại Việt Kỳ Nhân, Trịnh Tạc](https://www.facebook.com/DaiVietKyNhan/posts/%C4%91%E1%BA%A1i-vi%E1%BB%87t-k%E1%BB%B3-nh%C3%A2n-k%E1%BB%B3-nh%C3%A2n-m%E1%BB%9Bi-tr%E1%BB%8Bnh-t%E1%BA%A1c-v%E1%BB%8B-ch%C3%BAa-l%E1%BB%B1c-nh%E1%BA%A5t-c%E1%BB%A7a-h%E1%BB%8D-tr%E1%BB%8Bnh-tr%E1%BB%8Bnh-t%E1%BA%A1c-1/1089380866640255/), 2025 | The Trịnh lord (died 1682): brimmed red-plumed helmet, blue scale armour with gold edges and shoulders, chest mirror, teal robe, pistol | Modern |
+| N11 | [Yêu Sử Việt / Vietales, two soldiers](https://www.facebook.com/maiyeusuviet/posts/th%E1%BB%9Di-k%E1%BB%B3-tr%E1%BB%8Bnh-nguy%E1%BB%85n-ph%C3%A2n-tranh-h%E1%BB%8Fa-kh%C3%AD-%C4%91%C6%B0%E1%BB%A3c-xem-l%C3%A0-m%E1%BB%99t-lo%E1%BA%A1i-v%C5%A9-kh%C3%AD-t%E1%BB%91i-t%C3%A2n-th%E1%BB%9Di/1052736320198955/), 2024 | Đàng Ngoài musketeer: grey cap, red vest with yellow edge, white sleeves. Đàng Trong musketeer: brown lamellar over orange sleeves, blue sash, red hair ribbon. Waist up only | Modern |
+| N12 | [Diễn đàn Lịch sử Việt Nam, Đàng Trong soldier](https://www.facebook.com/lichsuvn.net/photos/tranh-t%C3%A1i-hi%E1%BB%87n-l%C3%ADnh-%C4%91%C3%A0ng-trong-v%C3%A0o-kho%E1%BA%A3ng-th%E1%BA%BF-k%E1%BB%B7-xvim%C3%B4-t%E1%BA%A3-m%E1%BB%99t-ng%C6%B0%E1%BB%9Di-l%C3%ADnh-d%C6%B0%E1%BB%9Bi-qu/933283526689174/), 2014, drawn by kawaiihohoemi | Orange lamellar with chest plate and dark red shoulders, blue sleeves, red and gold skirt, blue baggy trousers, white leg wraps, blue cap with plume, musket; plus weapons | Modern |
+| N13 | [asianwarriors90, war of 1655-1660](https://www.instagram.com/p/DKefZTnz5ca/), 2025 | About ten Nguyễn-side figures: officers in dark blue caps and red or green robes, a guard in green armour with a beast-face belly plate, plain soldiers in rough coats | Modern |
+| N14 | [asianwarriors90, marksmen in Hội An](https://www.instagram.com/p/DZ1bvogTea7/), 2026, by Van Luan with named costume researchers | Northern marksman in red robe with black cap; Đàng Trong men in dark coats and caps | Modern, with research credits |
+| N15 | [Đại Việt Kỳ Nhân, Vũ Văn Mật](https://www.facebook.com/DaiVietKyNhan/posts/%C4%91%E1%BA%A1i-vi%E1%BB%87t-k%E1%BB%B3-nh%C3%A2n-k%E1%BB%B3-nh%C3%A2n-m%E1%BB%9Bi-v%C5%A9-v%C4%83n-m%E1%BA%ADt-ch%C3%BAa-b%E1%BA%A7u-v%C3%A0-th%E1%BA%BF-l%E1%BB%B1c-200-n%C4%83m-v%C5%A9-v%C4%83n-m%E1%BA%ADt-t/1295063146072025/), April 2026 | The Chúa Bầu himself: blue studded coat with shoulder flaps, dark red skirt, orange sash, white leg wraps, bare feet, gold rings. A leader, not a soldier | Modern |
+| N16 | Six Trịnh soldiers (Google link 2, page [trinhtoc.com](https://trinhtoc.com/category/cac-chua-trinh/)) | Red, yellow and blue coats, round badge on the chest, sash, leg wraps or black boots, small hats; glaives, axe, flag | Old, **date unknown**. Notes in Latin letters under the figures suggest it is much later than the Trịnh, perhaps around 1900 |
+
+### Links that cannot be used
+
+| Link | Why |
 |---|---|
-| Facebook: warm21 (Lê Trung Hưng guard, Trần soldiers), Vietnam.ancient, lichsuvn.net (Đàng Trong soldier), maiyeusuviet, DaiVietKyNhan (Vũ Văn Mật, Trịnh Tạc) | Need a sign-in |
-| Instagram (three posts) and TikTok (minhnhutaction) | Need a sign-in |
-| Google image searches: lính chúa Trịnh, lính Đàng Trong, quân lính chúa Bầu | A search page is not a source; the original page behind each picture is needed |
+| Google link 3, "Quân Lê - Trịnh" ([Facebook](https://www.facebook.com/BinhkhiVietNam/posts/1455310486602202/)) | A modern board game picture. The figures are tiny and all alike, so no clothing can be read. Its text, after Alexandre de Rhodes, is about numbers and discipline only |
+| Google link 4, "lính đàng trong" ([Nghiên Cứu Lịch Sử](https://nghiencuulichsu.com/2013/05/08/dang-ngoai-dang-trong/)) | A 19th century European magazine engraving, a century or more after the Nguyễn lords. The same search led to N2, which replaces it |
+| Google link 5, "quân lính chúa bầu" | The selected picture is a modern cartoon joke about schoolbooks. No picture of Bầu soldiers was found, so N15 is all there is |
 
-The Facebook pictures of Trần, Đàng Trong and Chúa Bầu subjects look the most useful, because those are the weakest skins.
+An earlier version of this file said the social links need a sign-in and dismissed the Google links as search pages. That was wrong for the Google links: N1 and N2,
+the two best sources here, came from them.
+
+### What they show about the present skins
+
+| Skin | Finding |
+|---|---|
+| `v_ly` | N6, N7 and N8 agree on scale or lamellar armour with a cloth headband or head cloth, not a plumed bronze helmet |
+| `v_tran` | Can stay as a heavy soldier. N4 adds five lighter types |
+| `v_letrunghung` | Can stay. N3 is better supported |
+| `v_trinh` | N1 shows ordinary soldiers without armour, in plain coats and black hats |
+| `v_nguyen` | **Wrong.** N2 shows long coats, no hat; N11 and N12 show lamellar and a cap. Nothing supports the conical hat and red tunic |
+| `v_bau` | Replace the guess with a follower of N15's figure, still marked as imagined |
+
+## Planned characters
+
+Sixteen, strongest evidence first. None is built yet.
+
+| Era or side | Character | From |
+|---|---|---|
+| Nguyễn lords (Đàng Trong) | 1. Swordsman in a long open coat | N2 |
+| | 2. Armoured musketeer | N11, N12 |
+| | 3. Officer in cap and robe | N13 |
+| Trịnh lords (Đàng Ngoài) | 4. Spearman in a plain coat | N1 |
+| | 5. Musketeer in a red vest | N11 |
+| | 6. Armoured commander | N10 |
+| Lê Trung Hưng court | 7. Imperial guard | N3 |
+| | 8. Armoured soldier | N9 |
+| Early Lê, 15th century | 9. Commander | N5 |
+| Trần | 10. Archer in lamellar | N4 |
+| | 11. Swordsman with long shield | N4 |
+| | 12. Pole-arm man in a brown robe | N4 |
+| | 13. Tattooed oarsman (disputed) | N4 |
+| Lý | 14. Soldier of Ung Châu | N8 |
+| Lý-Trần | 15. Scale-armoured guard | N6, N7 |
+| Chúa Bầu | 16. Highland fighter (imagined) | N15 |
+
+Most of these follow living artists or makers. Fine for private use; before the game is published, ask each one or change the design.
 
 ## 3D material and licences
 
