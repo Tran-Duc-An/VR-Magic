@@ -20,6 +20,8 @@ namespace LHAN.UI
 
         protected abstract string Id { get; }
         protected abstract string Title { get; }
+        /// <summary>The function key that opens and closes it.</summary>
+        public abstract UnityEngine.InputSystem.Key Shortcut { get; }
         protected abstract Vector2 Size { get; }
         /// <summary>Canvas units from the top left.</summary>
         protected abstract Vector2 Home { get; }
@@ -81,9 +83,9 @@ namespace LHAN.UI
             button.onClick.AddListener(Hide);
             if (NativeWindow.Supported)
             {
-                var pop = UiFactory.Image(bar.transform, "PopOut", new Vector2(150f, 26f), new Vector2(Size.x - 12f - 156f, 4f), null, new Color(0.25f, 0.215f, 0.16f, 1f));
+                var pop = UiFactory.Image(bar.transform, "PopOut", new Vector2(84f, 26f), new Vector2(Size.x - 12f - 90f, 4f), null, new Color(0.25f, 0.215f, 0.16f, 1f));
                 pop.raycastTarget = true;
-                UiFactory.Text(pop.transform, "Label", "Separate Window", new Vector2(150f, 24f), Vector2.zero, 16, UiTheme.Ink, TextAlignmentOptions.Center, true);
+                UiFactory.Text(pop.transform, "Label", "Separate", new Vector2(84f, 24f), Vector2.zero, 16, UiTheme.Ink, TextAlignmentOptions.Center, true);
                 var popButton = pop.gameObject.AddComponent<Button>();
                 popButton.navigation = new Navigation { mode = Navigation.Mode.None };
                 popButton.onClick.AddListener(() => Separate = true);
@@ -191,5 +193,23 @@ namespace LHAN.UI
         }
 
         public void OnScroll(PointerEventData e) => Scrolled?.Invoke(e.scrollDelta.y);
+    }
+
+    /// <summary>A bar whose value follows the pointer from the first press, 0 to 1 from left to right.</summary>
+    public sealed class SlideSurface : MonoBehaviour, IPointerDownHandler, IDragHandler, IInitializePotentialDragHandler
+    {
+        public Action<float> Changed;
+
+        public void OnInitializePotentialDrag(PointerEventData e) => e.useDragThreshold = false;
+        public void OnPointerDown(PointerEventData e) => Slide(e);
+        public void OnDrag(PointerEventData e) => Slide(e);
+
+        private void Slide(PointerEventData e)
+        {
+            if (e.button != PointerEventData.InputButton.Left) return;
+            var rect = (RectTransform)transform;
+            if (RectTransformUtility.ScreenPointToLocalPointInRectangle(rect, e.position, GetComponentInParent<Canvas>().rootCanvas.worldCamera, out var at))
+                Changed?.Invoke(Mathf.InverseLerp(rect.rect.xMin + 8f, rect.rect.xMax - 8f, at.x));
+        }
     }
 }

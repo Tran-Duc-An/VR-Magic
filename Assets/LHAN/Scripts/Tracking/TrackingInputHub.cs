@@ -57,6 +57,37 @@ namespace LHAN.Tracking
         private void Update()
             => Tick(Now);
 
+        private const string WebcamKey = "LHAN.Webcam.v1";
+        private double faceSince = -1;
+
+        /// <summary>Game ▸ Play with Webcam. Off frees the camera and leaves keyboard, mouse and crank.</summary>
+        public bool WebcamOn
+        {
+            get => PlayerPrefs.GetInt(WebcamKey, 1) == 1;
+            set
+            {
+                if (value == WebcamOn) return;
+                PlayerPrefs.SetInt(WebcamKey, value ? 1 : 0);
+                SetProfile(Profile);
+            }
+        }
+
+        public bool ProfileHasWebcam => Profile != null && Array.Exists(Profile.sources ?? Array.Empty<TrackingProfile.Entry>(), e => e.kind == TrackingSourceKind.VisionCamera);
+        public VisionBridgeSource Webcam => Source<VisionBridgeSource>();
+        public CrankHttpSource CrankFeed => Source<CrankHttpSource>();
+        public KeyboardMouseSource Keys => keyboard;
+        /// <summary>What the camera sees now, also while the keyboard or mouse has the say. Null without a camera.</summary>
+        public TrackingSnapshot WebcamSample => entries.Find(e => e.source is VisionBridgeSource)?.sample;
+        private T Source<T>() where T : class, ITrackingSource => entries.Find(e => e.source is T)?.source as T;
+
+        /// <summary>The first time a camera sees the player for a second, that pose becomes straight ahead.</summary>
+        private void CalibrateOnce(double now)
+        {
+            if (TrackingCalibration.HasSaved || !FromCamera(TrackingChannels.Head)) { faceSince = -1; return; }
+            if (faceSince < 0) faceSince = now;
+            if (now - faceSince >= 1.0) Recalibrate();
+        }
+
         public void Tick(double now)
         {
             merged.Crank = default;
@@ -98,6 +129,7 @@ namespace LHAN.Tracking
             MergeHands(now);
             current.CopyFrom(merged);
             Gestures.Tick(current, now, DominantHand.Right);
+            CalibrateOnce(now);
             ActiveCalibration.Use(Calibration, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
             HeadGestures.Tick(current, ActiveCalibration, now);
             Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
@@ -110,6 +142,7 @@ namespace LHAN.Tracking
             if (profile == null) return;
             foreach (var definition in profile.sources ?? Array.Empty<TrackingProfile.Entry>())
             {
+                if (definition.kind == TrackingSourceKind.VisionCamera && !WebcamOn) continue;
                 ITrackingSource source = null;
                 switch (definition.kind)
                 {

@@ -79,6 +79,9 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
         guard dataSocket >= 0, controlSocket >= 0, previewSocket >= 0 else {
             throw NSError(domain: "LHANVision", code: 1, userInfo: [NSLocalizedDescriptionKey: "Unable to open UDP sockets."])
         }
+        // macOS refuses datagrams above 9216 bytes unless the send buffer is larger.
+        var previewBuffer: Int32 = 65_535
+        setsockopt(previewSocket, SOL_SOCKET, SO_SNDBUF, &previewBuffer, socklen_t(MemoryLayout<Int32>.size))
         var address = sockaddr_in()
         address.sin_family = sa_family_t(AF_INET)
         address.sin_port = options.controlPort.bigEndian
@@ -262,12 +265,21 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
         handsRequest.revision = VNDetectHumanHandPoseRequestRevision1
         let faceRequest = VNDetectFaceLandmarksRequest()
         do {
-            try VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up).perform([handsRequest, faceRequest])
+            let handler = VNImageRequestHandler(cvPixelBuffer: buffer, orientation: .up)
+            // Landmarks alone give the head angles in steps of 30 to 45 degrees; revision 3 rectangles measure them.
+            let angleRequest = VNDetectFaceRectanglesRequest()
+            if #available(macOS 12.0, *) { angleRequest.revision = VNDetectFaceRectanglesRequestRevision3 }
+            try handler.perform([handsRequest, angleRequest])
+            let nearest = angleRequest.results?.max { $0.boundingBox.width < $1.boundingBox.width }
+            if let nearest {
+                faceRequest.inputFaceObservations = [nearest]
+                try handler.perform([faceRequest])
+            }
             sequence &+= 1
             var packet = Data()
             packet.append(contentsOf: "LHT1".utf8)
             packet.appendLE(UInt8(1))
-            let face = faceRequest.results?.first
+            let face = nearest == nil ? nil : faceRequest.results?.first
             let flags: UInt8 = (face == nil ? 0 : 1) | (modeVideo ? 2 : 0)
             packet.appendLE(flags)
             packet.appendLE(sequence)
@@ -275,9 +287,10 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
             packet.appendLE(videoTime)
             packet.appendLE(UInt16(frameSize.width))
             packet.appendLE(UInt16(frameSize.height))
-            packet.appendLE(Float(face?.yaw?.floatValue ?? 0) * 180 / .pi)
-            packet.appendLE(Float(face?.pitch?.floatValue ?? 0) * 180 / .pi)
-            packet.appendLE(Float(face?.roll?.floatValue ?? 0) * 180 / .pi)
+            // Player's view: + is turned right, looking up, tilted right. Vision's yaw and pitch run the other way.
+            packet.appendLE(-Float(nearest?.yaw?.floatValue ?? 0) * 180 / .pi)
+            packet.appendLE(-headPitch(nearest))
+            packet.appendLE(Float(nearest?.roll?.floatValue ?? 0) * 180 / .pi)
             let box = face?.boundingBox ?? .zero
             packet.appendLE(Float(box.origin.x)); packet.appendLE(Float(box.origin.y))
             packet.appendLE(Float(box.width)); packet.appendLE(Float(box.height))
@@ -307,11 +320,16 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
             }
             send(packet, socket: dataSocket, port: options.dataPort)
             processedFPS = processedFPS == 0 ? 30 : processedFPS * 0.9 + 3.0
-            if now - lastPreview >= 0.1 { sendPreview(buffer, videoTime: videoTime); lastPreview = now }
+            if now - lastPreview >= 0.06 { sendPreview(buffer, videoTime: videoTime); lastPreview = now }
             maybeSendStatus()
         } catch {
             errorText = error.localizedDescription
         }
+    }
+
+    private func headPitch(_ face: VNFaceObservation?) -> Float {
+        if #available(macOS 12.0, *) { return (face?.pitch?.floatValue ?? 0) * 180 / .pi }
+        return 0
     }
 
     private func eyeData(_ landmarks: VNFaceLandmarks2D?) -> (leftOpen: Float, rightOpen: Float, gazeX: Float, gazeY: Float, mouth: Float)? {
@@ -343,13 +361,13 @@ private final class VisionBridge: NSObject, AVCaptureVideoDataOutputSampleBuffer
 
     private func sendPreview(_ buffer: CVPixelBuffer, videoTime: Float) {
         let image = CIImage(cvPixelBuffer: buffer)
-        let scale = min(320 / image.extent.width, 180 / image.extent.height)
+        let scale = min(640 / image.extent.width, 360 / image.extent.height)
         let scaled = image.transformed(by: CGAffineTransform(scaleX: scale, y: scale))
         guard let cgImage = ciContext.createCGImage(scaled, from: scaled.extent) else { return }
         let data = NSMutableData()
         guard let destination = CGImageDestinationCreateWithData(data, "public.jpeg" as CFString, 1, nil) else { return }
         CGImageDestinationAddImage(destination, cgImage, [kCGImageDestinationLossyCompressionQuality: 0.5] as CFDictionary)
-        guard CGImageDestinationFinalize(destination), data.length < 20_000 else { return }
+        guard CGImageDestinationFinalize(destination), data.length < 59_000 else { return }
         var packet = Data("LHP1".utf8)
         packet.appendLE(sequence)
         packet.appendLE(videoTime)

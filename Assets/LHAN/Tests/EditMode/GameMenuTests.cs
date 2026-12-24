@@ -82,5 +82,29 @@ namespace LHAN.Tests
             CollectionAssert.AreEquivalent(new[] { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" }, list.Select(s => s.id));
             Assert.IsTrue(list.All(s => s.modelPrefab != null));
         }
+
+        [Test]
+        public void TrackingViewsAreInTheMenusWithTheirOwnKeys()
+        {
+            var host = new UnityEngine.GameObject("Bar test");
+            try
+            {
+                var types = new[] { typeof(KeyboardWindow), typeof(DomesticSkinsWindow), typeof(WebcamWindow), typeof(CrankWindow), typeof(HandPoseWindow), typeof(HeadPoseWindow), typeof(EyePoseWindow) };
+                var keys = types.Select(t => ((GameWindow)host.AddComponent(t)).Shortcut).ToList();
+                CollectionAssert.AllItemsAreUnique(keys);
+                CollectionAssert.IsSubsetOf(keys, KeyGuide.Keys.Keys.ToList());
+            }
+            finally { UnityEngine.Object.DestroyImmediate(host); }
+            string menus = File.ReadAllText("Assets/LHAN/Scripts/UI/Menu/GameMenus.cs");
+            foreach (var name in new[] { "Webcam", "Crank Control", "Hand Pose", "Head Pose", "Eye Pose" }) StringAssert.Contains("\"" + name + "\"", menus);
+        }
+
+        [Test]
+        public void ALargeWebcamPictureStillArrives()
+        {
+            var bytes = LHAN.Tracking.BridgeProtocol.Build(new LHAN.Tracking.BridgePreviewPacket { Sequence = 7, Jpeg = new byte[45000] });
+            Assert.IsTrue(LHAN.Tracking.BridgeProtocol.TryParsePreview(bytes, bytes.Length, out var packet));
+            Assert.AreEqual(45000, packet.Jpeg.Length);
+        }
     }
 }

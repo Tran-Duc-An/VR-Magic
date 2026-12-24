@@ -13,6 +13,7 @@ namespace LHAN.Tracking
         public float HandScale0 { get; private set; } = 0.85f;
 
         public TrackingCalibration() { }
+        public static bool HasSaved => PlayerPrefs.HasKey(PlayerPrefsKey);
 
         /// <summary>
         /// The neutral pose to use now. It belongs to the camera: the keyboard's "no key" is already straight ahead, and

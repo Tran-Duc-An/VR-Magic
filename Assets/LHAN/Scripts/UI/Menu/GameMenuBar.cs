@@ -67,7 +67,12 @@ namespace LHAN.UI
         {
             Instance = this;
             var windowLayer = UiFactory.CanvasLayer(transform, "Windows", 80).transform;
-            windows = new GameWindow[] { GameWindow.Create<KeyboardWindow>(windowLayer), GameWindow.Create<DomesticSkinsWindow>(windowLayer) };
+            windows = new GameWindow[]
+            {
+                GameWindow.Create<KeyboardWindow>(windowLayer), GameWindow.Create<DomesticSkinsWindow>(windowLayer),
+                GameWindow.Create<WebcamWindow>(windowLayer), GameWindow.Create<CrankWindow>(windowLayer), GameWindow.Create<HandPoseWindow>(windowLayer),
+                GameWindow.Create<HeadPoseWindow>(windowLayer), GameWindow.Create<EyePoseWindow>(windowLayer)
+            };
             var layer = UiFactory.CanvasLayer(transform, "Bar", 90);
             canvas = layer.GetComponent<Canvas>();
             catcher = UiFactory.Image(layer.transform, "Catcher", Vector2.zero, Vector2.zero, null, Color.clear);
@@ -205,8 +210,7 @@ namespace LHAN.UI
                 model.Vertical(1);
             }
             foreach (var window in windows)
-                if (window is KeyboardWindow && keys.f3Key.wasPressedThisFrame) window.Toggle();
-                else if (window is DomesticSkinsWindow && keys.f4Key.wasPressedThisFrame) window.Toggle();
+                if (keys[window.Shortcut].wasPressedThisFrame) window.Toggle();
             if (!model.IsOpen) return;
             if (keys.escapeKey.wasPressedThisFrame) { model.Close(); return; }
             if (keys.upArrowKey.wasPressedThisFrame) model.Vertical(-1);

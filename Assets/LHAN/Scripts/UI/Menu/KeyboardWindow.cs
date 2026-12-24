@@ -20,7 +20,8 @@ namespace LHAN.UI
             [Key.R] = ("Spell", "Spell (hold, release)"), [Key.F] = ("Use", "Interact, hold to confirm"),
             [Key.Digit1] = ("Swap", "Swap weapon"), [Key.Digit2] = ("Potion", "Drink potion"), [Key.Digit3] = ("Skill", "Hero skill"),
             [Key.Escape] = ("Pause", "Pause"), [Key.P] = ("Pause", "Pause"), [Key.K] = ("Calib.", "Recalibrate"),
-            [Key.F1] = ("Help", "Show controls"), [Key.F2] = ("Menu", "Menu bar"), [Key.F3] = ("Keys", "This window"), [Key.F4] = ("Skins", "Domestic Skins"),
+            [Key.F1] = ("Help", "Show controls"), [Key.F2] = ("Menu", "Menu bar"), [Key.F3] = ("Keys", "This window"), [Key.F4] = ("Skins", "Domestic Skins"), [Key.F5] = ("Webcam", "Webcam"), [Key.F6] = ("Crank", "Crank Control"),
+            [Key.F7] = ("Hand", "Hand Pose"), [Key.F8] = ("Head", "Head Pose"), [Key.F9] = ("Eyes", "Eye Pose"),
             [Key.Enter] = ("Choose", "Choose in menus"), [Key.UpArrow] = ("", "Up in menus"), [Key.DownArrow] = ("", "Down in menus"),
             [Key.LeftArrow] = ("", "Left in menus"), [Key.RightArrow] = ("", "Right in menus")
         };
@@ -68,6 +69,7 @@ namespace LHAN.UI
 
         protected override string Id => "Keyboard";
         protected override string Title => "Keyboard Control";
+        public override Key Shortcut => Key.F3;
         protected override Vector2 Size => new Vector2(Unit * 15f + MouseWidth + 20f + Edge * 2f, TitleHeight + Edge * 2f + Unit * 6f + 78f);
         protected override Vector2 Home => new Vector2(24f, 268f);
 

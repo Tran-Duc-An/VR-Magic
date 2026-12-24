@@ -1682,7 +1682,7 @@ Files: `main.swift` (single file), `build.sh` (`swiftc -O -o .build/lhan-vision 
 |---|---|
 | Camera | `AVCaptureSession` preset 1280×720, 30 fps, front/built-in camera (first `.builtInWideAngleCamera`, else first video device). |
 | Video | `AVPlayer` + `AVPlayerItemVideoOutput` (BGRA), pulled by a 30 Hz `DispatchSourceTimer`; supports play/pause/seek/rate/loop via control packets. |
-| Requests per frame | `VNDetectHumanHandPoseRequest` (`maximumHandCount = 2`, revision 1), `VNDetectFaceLandmarksRequest` (latest revision) → yaw, pitch (macOS 12+), roll from `VNFaceObservation`, landmarks for eyes/pupils/lips. |
+| Requests per frame | `VNDetectHumanHandPoseRequest` (`maximumHandCount = 2`, revision 1), `VNDetectFaceRectanglesRequest` (revision 3) → yaw, pitch, roll from `VNFaceObservation` (landmarks alone give steps of 30-45°; Vision's yaw and pitch are negated for the player's view), then `VNDetectFaceLandmarksRequest` on that face, landmarks for eyes/pupils/lips. |
 | Eye openness | Eye aspect ratio `EAR = height / width` of each eye contour; `open = clamp01((EAR − 0.12) / (0.28 − 0.12))`. |
 | Gaze | Pupil position relative to the eye contour's centre, divided by half the eye width (x) and half height (y), averaged over both eyes, clamped to [−1, 1]. X is mirrored to the user's perspective (+ = user looks to their right). |
 | Rate | Processes at most 30 frames/s; drops frames while busy. |
@@ -2198,11 +2198,17 @@ A Mac menu bar drawn in the game's iron and brass: **Relic Run, Game, View, Wind
 |---|---|---|
 | Domestic Skins | *Window ▸ Domestic Skins*, F4 | The six Vietnamese soldiers, one page each. Left drag turns, wheel zooms, double click faces front, *Wear This Skin* in the Hub and on the loadout screen |
 | Keyboard Control | *Window ▸ Debug ▸ View Keyboard Control*, F3 | Every key and mouse button, lit while down, with its action (`KeyGuide`) and recent inputs |
+| Webcam | *Window ▸ Show Webcam*, F5 | The mirrored picture with the hands, face and gaze found in it, or why there is no picture |
+| Crank Control | *View ▸ Show Crank Control*, F6 | Pedal speed, its source, whether CrankLink answers, and a bar that pedals without a crank (stops when the window closes) |
+| Hand Pose / Head Pose / Eye Pose | *View ▸ Show …*, F7 / F8 / F9 | What the game reads from the hands, head and eyes, and what it causes |
 
 Each window is either inside the game (default) or a real macOS window: *Window ▸ Separate Windows*, the *Separate Window* button in its title bar, or
 *Move into Game* on the Mac window. The choice, position and Mac window size are remembered. The Mac windows come from `Native~/MacWindows` (run
 `build.sh`, then restart Unity); they never take the keyboard from the game and hide while another app is in front. Other platforms have only the
 windows inside the game.
+
+*Game ▸ Play with Webcam* (on by default) switches the camera off and on; keyboard, mouse and crank always work. The first time the camera sees the player
+for one second, that pose is saved as straight ahead; K or *Game ▸ Recalibrate Tracking* sets it again.
 
 A new window is a `GameWindow` subclass, one entry in `GameMenuBar.windows` and one command in `GameMenus.cs`. A new game key also needs a `KeyGuide` entry; a test checks this.
 

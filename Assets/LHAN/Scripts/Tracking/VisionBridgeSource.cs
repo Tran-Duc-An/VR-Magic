@@ -31,6 +31,10 @@ namespace LHAN.Tracking
             this.videoPath = videoPath;
         }
 
+        public int PreviewPort => previewPort;
+        /// <summary>True once the camera has delivered a picture that was read for poses.</summary>
+        public bool HasPicture => hasSequence;
+
         public string DisplayName => kind == TrackingSourceKind.VisionVideo ? "Vision video" : "Vision camera";
         public TrackingSourceKind Kind => kind;
         public TrackingChannels Channels => TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
@@ -43,6 +47,8 @@ namespace LHAN.Tracking
         {
             if (Status == SourceStatus.Running || Status == SourceStatus.Starting) return;
             Status = SourceStatus.Starting;
+            lock (gate) { latest = null; status = null; }
+            hasSequence = false;
             if (!process.Start(dataPort, controlPort, previewPort, kind == TrackingSourceKind.VisionVideo ? videoPath : null))
             {
                 Status = SourceStatus.Failed;
@@ -71,7 +77,8 @@ namespace LHAN.Tracking
 
         public void Poll(double now, TrackingSnapshot snapshot)
         {
-            if (Status != SourceStatus.Running) return;
+            // Stale only means "no fresh picture yet": the camera needs a moment to start, so keep asking.
+            if (Status != SourceStatus.Running && Status != SourceStatus.Stale) return;
             if (now >= nextPing)
             {
                 SendControl(new BridgeControlPacket { Command = BridgeCommand.Ping });

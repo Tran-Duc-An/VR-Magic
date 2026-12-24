@@ -32,6 +32,9 @@ namespace LHAN.Tracking
 
         public void Start() { Status = SourceStatus.Running; StatusDetail = "Fallback input ready."; }
 
+        /// <summary>Pedal speed set in the Crank Control window; 0 is off.</summary>
+        public float TestRpm;
+
         public void Poll(double now, TrackingSnapshot snapshot)
         {
             if (Status != SourceStatus.Running) return;
@@ -42,6 +45,7 @@ namespace LHAN.Tracking
             var dt = lastTick <= 0 ? 0 : Mathf.Clamp((float)(now - lastTick), 0, 0.1f);
             lastTick = now;
             var forward = IsPressed(keyboard?.wKey) ? (IsPressed(keyboard?.leftShiftKey) || IsPressed(keyboard?.rightShiftKey) ? 110f : 70f) : 0f;
+            forward = Mathf.Max(forward, TestRpm);
             crankRpm = Mathf.MoveTowards(crankRpm, forward, 200f * dt);
             simulated.Crank = new LegCrankFrame { Timestamp = now, Rpm = crankRpm, Revolutions = float.NaN, Valid = true };
             var movingMouse = false;
@@ -83,7 +87,7 @@ namespace LHAN.Tracking
             MakeHand(simulated.Right, pose, now, now - lastUsed[3] < 2.0);
             simulated.Left.Valid = false;
 
-            active[0] = IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
+            active[0] = TestRpm > 0f || IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
                 IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.zKey);
             active[1] = IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey);
             active[2] = movingMouse || IsPressed(keyboard?.sKey);

@@ -20,6 +20,9 @@ namespace LHAN.Tracking
         private bool hasRevolution, disposed;
 
         public CrankHttpSource(string url) { this.url = url; }
+        public string Url => url;
+        /// <summary>The app answered within the last second.</summary>
+        public bool Connected => lastResponse > 0 && lastPoll - lastResponse <= 1.0;
         public string DisplayName => "Crank HTTP";
         public TrackingSourceKind Kind => TrackingSourceKind.CrankHttp;
         public TrackingChannels Channels => TrackingChannels.Crank;
