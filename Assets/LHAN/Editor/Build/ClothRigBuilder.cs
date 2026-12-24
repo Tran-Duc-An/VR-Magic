@@ -27,7 +27,7 @@ namespace LHAN.EditorTools
         {
             public int Id;
             public readonly List<int> Verts = new List<int>();
-            public bool Skin, Rigid, Skirt, Cape, Lid, Lining;
+            public bool Skin, Rigid, Skirt, Cape, Lid, Lining, Fitted;
             public Vector3 Min = Vector3.one * 99f, Max = Vector3.one * -99f;
         }
 
@@ -174,6 +174,7 @@ namespace LHAN.EditorTools
                 piece.Max = Vector3.Max(piece.Max, vertices[i]);
                 string look = materials[material[i]] != null ? materials[material[i]].name : "";
                 piece.Lining |= look == LiningMaterial;
+                piece.Fitted |= look.StartsWith("T_Ranger") || look.StartsWith("T_Peasant"); // outfit pack: its pieces already fit each other
                 piece.Skin |= look.StartsWith("T_Body") || look.StartsWith("T_Eye") || look.StartsWith("T_Hair");
             }
             return found.Values.ToList();
@@ -317,7 +318,7 @@ namespace LHAN.EditorTools
             {
                 var piece = byId[id];
                 var field = measured[id];
-                if (piece.Lining) continue;
+                if (piece.Lining || piece.Fitted) continue;
                 if (!piece.Skin && !(body && LegShell(piece)))
                 {
                     var need = new float[Angles, Rows];
@@ -352,7 +353,7 @@ namespace LHAN.EditorTools
             for (int s = 0; s < sorted.Count; s++)
             {
                 var piece = byId[sorted[s]];
-                if (piece.Skirt || piece.Skin && body) continue;
+                if (piece.Skirt || piece.Fitted || piece.Skin && body) continue;
                 foreach (int i in piece.Verts)
                 {
                     if (!axis.Bones.Contains(weights[i].boneIndex0)) continue;

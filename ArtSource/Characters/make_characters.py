@@ -30,7 +30,9 @@ def greathelm(c,m,trim=GOLD,crest=False):
     c.box('HelmBar',trim,V((c.hc.x,c.hc.y-r*1.29,z-H*.56)),(.022,.012,H*.95),'Head'); c.lathe('HelmBand',trim,[(r*1.20,-H*.39),(r*1.20,-H*.33)],sx=.90,sy=1.08)
     if crest: c.box('Crest','P_fur_8E1E1E_0_1',V((c.hc.x,c.hc.y+.02,z+.085)),(.03,.26,.10),'Head',bev=.014)
 def ranger(c,sex,tex,tint,hoodon=True,skip=()):
+    nz=c.h('neck_01').z; c.keep(lambda p,b:b=='Head' or p.z>nz+.012 or (abs(p.x)<.06 and p.y<c.hc.y))   # the outfit covers the nape and shoulders
     p={'M':['Male_Ranger_Body','Male_Ranger_Body_Belts','Male_Ranger_Arms','Male_Ranger_Arms_Bracer','Male_Ranger_Legs','Male_Ranger_Feet_Boots','Male_Ranger_Feet_KneePads','Male_Ranger_Acc_Pauldron'],'F':['Female_Ranger_Body','Female_Ranger_Body_Belts','Female_Ranger_Arms','Female_Ranger_Arms_Bracer','Female_Ranger_Legs','Female_Ranger_Feet_Boots','Female_Ranger_Feet_Kneepads','Female_Ranger_Acc_Pauldrons']}[sex]
+    if hoodon: c.keep(lambda p,b:p.y<c.hc.y+.015 or (b=='Head' and p.z>c.hc.z))   # nor the nape under a hood
     for n in p:
         if not any(k in n for k in skip): c.part(n,f'T_{tex}_{tint}')
     if hoodon: c.under_hood(); c.part(('Male' if sex=='M' else 'Female')+'_Ranger_Head_Hood',f'T_{tex}_{tint}')
