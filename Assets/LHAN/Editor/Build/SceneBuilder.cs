@@ -51,7 +51,7 @@ namespace LHAN.EditorTools
             BuildAllScenes();
         }
 
-        private static bool Prepare()
+        internal static bool Prepare()
         {
             for (int i = 0; i < SceneManager.sceneCount; i++)
                 if (SceneManager.GetSceneAt(i).isDirty)
@@ -179,7 +179,7 @@ namespace LHAN.EditorTools
             EditorSceneManager.SaveScene(scene, PathOf("Dungeon"));
         }
 
-        private static UnityEngine.SceneManagement.Scene NewContentScene(SceneId id, out Transform content)
+        internal static UnityEngine.SceneManagement.Scene NewContentScene(SceneId id, out Transform content)
         {
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
             var context = new GameObject("SceneContext").AddComponent<SceneContext>();
@@ -202,7 +202,7 @@ namespace LHAN.EditorTools
             return scene;
         }
 
-        private static void BuildLighting(Transform content)
+        internal static void BuildLighting(Transform content)
         {
             var lighting = new GameObject("Lighting").transform;
             lighting.SetParent(content, false);
@@ -235,7 +235,7 @@ namespace LHAN.EditorTools
             return camera;
         }
 
-        private static void BuildPlayerAndRig(Transform content)
+        internal static void BuildPlayerAndRig(Transform content)
         {
             var camera = BuildCamera(content, "CameraRig");
             var rig = camera.gameObject.AddComponent<ThirdPersonCameraRig>();
@@ -249,7 +249,7 @@ namespace LHAN.EditorTools
         }
 
         /// <summary>One UI prefab, pruned to what the scene owns.</summary>
-        private static GameObject BuildSceneUi(Transform content, params string[] remove)
+        internal static GameObject BuildSceneUi(Transform content, params string[] remove)
         {
             var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(UiPrefabPath);
             if (prefab == null)
@@ -298,7 +298,7 @@ namespace LHAN.EditorTools
             AssetDatabase.SaveAssets();
         }
 
-        private static void SetSerialized(Object target, string fieldName, object value)
+        internal static void SetSerialized(Object target, string fieldName, object value)
         {
             var serialized = new SerializedObject(target);
             var property = serialized.FindProperty(fieldName);
@@ -320,7 +320,7 @@ namespace LHAN.EditorTools
             EditorBuildSettings.scenes = scenes;
         }
 
-        private static void EnsureFolder(string path)
+        internal static void EnsureFolder(string path)
         {
             if (AssetDatabase.IsValidFolder(path)) return;
             string parent = System.IO.Path.GetDirectoryName(path)?.Replace('\\', '/');

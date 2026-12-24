@@ -34,6 +34,54 @@ namespace LHAN.EditorTools
             var builder = Object.FindFirstObjectByType<DungeonBuilder>();
             room = builder.Rooms.Where(r => r.Node.Type == RoomType.Combat && !r.Cleared).Skip(roomIndex).FirstOrDefault();
             if (room == null) return "no room";
+            war = null;
+            Start(how, maxSeconds, timeScale);
+            player.Teleport(new Vector3(room.Interior.center.x, 0f, room.Interior.min.z + 5f), 0f);
+            return "room " + room.Node.Id;
+        }
+
+        /// <summary>A campaign battle: rides the route, fights every area, takes the middle boon and beats the commander.</summary>
+        public static string BeginWar(string how, float maxSeconds = 900f, float timeScale = 3f)
+        {
+            player = Object.FindFirstObjectByType<PlayerController>();
+            war = LHAN.Campaign.WarDirector.Current;
+            if (war == null) return "no battle";
+            room = null;
+            answeredAt = -1f;
+            Start(how, maxSeconds, timeScale);
+            return "war";
+        }
+
+        private static LHAN.Campaign.WarDirector war;
+
+        /// <summary>True when the war run needs no fight logic this frame.</summary>
+        private static bool Ride(List<EnemyBrain> enemies)
+        {
+            var state = RunManager.Instance.State;
+            if (state == RunState.Victory) { End("WON"); return true; }
+            if (state == RunState.BoonChoice)
+            {
+                RunManager.Instance.NotifyBoonPicked(RunManager.Instance.BoonChoices[1]);
+                Time.timeScale = speed;
+                return true;
+            }
+            var bag = player.GetComponent<Inventory>();
+            if (player.Hp <= 2 && bag.PotionCount > 0 && bag.UsePotion()) Count("potion");
+            var boss = Object.FindFirstObjectByType<BossBrain>();
+            if (boss != null && boss.IsAlive && state == RunState.BossFight) { Duel(boss); return true; }
+            if (war.Fighting || enemies.Count > 0) return false;
+            player.Defense.BotBlock = false;
+            Vector3 to = war.Goal;
+            to.z *= 0.5f;
+            Turn(to);
+            Walk(to, 3.95f);
+            return true;
+        }
+
+        private static float speed = 1f;
+
+        private static void Start(string how, float maxSeconds, float timeScale)
+        {
             counts.Clear();
             seen.Clear();
             answered.Clear();
@@ -44,11 +92,9 @@ namespace LHAN.EditorTools
             roomEnds = maxSeconds;
             mode = how;
             Report = "";
-            player.Teleport(new Vector3(room.Interior.center.x, 0f, room.Interior.min.z + 5f), 0f);
             CombatEvents.PlayerAnswered += OnAnswer;
             EditorApplication.update += Tick;
-            Time.timeScale = timeScale;
-            return "room " + room.Node.Id;
+            Time.timeScale = speed = timeScale;
         }
 
         private static void Count(string key) => counts[key] = counts.TryGetValue(key, out int n) ? n + 1 : 1;
@@ -74,7 +120,8 @@ namespace LHAN.EditorTools
                 if (e.Mind != null && e.Mind.Mode == MindMode.BackOff) Count("backing off frames");
             }
             if (!player.IsAlive) { End("DIED"); return; }
-            if (room.Cleared) { End("CLEARED"); return; }
+            if (war != null) { if (Ride(enemies)) return; }
+            else if (room.Cleared) { End("CLEARED"); return; }
             if (Time.time - started > roomEnds) { End("time up"); return; }
 
             var threat = enemies.Where(e => e.Current == EnemyBrain.State.Windup && Vector3.Distance(e.transform.position, player.transform.position) < 4.5f)
@@ -86,7 +133,7 @@ namespace LHAN.EditorTools
             }
             var target = enemies.OrderBy(e => Vector3.Distance(e.transform.position, player.transform.position)).FirstOrDefault();
             if (target == null || mode == "still") { player.Defense.BotBlock = false; return; }
-            Turn(threat != null ? threat.transform : target.transform);
+            Turn((threat != null ? threat.transform : target.transform).position);
 
             if (mode == "block") { player.Defense.BotBlock = enemies.Any(e => e.Attacking); return; }
             var weapon = player.GetComponent<WeaponRunner>();
@@ -137,7 +184,12 @@ namespace LHAN.EditorTools
                 return;
             }
             if (boss == null || !boss.IsAlive) return;
-            Turn(boss.transform);
+            Duel(boss);
+        }
+
+        private static void Duel(BossBrain boss)
+        {
+            Turn(boss.transform.position);
             float left = boss.LandsAt - Time.time, distance = Vector3.Distance(boss.transform.position, player.transform.position);
             if (mode == "skilled" && left > -0.02f && distance < 5f)
             {
@@ -165,9 +217,9 @@ namespace LHAN.EditorTools
             }
         }
 
-        private static void Turn(Transform target)
+        private static void Turn(Vector3 target)
         {
-            Vector3 to = target.position - player.transform.position;
+            Vector3 to = target - player.transform.position;
             float want = Quaternion.LookRotation(new Vector3(to.x, 0f, to.z)).eulerAngles.y;
             player.BotYaw(Mathf.MoveTowardsAngle(player.Yaw, want, 240f * Time.deltaTime));
         }
@@ -176,7 +228,7 @@ namespace LHAN.EditorTools
         {
             Vector3 step = to - player.transform.position;
             step.y = 0f;
-            player.GetComponent<CharacterController>().Move(step.normalized * (speed * player.Defense.MoveMultiplier * Time.deltaTime));
+            player.GetComponent<CharacterController>().Move(step.normalized * (speed * player.TerrainMultiplier * player.Defense.MoveMultiplier * Time.deltaTime));
         }
 
         private static void End(string why)
@@ -186,7 +238,8 @@ namespace LHAN.EditorTools
             if (player != null) player.Defense.BotBlock = false;
             Time.timeScale = Time.timeScale > 0f ? 1f : 0f;
             Report = $"{mode}: {why} in {Time.time - started:0}s, lost {startHp - (player != null ? player.Hp + player.Armor : 0)} of {startHp}, max attackers {maxAttackers}, " +
-                string.Join(", ", counts.OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value));
+                string.Join(", ", counts.OrderBy(p => p.Key).Select(p => p.Key + "=" + p.Value)) +
+                (war != null ? $" | area {war.Next + 1}, wave {war.Wave}, " + string.Join(", ", LHAN.Campaign.HazardField.All.Where(h => h.kind != LHAN.Campaign.HazardKind.Mud).Select(h => $"{h.kind} {h.DamageToEnemies} to enemies, {h.DamageToPlayer} to player")) : "");
             PlaytestScript.Log(Report);
             mode = "";
         }

@@ -40,6 +40,7 @@ namespace LHAN.UI
 
         private static void SetLabel(Transform button, string value)
         {
+            if (button == null) return;
             var label = button.GetComponentInChildren<TMP_Text>(true);
             if (label != null) label.text = value;
         }
@@ -101,6 +102,8 @@ namespace LHAN.UI
                     $"{Strings.SeedLabel}  {manager.Context.Seed}" +
                     (manager.SelectedHero != null && manager.SelectedSkill != null
                         ? $"\n{manager.SelectedHero.displayName} · {manager.SelectedSkill.displayName}" : string.Empty);
+            var war = manager.Context.War is LHAN.Core.SceneId scene ? LHAN.Campaign.CampaignDef.Load()?.Find(scene) : null;
+            ShowWar(war, victory, manager);
             if (boons != null)
             {
                 for (int i = 0; i < boons.childCount; i++)
@@ -114,7 +117,38 @@ namespace LHAN.UI
             }
             if (credit != null)
                 credit.text = HudController.SessionRunCount >= 3
-                    ? Strings.SessionStretch : victory ? Strings.VictoryCredit : Strings.DeathCredit;
+                    ? Strings.SessionStretch : war != null ? "" : victory ? Strings.VictoryCredit : Strings.DeathCredit;
+        }
+
+        private TMP_Text history;
+
+        /// <summary>A battle ends with a card that separates what happened from what the game adds (§3.9).</summary>
+        private void ShowWar(LHAN.Campaign.WarDef war, bool victory, LHAN.Core.RunManager manager)
+        {
+            SetLabel(transform.Find("Hub"), war != null ? Strings.WarEndMap : Strings.RunEndChooseHero);
+            SetLabel(transform.Find("Restart"), war == null ? Strings.RunEndRunItBack : victory ? Strings.WarEndReplay : Strings.WarEndRetry);
+            if (stats != null) stats.gameObject.SetActive(war == null);
+            var panel = stats != null ? stats.transform.parent : transform;
+            if (history == null)
+            {
+                history = UiFactory.Wrapped(UiFactory.Text(panel, "History", string.Empty, new Vector2(900f, 340f), Vector2.zero, 24,
+                    UiTheme.InkDark, TextAlignmentOptions.Left, true));
+                history.richText = true;
+                history.enableAutoSizing = true;
+                history.fontSizeMin = 18f;
+                history.fontSizeMax = 27f;
+            }
+            history.gameObject.SetActive(war != null);
+            if (panel is RectTransform box) box.sizeDelta = war != null ? new Vector2(1040f, 404f) : new Vector2(720f, 380f);
+            if (panel is RectTransform place) place.anchoredPosition = new Vector2(0f, war != null ? -2f : 14f);
+            if (war == null) return;
+            if (title != null) title.text = victory ? war.victoryTitle : war.defeatTitle;
+            if (quip != null) quip.text = victory ? war.victoryLine : war.defeatLine;
+            var run = manager.Context.Stats;
+            string numbers = $"{Strings.TimeLabel}  {FormatTime(run.Duration)}     {Strings.KillsLabel}  {run.kills}     {Strings.WarDefeats}  {manager.WarProgress.Defeats}";
+            history.text = victory
+                ? $"{numbers}\n\n<b>{Strings.WarHappened}</b>\n{war.happened}\n\n<b>{Strings.WarInvented}</b>\n{war.invented}"
+                : $"{numbers}\n\n{war.briefing}";
         }
 
         private static string FormatTime(float seconds)

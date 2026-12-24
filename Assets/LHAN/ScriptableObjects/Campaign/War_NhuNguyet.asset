@@ -1,0 +1,104 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b38c6b35928b54e209eb74adc3157926, type: 3}
+  m_Name: War_NhuNguyet
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Campaign.WarDef
+  scene: 4
+  title: Nhu Nguyet, 1077
+  sides: Ly against Song
+  briefing: The Song army stands north of the river. Our earth wall is the last line
+    before the capital. Hold the gap, burn their bridge, then cross the river by
+    night.
+  soldierName: a Ly Guard
+  skinId: v_ly
+  meleeId: w_spear
+  rangedId: w_crossbow
+  armyColor: {r: 0.5568628, g: 0.16470589, b: 0.14117648, a: 1}
+  armyHat: {fileID: 1926981851584026442, guid: 0607366c09a5a449caa6827e337d61ca, type: 3}
+  enemyHealth: 1
+  startLine: Listen. They are coming.
+  areas:
+  - name: The rampart gap
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      line: Hold the gap!
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      line: Shields! Get around them.
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: -1
+    rideLines:
+    - They are building a bridge.
+    - To the river!
+  - name: The river bank
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Hold the bank!
+    - enemies:
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: They have no way back.
+    momentAfterWave: 0
+    momentLine: Burn the bridge!
+    strikesFromWave: -1
+    rideLines:
+    - Nam quoc son ha Nam de cu
+    - '"The southern land is ruled by the southern king."'
+    - Cross the river. Quietly.
+  - name: The Song camp
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Into their camp!
+    - enemies:
+      - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Watch the circles!
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: 0
+    rideLines:
+    - Their commander has woken.
+  boss: {fileID: 11400000, guid: f302cac92f2394e7a8204b7184c0b8a8, type: 2}
+  victoryTitle: The river held.
+  victoryLine: At dawn, a messenger brings an offer of peace.
+  defeatTitle: The line is broken.
+  defeatLine: Stand up. The wall still needs you.
+  happened: In early 1077 the Ly army stopped a Song army at the Nhu Nguyet river.
+    It used earth ramparts, burned floating bridges and attacked across the river
+    by night. The war ended with a peace agreement.
+  invented: The enemy officer, the boat ride and the exact places. The poem is linked
+    to this war by tradition; the English line is our own.
+  place: {x: 105.98, y: 21.24}

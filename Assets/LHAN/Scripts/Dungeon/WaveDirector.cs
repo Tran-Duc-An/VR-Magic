@@ -67,7 +67,7 @@ namespace LHAN.Dungeon
             waveRoutine = null;
         }
 
-        private static EnemyDef FindEnemyDef(string id)
+        public static EnemyDef FindEnemyDef(string id)
         {
             EnemyDef[] all = DataCatalog.FindAll<EnemyDef>();
             foreach (var def in all)
@@ -81,6 +81,31 @@ namespace LHAN.Dungeon
         {
             if (room == null) return;
             SpawnRewardChest(room, ChestType.Gold);
+        }
+
+        // Campaign battles choose every enemy by hand and run their own order of waves.
+        public void Prepare(RoomRuntime room)
+        {
+            if (enemyRoot == null) enemyRoot = transform;
+            room.Lock();
+            if (room.GetComponent<RoomFlowField>() != null) return;
+            room.gameObject.AddComponent<RoomFlowField>()
+                .Bake(room.Interior, LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover"));
+        }
+
+        public int AliveCount => CountAlive(null);
+        public event System.Action<EnemyBrain> Spawned;
+
+        public IEnumerator SpawnList(RoomRuntime room, IReadOnlyList<EnemyDef> list, float hpScale, int waveIndex)
+        {
+            int runSeed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;
+            var random = Rng.For(runSeed, 1, RngStream.Waves, waveIndex);
+            foreach (var def in list)
+            {
+                while (CountGlobalAlive() >= maxAlive) yield return new WaitForSeconds(0.1f);
+                SpawnEnemy(def, hpScale, false, room, random);
+                yield return new WaitForSeconds(0.2f);
+            }
         }
 
         public void StopWaves()
@@ -185,6 +210,7 @@ namespace LHAN.Dungeon
             spawned.Add(brain);
             brain.Died += () => spawned.Remove(brain);
             brain.Init(def, hpScale, champion, room);
+            Spawned?.Invoke(brain);
         }
 
         private int CountAlive(RoomRuntime room)

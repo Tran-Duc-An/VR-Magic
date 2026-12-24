@@ -491,6 +491,8 @@ namespace LHAN.Combat
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);
             var drop = LHAN.Combat.Loot.LootResolver.RollEnemyDrop(Def,
                 LHAN.Combat.Loot.LootResolver.CurrentRunLootRandom(GetInstanceID()));
+            // The campaign has no gold.
+            if (drop.Kind == LootKind.Gold && RunManager.Instance != null && RunManager.Instance.Context.War != null) drop.Amount = 0;
             if (drop.Amount > 0) LHAN.Combat.Loot.LootPickup.Spawn(drop, transform.position + Vector3.up * 0.25f);
             // NFR-MNT-01: gameplay randomness goes through Rng, keyed by the run seed and the enemy's position.
             int runSeed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;

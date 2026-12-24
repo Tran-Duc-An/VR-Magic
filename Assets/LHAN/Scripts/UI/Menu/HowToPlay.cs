@@ -237,13 +237,14 @@ namespace LHAN.UI
             {
                 Say("ENTER", "I will play, and you watch the keys light up on the right. Press Esc to stop at any time.");
                 yield return Wait(6f);
-                Say("ENTER", "This is the title screen. Enter starts the game.");
+                Say("ENTER", "This is the title screen. The arrows choose the dungeon or the campaign, and Enter starts it.");
                 yield return Wait(3f);
+                if (PlayerPrefs.GetInt(LHAN.Campaign.CampaignSave.KeyLastMode, 1) != 0) yield return Tap(K.UpArrow, 0.2f, 1f);
                 yield return Tap(K.Enter, 0.2f, 1f);
             }
             else
             {
-                if (run.State != RunState.Hub) { Time.timeScale = 1f; run.BackToHub(); }
+                if (run.State != RunState.Hub) { Time.timeScale = 1f; run.EnterHub(); } // also out of a campaign battle
                 Say("", "I will play, and you watch the keys light up on the right. Press Esc to stop at any time.");
                 yield return Wait(6f);
             }

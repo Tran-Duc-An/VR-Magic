@@ -293,7 +293,7 @@ namespace LHAN.Player
             if (State == PlayerState.Dead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-            if (RunManager.Instance != null && (RunManager.Instance.State == RunState.Title || RunManager.Instance.State == RunState.Loadout))
+            if (RunManager.Instance != null && (RunManager.Instance.State.IsTitleMenu() || RunManager.Instance.State == RunState.Loadout))
             {
                 speed = 0f;
                 fighter.Relaxed = false;
@@ -390,9 +390,12 @@ namespace LHAN.Player
             return lastValidRpm;
         }
 
+        /// <summary>Water or mud underfoot. 1 is firm ground.</summary>
+        public float TerrainMultiplier { get; set; } = 1f;
+
         private float SpeedMultiplier()
         {
-            float multiplier = 1f;
+            float multiplier = TerrainMultiplier;
             switch (State)
             {
                 case PlayerState.Dead: return 0f;

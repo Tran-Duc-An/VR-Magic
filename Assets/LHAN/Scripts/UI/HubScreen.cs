@@ -26,6 +26,13 @@ namespace LHAN.UI
             Build();
         }
 
+        private void LateUpdate()
+        {
+            var keyboard = UiInputGate.Keyboard;
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !SceneFlow.Busy && RunManager.Instance != null && RunManager.Instance.State == RunState.Hub)
+                RunManager.Instance.ReturnToTitle();
+        }
+
         private void Build()
         {
             var title = UiFactory.Text(transform, "HeroSelectTitle", Strings.HeroSelectTitle, new Vector2(900f, 80f),
@@ -33,6 +40,7 @@ namespace LHAN.UI
             title.outlineWidth = 0.2f;
             var panel = UiFactory.Image(transform, "HeroCard", new Vector2(480f, 580f), new Vector2(-688f, 0f),
                 "panel_stone_ornate", UiTheme.Panel, true, true);
+            UiFactory.Text(transform, "MainMenu", Strings.HubMainMenu, new Vector2(400f, 36f), new Vector2(0f, 400f), 22, UiTheme.Muted, TextAlignmentOptions.Center, true);
             card = panel.gameObject;
             // Pinned to the left edge so narrow windows do not clip it.
             var rect = panel.rectTransform;

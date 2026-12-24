@@ -1,0 +1,109 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b38c6b35928b54e209eb74adc3157926, type: 3}
+  m_Name: War_ChiLang
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Campaign.WarDef
+  scene: 5
+  title: Chi Lang, 1427
+  sides: Lam Son against Ming
+  briefing: A Ming army is marching south to save its garrisons. You are the bait.
+    Let them see you, run into the pass, and the mountains will do the rest.
+  soldierName: a Lam Son Fighter
+  skinId: v_nguyen
+  meleeId: w_truong_dao
+  rangedId: w_longbow
+  armyColor: {r: 0.6392157, g: 0.20784314, b: 0.16862746, a: 1}
+  armyHat: {fileID: 8979625009109364710, guid: fd9fae4b8e8164fab8417ea89b30e647, type: 3}
+  enemyHealth: 1.15
+  startLine: Let them see you. Then run.
+  areas:
+  - name: The gate of the pass
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      line: Make them angry.
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: A little longer.
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: -1
+    rideLines:
+    - Fall back!
+    - They are following. Good.
+  - name: The marsh
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Stay on firm ground.
+    - enemies:
+      - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Rocks! Keep them in the mud.
+    - enemies:
+      - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: 0
+    momentLine: Now! Raise the flags!
+    strikesFromWave: 1
+    rideLines:
+    - Their supply carts block the road.
+  - name: The blocked road
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: The rear guard wants out.
+    - enemies:
+      - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+      - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Powder carriers! Keep away.
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: -1
+    rideLines:
+    - Their general is ahead, below the hill.
+  boss: {fileID: 11400000, guid: 0245d7203ff954228b07e3bf0d68ac42, type: 2}
+  victoryTitle: The pass is closed.
+  victoryLine: The valley is quiet. The road home is open.
+  defeatTitle: They passed through.
+  defeatLine: The flags are still hidden. Try again.
+  happened: In 1427, Lam Son forces led a Ming relief army into Chi Lang with a pretended
+    retreat. Its cavalry stuck in marshy ground, and its general Lieu Thang (Liu
+    Sheng) was killed.
+  invented: The falling rocks, the duel and the exact places. The Ming riders are
+    shown already on foot.
+  place: {x: 106.56, y: 21.62}

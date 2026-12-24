@@ -33,6 +33,21 @@ namespace LHAN.UI
             if (confirmPanel != null) confirmPanel.SetActive(false);
         }
 
+        private void OnEnable()
+        {
+            bool war = LHAN.Core.RunManager.Instance != null && LHAN.Core.RunManager.Instance.Context.War != null;
+            SetText("Restart", war ? Strings.WarPauseRestart : Strings.PauseRestart);
+            SetText("BackToHub", war ? Strings.WarPauseQuit : Strings.PauseQuit);
+            var question = transform.Find("RestartConfirm/Question")?.GetComponent<TMP_Text>();
+            if (question != null) question.text = war ? Strings.WarRestartConfirm : Strings.RestartConfirmTitle;
+        }
+
+        private void SetText(string row, string value)
+        {
+            var label = transform.Find(row)?.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = value;
+        }
+
         public void BindNavigator(UiPoseNavigator value)
         {
             if (navigator != null)

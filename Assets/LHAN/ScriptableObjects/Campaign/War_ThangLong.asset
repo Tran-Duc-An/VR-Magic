@@ -1,0 +1,106 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b38c6b35928b54e209eb74adc3157926, type: 3}
+  m_Name: War_ThangLong
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Campaign.WarDef
+  scene: 6
+  title: Thang Long, 1592
+  sides: Le and Trinh against Mac
+  briefing: Two courts, one country. After decades of civil war, the Le and Trinh
+    army stands before the capital. Break the wall and reach the palace gate.
+  soldierName: a Le Revival Soldier
+  skinId: v_letrunghung
+  meleeId: w_dao
+  rangedId: w_crossbow
+  armyColor: {r: 0.23921569, g: 0.41960785, b: 0.28627452, a: 1}
+  armyHat: {fileID: 4579734806554105213, guid: cac99e018a1c345db917356d0a6cc380, type: 3}
+  enemyHealth: 1.25
+  startLine: Tonight we go in.
+  areas:
+  - name: The outer wall
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Clear the barricade.
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: 1
+    momentLine: Cannon! Fire!
+    strikesFromWave: -1
+    rideLines:
+    - Through the gap!
+    - The street is burning.
+  - name: The burning street
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: The middle of the street is safe.
+    - enemies:
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Keep moving. The fire is spreading.
+    - enemies:
+      - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+      - {fileID: 11400000, guid: d75cce4fdbeb745039398c51a954740a, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: 0
+    momentLine: The roofs are catching fire!
+    strikesFromWave: -1
+    rideLines:
+    - The market is empty. The people have fled.
+  - name: The market square
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: The palace guard!
+    - enemies:
+      - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: 1
+    rideLines:
+    - One man stands at the palace gate.
+  boss: {fileID: 11400000, guid: 762071e86b91a46f6ba74fb1fd2137c9, type: 2}
+  victoryTitle: The gate is open.
+  victoryLine: The war between brothers is over. For now.
+  defeatTitle: The gate still stands.
+  defeatLine: The night is not over.
+  happened: 'In 1592, Trinh Tung''s army took Thang Long from the Mac in the name
+    of the Le kings. It was a civil war: Vietnamese fought Vietnamese.'
+  invented: The falling wall, the burning street, the duel and the exact places.
+  place: {x: 105.84, y: 21.02}

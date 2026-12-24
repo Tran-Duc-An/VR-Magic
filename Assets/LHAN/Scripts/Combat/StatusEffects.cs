@@ -9,13 +9,16 @@ namespace LHAN.Combat
         private Team burnSource = Team.Player;
         private Health health;
 
+        /// <summary>Water or mud underfoot. 1 is firm ground.</summary>
+        public float TerrainMultiplier { get; set; } = 1f;
+
         public float SpeedMultiplier
         {
             get
             {
                 if (Time.time < freezeUntil) return 0f;
-                if (Time.time < chillUntil) return 0.6f;
-                return 1f;
+                if (Time.time < chillUntil) return 0.6f * TerrainMultiplier;
+                return TerrainMultiplier;
             }
         }
         public bool IsFrozen => Time.time < freezeUntil;
