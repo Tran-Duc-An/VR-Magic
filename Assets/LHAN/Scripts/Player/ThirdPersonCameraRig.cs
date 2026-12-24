@@ -48,6 +48,7 @@ namespace LHAN.Player
         [SerializeField] private Transform target;
         [SerializeField] private LayerMask collisionMask;
         [SerializeField] private bool bossRoom;
+        [SerializeField] private float farClip = FarClip;
 
         private Camera attachedCamera;
         private PlayerController player;
@@ -84,6 +85,17 @@ namespace LHAN.Player
         public bool BossRoom { get => bossRoom; set => bossRoom = value; }
         public float CurrentOrbitDistance => orbitDistance;
 
+        private Vector3 glanceAt;
+        private float glanceUntil = -1f;
+        public bool Glancing => Time.time < glanceUntil;
+
+        /// <summary>Looks at one big event for a moment, then back. Only the camera turns, never the player.</summary>
+        public void Glance(Vector3 point, float seconds)
+        {
+            glanceAt = point;
+            glanceUntil = Time.time + seconds;
+        }
+
         private void Awake()
         {
             attachedCamera = GetComponent<Camera>();
@@ -117,10 +129,17 @@ namespace LHAN.Player
             if (!initialized) attachedCamera.fieldOfView = BaseFov;
             FittingLight(false);
             Vector3 targetPivot = target.position + Vector3.up * FollowHeight;
+            if (Glancing) targetPivot += Vector3.up * 1.7f; // over walls, gates and heads
             GetTrackingOffsets(out float gazeX, out float pitchRelative);
 
             float targetYaw = target.eulerAngles.y + 12f * gazeX;
             float targetPitch = BasePitch + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f + MouseLook.Pitch;
+            if (Glancing)
+            {
+                Vector3 to = glanceAt - targetPivot;
+                targetYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                targetPitch = Mathf.Clamp(-Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg + 4f, -14f, 25f);
+            }
             bool useBossDistance = bossRoom ||
                 (RunManager.Instance != null &&
                  (RunManager.Instance.State == RunState.BossIntro || RunManager.Instance.State == RunState.BossFight));
@@ -145,7 +164,9 @@ namespace LHAN.Player
                 bool dodging = player != null && player.State == PlayerState.Dodging;
                 pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity,
                     dodging ? 0.03f : PositionSmoothTime, Mathf.Infinity, dt);
-                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, mouse ? MouseSmoothTime : YawSmoothTime,
+                // Swing slowly to and from a glance; otherwise a hand on the mouse expects no lag.
+                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity,
+                    Time.time < glanceUntil + 0.6f ? 0.28f : mouse ? MouseSmoothTime : YawSmoothTime,
                     Mathf.Infinity, dt);
                 pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity, mouse ? MouseSmoothTime : PitchSmoothTime,
                     Mathf.Infinity, dt);
@@ -264,7 +285,7 @@ namespace LHAN.Player
         {
             if (attachedCamera == null || cameraConfigured) return;
             attachedCamera.nearClipPlane = NearClip;
-            attachedCamera.farClipPlane = FarClip;
+            attachedCamera.farClipPlane = farClip;
             attachedCamera.fieldOfView = BaseFov;
             if (collisionMask.value == 0)
             {

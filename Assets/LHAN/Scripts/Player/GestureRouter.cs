@@ -48,7 +48,7 @@ namespace LHAN.Player
                 else if (action == GestureAction.ConfirmHold) ConfirmInHub();
                 return;
             }
-            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state == RunState.Title ||
+            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state.IsTitleMenu() ||
                          state == RunState.AbilitySelect || state == RunState.Loadout || state == RunState.Victory || state == RunState.Death;
 
             if (isMenu) return;

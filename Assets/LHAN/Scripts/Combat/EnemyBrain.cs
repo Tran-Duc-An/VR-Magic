@@ -106,6 +106,7 @@ namespace LHAN.Combat
             Def = def;
             room = ownerRoom;
             champion = isChampion;
+            TerrainMultiplier = 1f;
             if (def == null) { Debug.LogError("EnemyBrain.Init requires an EnemyDef.", this); return; }
             health.Configure(LHAN.Combat.Team.Enemy,
                 Mathf.CeilToInt(def.hp * Mathf.Max(0.01f, healthScale) * (champion ? def.championHpMultiplier : 1f)));
@@ -374,8 +375,12 @@ namespace LHAN.Combat
             Die();
         }
 
+        /// <summary>Ground under the feet: 1 = firm, lower in mud and water. Set by the campaign each frame.</summary>
+        public float TerrainMultiplier { get; set; } = 1f;
+
         private void MoveTo(Vector3 destination, float speed)
         {
+            speed *= TerrainMultiplier;
             if (speed <= 0f) return;
             // Around cover the flow field leads; in the open, walk straight to the spot the mind picked.
             if (flowField != null && !sight && playerTransform != null)
@@ -486,6 +491,8 @@ namespace LHAN.Combat
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);
             var drop = LHAN.Combat.Loot.LootResolver.RollEnemyDrop(Def,
                 LHAN.Combat.Loot.LootResolver.CurrentRunLootRandom(GetInstanceID()));
+            // The campaign has no gold.
+            if (drop.Kind == LootKind.Gold && RunManager.Instance != null && RunManager.Instance.Context.War != null) drop.Amount = 0;
             if (drop.Amount > 0) LHAN.Combat.Loot.LootPickup.Spawn(drop, transform.position + Vector3.up * 0.25f);
             // NFR-MNT-01: gameplay randomness goes through Rng, keyed by the run seed and the enemy's position.
             int runSeed = RunManager.Instance != null ? RunManager.Instance.Context.Seed : 1;

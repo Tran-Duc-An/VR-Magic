@@ -112,13 +112,27 @@ namespace LHAN.Core
         private static bool NeedsScene(SceneId id)
             => SceneFlow.Instance != null && (SceneFlow.Instance.Context == null || SceneFlow.Instance.Context.id != id);
 
-        public void ShowTitle() => SetState(RunState.Title);
+        public void ShowTitle()
+        {
+            Context.War = null;
+            Time.timeScale = 1f;
+            SetState(RunState.Title);
+        }
+
+        /// <summary>Back to the title screen from anywhere; a run or battle in progress ends.</summary>
+        public void ReturnToTitle()
+        {
+            DestroyBoss();
+            if (NeedsScene(SceneId.Title)) SceneFlow.Instance.Load(SceneId.Title, ShowTitle);
+            else ShowTitle();
+        }
 
         /// <summary>Play was pressed directly in a content scene.</summary>
         public void AdoptScene(SceneId id)
         {
             if (id == SceneId.Title) ShowTitle();
             else if (id == SceneId.Hub) EnterHub();
+            else if (id.IsWar()) StartWar(id);
             else
             {
                 ApplyHeroToPlayer();
@@ -129,6 +143,7 @@ namespace LHAN.Core
         public void ConfirmTitle()
         {
             if (State != RunState.Title) return;
+            RememberMode(0);
             if (NeedsScene(SceneId.Hub)) SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
             else SetState(RunState.Hub);
         }
@@ -373,9 +388,125 @@ namespace LHAN.Core
             audioManager?.HandleMusicEvent(MusicEvent.Resume);
         }
 
+        // Campaign battles (docs/CAMPAIGN_MODE.md §11). WarDirector runs the fight; this keeps the run state and the checkpoint.
+        private LHAN.Campaign.WarProgress warProgress = new LHAN.Campaign.WarProgress();
+        public LHAN.Campaign.WarProgress WarProgress => warProgress;
+        /// <summary>The battle chosen on the campaign map.</summary>
+        public LHAN.Campaign.WarDef SelectedWar { get; private set; }
+
+        private void RememberMode(int mode)
+        {
+            if (Practice) return;
+            PlayerPrefs.SetInt(LHAN.Campaign.CampaignSave.KeyLastMode, mode);
+            PlayerPrefs.Save();
+        }
+
+        public void OpenCampaign()
+        {
+            DestroyBoss();
+            RememberMode(1);
+            if (NeedsScene(SceneId.Title)) { SceneFlow.Instance.Load(SceneId.Title, OpenCampaign); return; }
+            Context.War = null;
+            Time.timeScale = 1f;
+            SetState(RunState.CampaignMap);
+        }
+
+        public void OpenBriefing(LHAN.Campaign.WarDef war)
+        {
+            if (State != RunState.CampaignMap || war == null) return;
+            SelectedWar = war;
+            SetState(RunState.WarBriefing);
+        }
+
+        /// <summary>A battle from its beginning.</summary>
+        public void StartWar(SceneId war)
+        {
+            warProgress = new LHAN.Campaign.WarProgress();
+            EnterWar(war);
+        }
+
+        private void EnterWar(SceneId war)
+        {
+            if (NeedsScene(war))
+            {
+                SceneFlow.Instance.Load(war, () => EnterWar(war));
+                return;
+            }
+            Time.timeScale = 1f;
+            PlayerHabits.Current.Reset();
+            AttackDirector.Current.Clear();
+            currentRoom = null;
+            Context.NewRun(RandomSeed());
+            Context.War = war;
+            Context.Boons = warProgress.Boons;
+            Context.Stats.startTime = Time.unscaledTime - warProgress.Seconds;
+            Context.Stats.kills = warProgress.Kills;
+            SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.FloorExplore, 1);
+            var director = FindFirstObjectByType<LHAN.Campaign.WarDirector>();
+            if (director != null) director.Begin(warProgress);
+            else Debug.LogError("[LHAN] " + war + " has no WarDirector.");
+        }
+
+        /// <summary>Time and defeated enemies count across retries.</summary>
+        private void KeepWarStats()
+        {
+            warProgress.Seconds = Time.unscaledTime - Context.Stats.startTime;
+            warProgress.Kills = Context.Stats.kills;
+        }
+
+        public void NotifyWarFight(bool fighting)
+        {
+            SetState(fighting ? RunState.RoomCombat : RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(fighting ? MusicEvent.CombatStarted : MusicEvent.RoomCleared, 1);
+        }
+
+        /// <summary>A checkpoint: pick one of three boons, without the ones that only help with gold.</summary>
+        public void OfferWarBoon(int checkpoint)
+        {
+            var pool = new List<BoonDef>();
+            foreach (var boon in DataCatalog.FindAll<BoonDef>())
+                if (boon != null && boon.id != "b_gold_rush" && boon.id != "b_magnet") pool.Add(boon);
+            pool.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            BoonChoices = BoonPool.DrawChoices(pool.ToArray(), Context.Boons, BoonPool.ChoiceCount,
+                Rng.For(Context.Seed, 1, RngStream.Ui, 300 + checkpoint), false);
+            BoonIsStarter = false;
+            Time.timeScale = 0f;
+            SetState(RunState.BoonChoice);
+            audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, 1);
+        }
+
+        public void EnterWarBoss(RoomRuntime room, BossDef boss)
+        {
+            DestroyBoss();
+            pendingBossRoom = room;
+            PendingBoss = boss;
+            bossIntroUntil = Time.time + 2.5f;
+            SetState(RunState.BossIntro);
+            audioManager?.HandleMusicEvent(MusicEvent.BossIntro, 1);
+        }
+
+        public void NotifyWarWon()
+        {
+            if (!(Context.War is SceneId war)) return;
+            KeepWarStats();
+            var save = LHAN.Campaign.CampaignSave.Load();
+            save.AddWin(war, warProgress.Seconds);
+            save.Store();
+            NotifyBossDefeated();
+        }
+
         public void RestartRun()
         {
             DestroyBoss();
+            if (Context.War is SceneId war)
+            {
+                // After a win it starts again from the beginning; otherwise from the last checkpoint. A fresh scene puts everything back.
+                if (State == RunState.Victory) warProgress = new LHAN.Campaign.WarProgress();
+                else if (State != RunState.Death) KeepWarStats();
+                SceneFlow.Instance.Load(war, () => EnterWar(war));
+                return;
+            }
             if (dungeonBuilder != null) dungeonBuilder.Clear();
             Time.timeScale = 1f;
             StartRun(RandomSeed());
@@ -383,12 +514,15 @@ namespace LHAN.Core
 
         public void BackToHub()
         {
+            // "Back" means the map in a battle and the hub in the dungeon.
+            if (Context.War != null) { OpenCampaign(); return; }
             DestroyBoss();
             EnterHub();
         }
 
         public void EnterHub()
         {
+            Context.War = null;
             if (NeedsScene(SceneId.Hub))
             {
                 SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
@@ -508,7 +642,7 @@ namespace LHAN.Core
             var all = DataCatalog.FindAll<BossDef>();
             var bosses = new List<BossDef>();
             foreach (var def in all)
-                if (def != null) bosses.Add(def);
+                if (def != null && !def.campaignOnly) bosses.Add(def);
             if (bosses.Count == 0) return null;
             bosses.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
             // §2.15: one boss per run. There is one now; more would be chosen by the run's seed.
@@ -609,6 +743,12 @@ namespace LHAN.Core
             }
             Time.timeScale = 1f;
             audioManager?.HandleMusicEvent(MusicEvent.BoonClosed, Context.FloorIndex);
+            if (Context.War != null)
+            {
+                SetState(RunState.FloorPlay);
+                LHAN.Campaign.WarDirector.Current?.BoonTaken(Context.Boons);
+                return;
+            }
             SetState(RunState.FloorLoading);
             BuildCurrentFloor();
         }
@@ -638,6 +778,12 @@ namespace LHAN.Core
         public void NotifyPlayerDied()
         {
             Context.Stats.endTime = Time.unscaledTime;
+            if (Context.War != null)
+            {
+                KeepWarStats();
+                warProgress.DefeatsHere++;
+                warProgress.Defeats++;
+            }
             SetState(RunState.Death);
             audioManager?.HandleMusicEvent(MusicEvent.Death, Context.FloorIndex);
         }

@@ -222,9 +222,10 @@ namespace LHAN.UI
                 float mirroredX = 1f - handPosition.x;
                 return mirroredX < 0.5f ? 0 : 1;
             }
-            if ((axis == UiSelectionAxis.PauseRows || axis == UiSelectionAxis.StepRows) && !handLastMoved)
+            bool upright = axis == UiSelectionAxis.PauseRows || axis == UiSelectionAxis.StepRows || axis == UiSelectionAxis.Vertical;
+            if (upright && !handLastMoved)
                 return Mathf.Clamp(Mathf.FloorToInt(Mathf.InverseLerp(20f, -20f, headPitch) * count), 0, count - 1);
-            float value = axis == UiSelectionAxis.PauseRows || axis == UiSelectionAxis.StepRows
+            float value = upright
                 ? Mathf.InverseLerp(0.85f, 0.25f, handPosition.y)
                 : 1f - handPosition.x;
             return Mathf.Clamp(Mathf.FloorToInt(Mathf.Clamp01(value) * count), 0, count - 1);

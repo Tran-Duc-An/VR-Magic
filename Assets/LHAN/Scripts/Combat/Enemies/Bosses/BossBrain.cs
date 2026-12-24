@@ -247,12 +247,17 @@ namespace LHAN.Combat
             if (defeated) return;
             defeated = true;
             if (phaseRoutine != null) StopCoroutine(phaseRoutine);
-            fighter?.Die();
+            Fall();
             AimTargets.Unregister(this);
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);
-            RunManager.Instance?.NotifyBossDefeated();
+            // A campaign battle has its own ending.
+            if (LHAN.Campaign.WarDirector.Current != null) LHAN.Campaign.WarDirector.Current.BossBeaten();
+            else RunManager.Instance?.NotifyBossDefeated();
             Died?.Invoke();
         }
+
+        /// <summary>How the boss goes down.</summary>
+        protected virtual void Fall() => fighter?.Die();
 
         public event System.Action Died;
     }

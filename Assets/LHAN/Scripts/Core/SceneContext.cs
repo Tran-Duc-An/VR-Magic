@@ -3,7 +3,7 @@ using UnityEngine.SceneManagement;
 
 namespace LHAN.Core
 {
-    public enum SceneId { Title, Hub, Dungeon }
+    public enum SceneId { Title, Hub, Dungeon, War_BachDang, War_NhuNguyet, War_ChiLang, War_ThangLong }
 
     /// <summary>GDD §5.1: marks a content scene and holds its inactive root until Boot is ready.</summary>
     [DefaultExecutionOrder(-900)]

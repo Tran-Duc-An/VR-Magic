@@ -1,0 +1,110 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b38c6b35928b54e209eb74adc3157926, type: 3}
+  m_Name: War_BachDang
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Campaign.WarDef
+  scene: 3
+  title: Bach Dang, 1288
+  sides: Tran against Yuan
+  briefing: The Yuan fleet is sailing home. We have filled the riverbed with iron-tipped
+    stakes. Lead them in, and hold them until the tide falls.
+  soldierName: a Tran Vanguard
+  skinId: v_tran
+  meleeId: w_dao
+  rangedId: w_longbow
+  armyColor: {r: 0.37254903, g: 0.45882353, b: 0.5882353, a: 1}
+  armyHat: {fileID: 7973891228874770503, guid: 733c3126c331d4c25bbe9b9e03a66e96, type: 3}
+  enemyHealth: 1
+  startLine: Wait for the tide.
+  areas:
+  - name: The mangrove landing
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      line: Clear the landing.
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: -1
+    rideLines:
+    - There is their fleet.
+    - Under this water stand our stakes.
+  - name: The stake field
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Keep them here!
+    - enemies:
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Hold on. The tide is turning.
+    - enemies:
+      - {fileID: 11400000, guid: 8f1270a90e86947c48cd91c916581c8f, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    momentAfterWave: 1
+    momentLine: The tide is going out!
+    strikesFromWave: -1
+    rideLines:
+    - The river is empty.
+    - Their ships are stuck. Attack!
+  - name: The stranded fleet
+    waves:
+    - enemies:
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 24e4144daca0243639ea8c86d756888d, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: 
+    - enemies:
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 53c154c10f8eb43188abe4471ef829e8, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: 0579b157948c24fb483b4e701a6bff06, type: 2}
+      - {fileID: 11400000, guid: bf65a877a39de45508db3423a84986db, type: 2}
+      line: Arrows! Leave the circles.
+    momentAfterWave: -1
+    momentLine: 
+    strikesFromWave: 1
+    rideLines:
+    - The flagship. Their commander is aboard.
+  boss: {fileID: 11400000, guid: 99d8593cc88ac42f5bf6abca30e0dae3, type: 2}
+  victoryTitle: The river has won.
+  victoryLine: Omar is taken prisoner. The fleet is stuck fast.
+  defeatTitle: The fleet got through.
+  defeatLine: Hold them until the water falls.
+  happened: On 9 April 1288, Tran Hung Dao's forces trapped a Yuan fleet on the Bach
+    Dang river. Iron-tipped stakes held the ships as the tide fell. Its commander
+    Omar was captured.
+  invented: The duel on the flagship, the people you fought and the exact places.
+  place: {x: 106.72, y: 20.93}

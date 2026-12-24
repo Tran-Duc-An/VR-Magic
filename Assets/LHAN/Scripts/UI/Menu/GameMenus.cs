@@ -13,6 +13,7 @@ namespace LHAN.UI
         private static bool Playing => In(RunState.FloorPlay, RunState.RoomCombat, RunState.BossIntro, RunState.BossFight);
         private static bool Paused => In(RunState.Paused);
         private static bool InRun => Playing || Paused;
+        private static bool InWar => Run != null && Run.Context.War != null;
 
         public static GameMenuItem[] Build(GameMenuBar bar) => new[]
         {
@@ -21,8 +22,12 @@ namespace LHAN.UI
             GameMenuItem.Menu("Game",
                 GameMenuItem.Toggle(() => Paused ? "Resume" : "Pause", () => { if (Paused) Run.Resume(); else Run.RequestPause(); }, "Esc", () => InRun),
                 GameMenuItem.Line(),
-                GameMenuItem.Command("Restart Run…", () => Ask(bar, true, "Restart this run?", "You start again on floor 1 and lose this run's progress.", "Restart", () => Run.RestartRun()), "", () => InRun),
-                GameMenuItem.Command("Return to Hub…", () => Ask(bar, true, "Return to the hub?", "This run ends and its progress is lost.", "Return", () => Run.BackToHub()), "", () => InRun),
+                GameMenuItem.Toggle(() => InWar ? "Back to Last Checkpoint…" : "Restart Run…", () => Ask(bar, true, InWar ? "Go back to the last checkpoint?" : "Restart this run?",
+                    InWar ? "You fight again from the last banner you raised." : "You start again on floor 1 and lose this run's progress.", InWar ? "Go Back" : "Restart", () => Run.RestartRun()), "", () => InRun),
+                GameMenuItem.Toggle(() => InWar ? "Return to Campaign Map…" : "Return to Hub…", () => Ask(bar, true, InWar ? "Return to the campaign map?" : "Return to the hub?",
+                    InWar ? "This battle ends and its progress is lost." : "This run ends and its progress is lost.", "Return", () => Run.BackToHub()), "", () => InRun),
+                GameMenuItem.Command("Return to Main Menu…", () => Ask(bar, InRun, "Return to the main menu?", InWar ? "This battle ends and its progress is lost." : "This run ends and its progress is lost.", "Return",
+                    () => Run.ReturnToTitle()), "", () => Run != null && Run.State != RunState.Title && !SceneFlow.Busy),
                 GameMenuItem.Line(),
                 GameMenuItem.Menu("Mouse Speed", MouseSpeed("Slow", 0.5f), MouseSpeed("Normal", 1f), MouseSpeed("Fast", 1.6f), MouseSpeed("Very Fast", 2.4f)),
                 GameMenuItem.Command("Play with Webcam", () => TrackingInputHub.Instance.WebcamOn = !TrackingInputHub.Instance.WebcamOn, "",

@@ -15,6 +15,7 @@ namespace LHAN.UI
         private void Awake()
         {
             bossName = transform.Find("BossName")?.GetComponent<TMP_Text>();
+            if (bossName != null) { bossName.enableAutoSizing = true; bossName.fontSizeMax = bossName.fontSize; bossName.fontSizeMin = 18f; }
             phaseLabel = transform.Find("PhaseLabel")?.GetComponent<TMP_Text>();
             fill = transform.Find("Bar/Fill")?.GetComponent<Image>();
             phaseOne = transform.Find("PhaseOne")?.GetComponent<Image>();

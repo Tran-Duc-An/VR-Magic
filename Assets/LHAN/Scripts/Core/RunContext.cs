@@ -11,6 +11,8 @@ namespace LHAN.Core
         public BoonDef[] Boons = new BoonDef[0];
         public object CurrentFloor;
         public object ChosenBoss;
+        /// <summary>The campaign battle being played, or null in the dungeon (docs/CAMPAIGN_MODE.md).</summary>
+        public SceneId? War;
 
         public void NewRun(int seed)
         {
@@ -23,6 +25,7 @@ namespace LHAN.Core
             Boons = new BoonDef[0];
             CurrentFloor = null;
             ChosenBoss = null;
+            War = null;
         }
     }
 }

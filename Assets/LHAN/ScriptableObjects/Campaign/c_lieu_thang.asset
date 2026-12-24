@@ -1,0 +1,36 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000005, type: 3}
+  m_Name: c_lieu_thang
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.BossDef
+  campaignOnly: 1
+  id: c_lieu_thang
+  nameLine: Lieu Thang, Ming General
+  quipLine: '"Peasants in the mud."'
+  modelKey: b_rattlebones
+  rightHandProp: p_bossword
+  leftHandProp: 
+  musicKey: Music_Boss_Rattlebones
+  movesetJson: 
+  prefab: {fileID: 3994868915015722977, guid: 304ef04abc8e14521bb3cf4cbf211639, type: 3}
+  hp: 300
+  contactDamage: 0
+  speed: 2.8
+  modelScale: 1.18
+  hoverHeight: 0
+  chillSlowMultiplier: 0.2
+  twoHanded: 1
+  immuneToKnockback: 1
+  immuneToFreeze: 1
+  phaseThresholds:
+  - 0.6
+  - 0.25

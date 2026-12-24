@@ -146,6 +146,24 @@ namespace LHAN.UI
         public const string BossA_Name = "SIR RATTLEBONES";
         public const string BossA_Quip = "Holds the relic. Will not share.";
 
+        // Campaign (docs/CAMPAIGN_MODE.md §10). The words of each battle are in its WarDef.
+        public const string ModeDungeon = "DUNGEON RUN", ModeCampaign = "CAMPAIGN";
+        public const string ModeDungeonLine = "Random rooms, any hero", ModeCampaignLine = "Four historic battles";
+        public const string CampaignTitle = "Campaign", CampaignMapNote = "Sketch map of northern Vietnam";
+        public const string CampaignHint = "Up / Down or raise a hand to choose.  Enter or pinch and hold to confirm.  Esc goes back.";
+        public const string WarLocked = "Locked", WarWon = "Won";
+        public const string WarLockedLine = "Win {0} first.";
+        public const string WarStart = "To Battle", WarBack = "Back";
+        public const string WarSoldier = "You are";
+        public const string WarWayOpen = "The way is open.", WarAgain = "Once more!";
+        public const string WarEasier = "Once more! The enemy is tired.";
+        public const string WarEndMap = "Campaign Map", WarEndRetry = "Try Again", WarEndReplay = "Fight Again";
+        public const string WarDefeats = "Defeats";
+        public const string WarHappened = "What happened", WarInvented = "Made up for the game";
+        public const string WarPauseRestart = "Last Checkpoint", WarPauseQuit = "Campaign Map";
+        public const string WarRestartConfirm = "Go back to the last checkpoint?";
+        public const string HubMainMenu = "Esc  Main Menu";
+
         public const string VictoryTitle = "RELIC RETURNED";
         public const string DeathTitle = "YOU GOT BONKED";
         public const string RestartPrompt = "Look at a button, pinch and hold";

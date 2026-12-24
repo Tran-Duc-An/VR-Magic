@@ -30,6 +30,8 @@ namespace LHAN.UI
         private PauseMenu pause;
         private RunEndScreen runEnd;
         private TitleScreen title;
+        private CampaignMapScreen campaign;
+        private WarBriefingScreen briefing;
         private AbilitySelectScreen ability;
         private LoadoutScreen loadoutScreen;
         private HeroSkill heroSkill;
@@ -88,6 +90,8 @@ namespace LHAN.UI
             if (screens != null)
             {
                 title = BuildScreen<TitleScreen>("TitleScreen");
+                campaign = BuildScreen<CampaignMapScreen>("CampaignMapScreen");
+                briefing = BuildScreen<WarBriefingScreen>("WarBriefingScreen");
                 ability = BuildScreen<AbilitySelectScreen>("AbilitySelectScreen");
                 loadoutScreen = BuildScreen<LoadoutScreen>("LoadoutScreen");
             }
@@ -241,6 +245,13 @@ namespace LHAN.UI
             var manager = RunManager.Instance;
             if (manager == null || floorLabel == null) return;
             if (roomTagActive) return;
+            if (manager.Context.War != null)
+            {
+                var war = LHAN.Campaign.WarDirector.Current;
+                if (war != null && war.def != null && floorLabel.text != war.ProgressText) floorLabel.text = war.ProgressText;
+                lastFloorLabelFloor = -1;
+                return;
+            }
             int floor = manager.Context.FloorIndex;
             int roomCount = manager.CurrentPlan != null ? manager.CurrentPlan.Rooms.Count : 0;
             if (floor == lastFloorLabelFloor && roomCount == lastFloorLabelRoomCount) return;
@@ -315,6 +326,7 @@ namespace LHAN.UI
                 {
                     // §1.2: boss intro title card (name 48 px, quip 28 px) for 2.5 s.
                     var def = RunManager.Instance != null ? RunManager.Instance.PendingBoss : null;
+                    if (bossTitleName != null) { bossTitleName.enableAutoSizing = true; bossTitleName.fontSizeMin = 28f; bossTitleName.fontSizeMax = 48f; }
                     if (bossTitleName != null)
                         bossTitleName.text = def != null && !string.IsNullOrEmpty(def.nameLine)
                             ? def.nameLine : Strings.BossA_Name;
@@ -338,9 +350,10 @@ namespace LHAN.UI
                 state == RunState.BossIntro || state == RunState.BossFight;
 
             SetHudVisible("HUD_Vitals", playState);
-            SetHudVisible("HUD_Gold", playState);
+            bool war = RunManager.Instance != null && RunManager.Instance.Context.War != null;
+            SetHudVisible("HUD_Gold", playState && !war);
             SetHudVisible("HUD_FloorLabel", playState);
-            SetHudVisible("HUD_Minimap", playState);
+            SetHudVisible("HUD_Minimap", playState && !war);
             SetHudVisible("HUD_Loadout", playState);
             SetHudVisible("HUD_CrankGauge", playState || hubState);
             SetHudVisible("HUD_HandChip", playState || hubState);
@@ -358,6 +371,8 @@ namespace LHAN.UI
             if (UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
             SetScreen("TitleScreen", state == RunState.Title);
+            SetScreen("CampaignMapScreen", state == RunState.CampaignMap);
+            SetScreen("WarBriefingScreen", state == RunState.WarBriefing);
             SetScreen("AbilitySelectScreen", state == RunState.AbilitySelect);
             SetScreen("LoadoutScreen", state == RunState.Loadout);
             SetScreen("HubScreen", hubState);
@@ -366,6 +381,8 @@ namespace LHAN.UI
             SetScreen("RunEndScreen", endState);
             // Unbind first, then bind the visible screen, so only it configures the navigator.
             title?.BindNavigator(null);
+            campaign?.BindNavigator(null);
+            briefing?.BindNavigator(null);
             ability?.BindNavigator(null);
             loadoutScreen?.BindNavigator(null);
             boon?.BindNavigator(null);
@@ -373,6 +390,8 @@ namespace LHAN.UI
             runEnd?.BindNavigator(null);
             navigator?.Configure(0, UiSelectionAxis.Horizontal);
             if (state == RunState.Title) title?.BindNavigator(navigator);
+            if (state == RunState.CampaignMap) campaign?.BindNavigator(navigator);
+            if (state == RunState.WarBriefing) briefing?.BindNavigator(navigator);
             if (state == RunState.AbilitySelect) ability?.BindNavigator(navigator);
             if (state == RunState.Loadout) loadoutScreen?.BindNavigator(navigator);
             if (boonState) boon?.BindNavigator(navigator);
@@ -425,7 +444,8 @@ namespace LHAN.UI
         private static void SaveRunResult(bool victory)
         {
             var manager = RunManager.Instance;
-            if (manager == null || manager.Practice) return;
+            // Campaign battles must not count as dungeon runs or best times.
+            if (manager == null || manager.Practice || manager.Context.War != null) return;
             PlayerPrefs.SetInt(SaveData.KeyRuns, PlayerPrefs.GetInt(SaveData.KeyRuns, 0) + 1);
             PlayerPrefs.Save();
             if (!victory) return;

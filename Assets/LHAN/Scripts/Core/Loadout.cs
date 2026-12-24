@@ -71,6 +71,18 @@ namespace LHAN.Core
         }
 
         public void Wear(SkinDef skin) { if (Array.IndexOf(skins, skin) >= 0) Skin = skin; }
+        /// <summary>Exact gear by id, for a campaign soldier. False if something is missing.</summary>
+        public bool Equip(string skinId, string meleeId, string rangedId)
+        {
+            var skin = Array.Find(skins, s => s.id == skinId);
+            var a = Array.Find(melee, w => w.id == meleeId);
+            var b = Array.Find(ranged, w => w.id == rangedId);
+            Skin = skin ?? Skin;
+            Melee = a ?? Melee;
+            Ranged = b ?? Ranged;
+            return skin != null && a != null && b != null;
+        }
+
         public void StepSkin(int direction) => Skin = Step(skins, Skin, direction);
         public void StepMelee(int direction) => Melee = Step(melee, Melee, direction);
         public void StepRanged(int direction) => Ranged = Step(ranged, Ranged, direction);

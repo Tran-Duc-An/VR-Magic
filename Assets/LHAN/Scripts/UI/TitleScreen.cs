@@ -5,12 +5,9 @@ using UnityEngine.UI;
 
 namespace LHAN.UI
 {
-    /// <summary>§6.6 Title, built at runtime; shown once per launch over the Hub.</summary>
-    public sealed class TitleScreen : MonoBehaviour
+    /// <summary>§6.6 Title, built at runtime; choose between the dungeon and the campaign.</summary>
+    public sealed class TitleScreen : MenuList
     {
-        private Image ring;
-        private UiPoseNavigator navigator;
-
         private void Awake()
         {
             // Menu on a dark strip at the left, the fighters stay in view on the right.
@@ -26,37 +23,27 @@ namespace LHAN.UI
             UiFactory.Text(menu, "Subtitle", Strings.HubSubtitle, new Vector2(800f, 60f), new Vector2(0f, 96f),
                 36, UiTheme.Ink, TextAlignmentOptions.Center, true);
             UiFactory.Image(menu, "Divider", new Vector2(640f, 24f), new Vector2(0f, 34f), "divider_ornate_gold", null, true);
-            var button = UiFactory.Button(menu, "Play", "PLAY", new Vector2(400f, 96f), new Vector2(0f, -110f), 42);
-            button.onClick.AddListener(Confirm);
-            ring = UiFactory.Image(button.transform, "HoldRing", new Vector2(330f, 6f), new Vector2(0f, -30f), null,
-                UiTheme.Ember, true);
-            UiFactory.SetFill(ring, 0f);
-            UiFactory.Text(menu, "Prompt", Strings.TitlePrompt, new Vector2(800f, 44f), new Vector2(0f, -210f),
+            SetRows(Mode(menu, "Dungeon", Strings.ModeDungeon, Strings.ModeDungeonLine, -70f), Mode(menu, "Campaign", Strings.ModeCampaign, Strings.ModeCampaignLine, -210f));
+            UiFactory.Text(menu, "Prompt", Strings.TitlePrompt, new Vector2(800f, 44f), new Vector2(0f, -330f),
                 UiTheme.BodySize, UiTheme.Muted, TextAlignmentOptions.Center, true);
         }
 
-        public void BindNavigator(UiPoseNavigator value)
+        private static Button Mode(Transform menu, string name, string label, string line, float y)
         {
-            if (navigator != null)
-            {
-                navigator.Confirmed -= Confirm;
-                navigator.HoldProgressChanged -= SetHoldProgress;
-            }
-            navigator = value;
-            if (navigator == null) return;
-            navigator.Configure(1, UiSelectionAxis.Horizontal, 0);
-            navigator.Confirmed += Confirm;
-            navigator.HoldProgressChanged += SetHoldProgress;
+            var button = UiFactory.Button(menu, name, label, new Vector2(560f, 120f), new Vector2(0f, y), 40);
+            ((RectTransform)button.transform.Find("Label")).anchoredPosition = new Vector2(0f, 16f);
+            UiFactory.Text(button.transform, "Line", line, new Vector2(500f, 32f), new Vector2(0f, -22f), 22, UiTheme.Ink, TextAlignmentOptions.Center, true);
+            return button;
         }
 
-        private void OnDestroy() => BindNavigator(null);
+        /// <summary>The campaign the first time, then whatever was played last.</summary>
+        protected override int FirstRow => PlayerPrefs.GetInt(LHAN.Campaign.CampaignSave.KeyLastMode, 1);
 
-        private void SetHoldProgress(float progress) => UiFactory.SetFill(ring, progress);
-
-        private static void Confirm()
+        protected override void Activate(int row)
         {
-            LHAN.Audio.AudioManager.Instance?.Play(LHAN.Combat.SfxId.UiConfirm);
-            RunManager.Instance?.ConfirmTitle();
+            // Help > How to Play always shows the dungeon.
+            if (row == 0 || RunManager.Instance != null && RunManager.Instance.Practice) RunManager.Instance?.ConfirmTitle();
+            else RunManager.Instance?.OpenCampaign();
         }
     }
 }
