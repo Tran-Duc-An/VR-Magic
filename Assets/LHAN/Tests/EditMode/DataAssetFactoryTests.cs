@@ -25,7 +25,7 @@ namespace LHAN.Tests
             Assert.That(guidAfter, Is.EqualTo(guidBefore));
 
             AssertTypedAssets<WeaponDef>("Weapons", 15);
-            AssertTypedAssets<SkinDef>("Skins", 11);
+            AssertTypedAssets<SkinDef>("Skins", 25);
             AssertTypedAssets<SpellDef>("Spells", 6);
             AssertTypedAssets<HeroSkillDef>("Skills", 10);
             AssertTypedAssets<ConsumableDef>("Consumables", 3);

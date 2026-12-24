@@ -33,7 +33,7 @@ namespace LHAN.Tests
         public void OffersEverySkinAndEveryWeapon()
         {
             var loadout = New();
-            Assert.That(loadout.Skins.Count, Is.EqualTo(11));
+            Assert.That(loadout.Skins.Count, Is.EqualTo(25));
             Assert.That(loadout.Skins.Select(s => s.id), Is.SupersetOf(new[] { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" }));
             Assert.That(loadout.MeleeWeapons.Count, Is.EqualTo(8));
             Assert.That(loadout.RangedWeapons.Count, Is.EqualTo(7));

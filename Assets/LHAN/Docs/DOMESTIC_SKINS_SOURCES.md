@@ -1,26 +1,38 @@
 # Domestic Skins: references and sources
 
-The six Vietnamese soldier skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen. This file says what each one is based on, how strong
-that evidence is, and what is guessed. All web pages were read on 24 December 2026. The Facebook, TikTok and Instagram
-links were read later that day, in the browser you signed in to. **The six skins in the game were built before that and do not use them yet**; see
-*Planned characters*.
+The twenty Vietnamese skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen: what each one is based on, how strong that evidence is, and what is
+guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Instagram links in the browser you signed in to.
 
 **In short**
 
-- None of the six skins now in the game is based on a soldier's portrait or uniform from its own period. The nearest evidence is a worn Trần temple statue.
-- Two period pictures of soldiers have since been found through your links (N1, N2). The next characters should start from them.
-- `v_ly`, `v_letrunghung` and `v_trinh` follow modern drawings. `v_tran` follows a statue in outline only. `v_nguyen` is mostly guessed. `v_bau` is entirely guessed.
-- All six are first passes built by script, and the game labels them so. Do not present them as historically accurate.
+- Two skins follow pictures made in their own period: `v_nguyen` (N2) and `v_trinh_spear` (N1). `v_tran` follows a period statue in outline.
+- `v_le_guard` follows a modern drawing that quotes an old text. The others follow modern artists or replicas. `v_bau` is imagined.
+- All twenty are first passes built by script, and the game labels them so. Do not present them as historically accurate.
 - No reference picture was copied into a model or texture. The pictures were only looked at.
+- A skin changes only the clothes. The weapon is the one chosen on the *Arm Yourself* screen, not the one in the source.
 
-| Skin | In the game | Based on | Evidence |
-|---|---|---|---|
-| `v_ly` | Ly Guard | Modern drawing of mid-Tang Chinese armour, which source S1 uses to explain Lý armour | Indirect |
-| `v_tran` | Tran Vanguard | Photo of a Trần period guardian statue, plus text (S2) | Partial |
-| `v_letrunghung` | Le Revival Soldier | Modern reconstruction drawing (S3) | Indirect |
-| `v_trinh` | Trinh Household Guard | Book illustration from 1939 (S4) | Indirect |
-| `v_nguyen` | Nguyen Southern Soldier | Text saying northern soldiers wore brimmed hats called *nón* (S3); the rest guessed | Weak |
-| `v_bau` | Bau Highlander | Nothing found | None |
+| Skin | In the game | Based on | Strength | Mainly guessed |
+|---|---|---|---|---|
+| `v_nguyen` | Dang Trong Swordsman | N2 | **Period** | Collar, belt and shoes; exact colours |
+| `v_trinh_spear` | Trinh Spearman | N1 | **Period** | Cut of the coat and hat; the figures are tiny |
+| `v_tran` | Tran Vanguard | S2, statue | Period, badly worn | Colours, sleeves, helmet outline |
+| `v_le_guard` | Imperial Guard | N3 | Old text | Back view; the plume |
+| `v_tran_archer` | Tran Archer | N4 | Modern, from period objects | Back view |
+| `v_tran_shield` | Tran Swordsman | N4 | Modern, from period objects | Back view |
+| `v_tran_polearm` | Tran Pole-arm Man | N4 | Modern, from period objects | Back view |
+| `v_tran_oarsman` | Tran Oarsman | N4 | Modern, **disputed** | Tattoo pattern. Commenters doubt the tattoos |
+| `v_le_commander` | Lam Son Commander | N5 | Modern, from a statue | Legs and boots. Drawn there as Lê Lợi himself |
+| `v_ly_scale` | Scale Guard | N6, N7 | Replica | Which dynasty: the makers say Lý-Trần |
+| `v_ly_ungchau` | Ung Chau Veteran | N8 | Modern | Below the knee |
+| `v_le_armour` | Le Armoured Soldier | N9 | Modern | Below the thigh |
+| `v_trinh_lord` | Trinh Tac | N10 | Modern | Back view. A ruler, not a soldier |
+| `v_trinh_musket` | Trinh Musketeer | N11 | Modern | Everything below the waist |
+| `v_ng_musket` | Dang Trong Musketeer | N12, some N11 | Modern | Back view |
+| `v_ng_officer` | Dang Trong Officer | N13 | Modern | Which rank; the back view |
+| `v_ly` | Ly Guard | S1 | Drawing of Tang Chinese armour | N6-N8 suggest a cloth headband instead of this helmet |
+| `v_letrunghung` | Le Revival Soldier | S3 | Modern | Head cloth |
+| `v_trinh` | Trinh Household Guard | S4 | Book picture from 1939 | Embroidery reduced to one badge |
+| `v_bau` | Bau Highlander | N15 | **Imagined** | A follower dressed like the drawing of his lord. Nothing on Bầu soldiers was found |
 
 ## Sources used
 
@@ -55,14 +67,8 @@ The blog is a secondary source written by an enthusiast. The old books it quotes
 - **Taken from it:** green coat with gold borders and chest ornament, orange pointed helmet with red neck cloth, red leggings, tan boots, beard.
 - **Simplified:** the embroidery became one round medallion, and the upturned boot tips were left out.
 
-### `v_nguyen`: Nguyễn lords of Đàng Trong, 17th-18th century
-- **Taken from a source:** only that ordinary soldiers wore a *nón* (S3, quoting *Vũ trung tùy bút*, which names the *Trạo lạp* and *Viên cơ* hats and events of 1782-1786). The text describes the northern army, not Đàng Trong, and does not give the shape.
-- **Seen only as search results, not followed:** European prints from 1806 onwards, such as [Cochin-chinese Soldier](https://pictures.royalsociety.org/image-rs-10738) from John Barrow's book. They are later than the period.
-- **Guessed:** nearly everything: the tall conical shape of the hat, red tunic, blue cross vest, yellow trim, the metal rim and red tuft on the hat, bare feet.
-
-### `v_bau`: Chúa Bầu (Vũ lords), Tuyên Quang, 16th-17th century
-- **Searched:** a web search for the soldiers' dress of Vũ Văn Uyên and Vũ Văn Mật. It returned the family's history and the Bầu citadel (for example the [National Museum of History](https://baotanglichsu.vn/en/Articles/3174/19338/tuyen-quang-province-to-preserve-bau-citadel.html)), but nothing on what their soldiers wore.
-- **Guessed:** everything. Indigo cloth, a hide vest and a head cloth were chosen because they seemed plausible for the highlands.
+### Replaced on 24 December 2026
+The first `v_nguyen` (conical hat, red tunic) and `v_bau` (indigo cloth, hide vest) were guesses without a picture. The skins of the same id now follow N2 and N15.
 
 ## Your links from `note.txt`
 
@@ -102,41 +108,8 @@ followed to the page behind the picture, and a third led to a better source (N2)
 An earlier version of this file said the social links need a sign-in and dismissed the Google links as search pages. That was wrong for the Google links: N1 and N2,
 the two best sources here, came from them.
 
-### What they show about the present skins
-
-| Skin | Finding |
-|---|---|
-| `v_ly` | N6, N7 and N8 agree on scale or lamellar armour with a cloth headband or head cloth, not a plumed bronze helmet |
-| `v_tran` | Can stay as a heavy soldier. N4 adds five lighter types |
-| `v_letrunghung` | Can stay. N3 is better supported |
-| `v_trinh` | N1 shows ordinary soldiers without armour, in plain coats and black hats |
-| `v_nguyen` | **Wrong.** N2 shows long coats, no hat; N11 and N12 show lamellar and a cap. Nothing supports the conical hat and red tunic |
-| `v_bau` | Replace the guess with a follower of N15's figure, still marked as imagined |
-
-## Planned characters
-
-Sixteen, strongest evidence first. None is built yet.
-
-| Era or side | Character | From |
-|---|---|---|
-| Nguyễn lords (Đàng Trong) | 1. Swordsman in a long open coat | N2 |
-| | 2. Armoured musketeer | N11, N12 |
-| | 3. Officer in cap and robe | N13 |
-| Trịnh lords (Đàng Ngoài) | 4. Spearman in a plain coat | N1 |
-| | 5. Musketeer in a red vest | N11 |
-| | 6. Armoured commander | N10 |
-| Lê Trung Hưng court | 7. Imperial guard | N3 |
-| | 8. Armoured soldier | N9 |
-| Early Lê, 15th century | 9. Commander | N5 |
-| Trần | 10. Archer in lamellar | N4 |
-| | 11. Swordsman with long shield | N4 |
-| | 12. Pole-arm man in a brown robe | N4 |
-| | 13. Tattooed oarsman (disputed) | N4 |
-| Lý | 14. Soldier of Ung Châu | N8 |
-| Lý-Trần | 15. Scale-armoured guard | N6, N7 |
-| Chúa Bầu | 16. Highland fighter (imagined) | N15 |
-
-Most of these follow living artists or makers. Fine for private use; before the game is published, ask each one or change the design.
+### Pictures not turned into a skin
+N14 (marksmen: dark coats and caps close to N13) and N16 (date unknown, probably long after the Trịnh lords).
 
 ## 3D material and licences
 
@@ -145,13 +118,15 @@ Most of these follow living artists or makers. Fine for private use; before the 
 | Body, head, eyes, hair and beard | Quaternius, [Universal Base Characters](https://quaternius.com) | CC0 1.0 |
 | Skeleton and library animations | Quaternius, Universal Animation Library 1 and 2 | CC0 1.0 |
 | Armour, robes, hats, sashes, boots | Made for this game by `make_vietnam.py`, `make_characters.py` and `charlib.py` in `ArtSource/Characters` | Own work |
-| Cloth, scale, lamellar and metal patterns | Drawn by `make_patterns.py` | Own work |
+| Cloth, scale, lamellar, metal and tattoo patterns | Drawn by `make_patterns.py` | Own work |
 | Combat animations | Made by `make_combat_anims.py` on the Quaternius skeleton | Own work |
 | Curved saber, spear and glaive | Made by `make_weapons.py`. No historical source was used for them | Own work |
 
 The faces are the generic Quaternius face with black hair and a warmer skin tone. They are not based on any person.
 
 **Before publishing the game**
+- Every skin marked *Modern* or *Replica* stays close to the work of living artists or makers: Ấm Chè, Dong Nguyen, asianwarriors90, Đông Kinh, Đại Việt Kỳ Nhân, Vietales, kawaiihohoemi, Đại Việt Võ Bị and Minh Nhut. Ask each one, or change the design.
+- The photo behind N2 is licensed CC BY-SA 4.0 (Ptdtch, Wikimedia Commons). It was only looked at.
 - `v_letrunghung` stays close to one living artist's drawing. Ask Nam Thanh Phan for permission or credit, or change the design.
 - The public domain status of S4 is what Wikimedia Commons states. It was not checked independently.
 

@@ -9,7 +9,8 @@ namespace LHAN.Tests
     /// <summary>Hanging clothes: every domestic skin has them, all layers share the bones, and they stay out of the legs.</summary>
     public sealed class ClothTests
     {
-        private static readonly string[] Skins = { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" };
+        private static readonly string[] Skins = AssetDatabase.FindAssets("v_ t:Prefab", new[] { "Assets/LHAN/Prefabs/Heroes" })
+            .Select(g => System.IO.Path.GetFileNameWithoutExtension(AssetDatabase.GUIDToAssetPath(g))).Where(n => n.StartsWith("v_")).OrderBy(n => n).ToArray();
 
         private static GameObject Spawn(string id) => Object.Instantiate(AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LHAN/Prefabs/Heroes/" + id + ".prefab"));
 

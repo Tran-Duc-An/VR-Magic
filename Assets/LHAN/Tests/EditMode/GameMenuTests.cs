@@ -74,12 +74,12 @@ namespace LHAN.Tests
         }
 
         [Test]
-        public void DomesticSkinsAreTheSixVietnameseSoldiers()
+        public void DomesticSkinsAreTheTwentyVietnameseFighters()
         {
             var all = AssetDatabase.FindAssets("t:SkinDef", new[] { "Assets/LHAN/ScriptableObjects" })
                 .Select(g => AssetDatabase.LoadAssetAtPath<SkinDef>(AssetDatabase.GUIDToAssetPath(g)));
             var list = DomesticSkinsWindow.Domestic(all);
-            CollectionAssert.AreEquivalent(new[] { "v_ly", "v_tran", "v_letrunghung", "v_trinh", "v_nguyen", "v_bau" }, list.Select(s => s.id));
+            CollectionAssert.AreEqual(new[] { "v_ly", "v_ly_ungchau", "v_ly_scale", "v_tran", "v_tran_archer", "v_tran_shield", "v_tran_polearm", "v_tran_oarsman", "v_le_commander", "v_letrunghung", "v_le_guard", "v_le_armour", "v_trinh_spear", "v_trinh_musket", "v_trinh", "v_trinh_lord", "v_nguyen", "v_ng_musket", "v_ng_officer", "v_bau" }, list.Select(s => s.id));
             Assert.IsTrue(list.All(s => s.modelPrefab != null));
         }
 

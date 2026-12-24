@@ -77,7 +77,7 @@ namespace LHAN.UI
             for (int i = 0; i < skins.Count; i++)
             {
                 int index = i;
-                var dot = UiFactory.Image(dotRow, "Dot" + i, new Vector2(14f, 14f), new Vector2(StageWidth * 0.5f + (i - (skins.Count - 1) * 0.5f) * 28f - 7f, 3f), "disc", UiTheme.Muted);
+                var dot = UiFactory.Image(dotRow, "Dot" + i, new Vector2(14f, 14f), new Vector2(StageWidth * 0.5f + (i - (skins.Count - 1) * 0.5f) * Mathf.Min(28f, (StageWidth - 14f) / skins.Count) - 7f, 3f), "disc", UiTheme.Muted);
                 dot.raycastTarget = true;
                 var button = dot.gameObject.AddComponent<Button>();
                 button.transition = Selectable.Transition.None;
@@ -130,6 +130,7 @@ namespace LHAN.UI
         private const float Spacing = 1.25f, SlideSeconds = 0.22f;
         private readonly List<Transform> models = new List<Transform>();
         private float[] yaws;
+        private List<SkinDef> skins;
         private Camera view;
         private float position, from, target, slide = 1f, distance = 3.7f;
 
@@ -143,7 +144,8 @@ namespace LHAN.UI
             root.transform.position = new Vector3(0f, -400f, 0f);
             var stage = root.AddComponent<SkinStage>();
             stage.yaws = new float[skins.Count];
-            for (int i = 0; i < skins.Count; i++) stage.models.Add(stage.Place(skins[i], i));
+            stage.skins = skins;
+            for (int i = 0; i < skins.Count; i++) stage.models.Add(stage.Stand(skins[i], i));
             stage.Texture = new RenderTexture(width, height, 24) { antiAliasing = 4, name = "DomesticSkins" };
             var cameraObject = new GameObject("Camera");
             cameraObject.transform.SetParent(root.transform, false);
@@ -161,22 +163,37 @@ namespace LHAN.UI
             return stage;
         }
 
-        private Transform Place(SkinDef skin, int index)
+        private Transform Stand(SkinDef skin, int index)
         {
             var pivot = new GameObject(skin.id).transform;
             pivot.SetParent(transform, false);
             pivot.localPosition = new Vector3(index * Spacing, 0f, 0f);
             pivot.localRotation = Facing(0f);
-            if (skin.modelPrefab == null) return pivot;
+            return pivot;
+        }
+
+        /// <summary>Only the page in view and its neighbours are there; the rest are made when needed and switched off after.</summary>
+        private void ShowAround(int index)
+        {
+            for (int i = 0; i < models.Count; i++)
+            {
+                bool near = Mathf.Abs(i - index) <= 1;
+                if (near && models[i].childCount == 0) Dress(models[i], skins[i], i);
+                if (models[i].gameObject.activeSelf != near) models[i].gameObject.SetActive(near);
+            }
+        }
+
+        private static void Dress(Transform pivot, SkinDef skin, int index)
+        {
+            if (skin.modelPrefab == null) return;
             var model = Instantiate(skin.modelPrefab, pivot, false);
             foreach (var body in model.GetComponentsInChildren<Collider>()) body.enabled = false;
             var animator = model.GetComponentInChildren<Animator>();
-            if (animator == null) return pivot;
+            if (animator == null) return;
             animator.updateMode = AnimatorUpdateMode.UnscaledTime; // the ability screen stops game time
             animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
             animator.applyRootMotion = false;
             if (animator.HasState(0, Animator.StringToHash("Relaxed"))) animator.Play("Relaxed", 0, index * 0.17f);
-            return pivot;
         }
 
         /// <summary>Models look along +Z and the camera stands on the -Z side.</summary>
@@ -195,6 +212,7 @@ namespace LHAN.UI
 
         public void Focus(int index)
         {
+            ShowAround(index);
             from = position;
             target = index * Spacing;
             slide = 0f;

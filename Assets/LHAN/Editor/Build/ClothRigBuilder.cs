@@ -184,7 +184,9 @@ namespace LHAN.EditorTools
                 string Main(int i) => names[weights[i].boneIndex0];
                 if (piece.Verts.Any(i => Main(i).StartsWith("foot") || Main(i).StartsWith("upperarm") || Main(i) == "Head")) continue;
                 bool middle = piece.Verts.Any(i => Mathf.Abs(v[i].x) < 0.045f && v[i].y < 0.95f && Mathf.Abs(v[i].z - pelvis.z) > 0.165f);
-                if (!middle || piece.Min.y > 0.9f) continue;
+                // Panels open in front never cross the middle, but they stand further out than any leg.
+                bool wide = piece.Verts.Any(i => v[i].y > 0.45f && v[i].y < 0.95f && new Vector2(v[i].x - pelvis.x, v[i].z - pelvis.z).magnitude > 0.26f);
+                if (!middle && !wide || piece.Min.y > 0.9f) continue;
                 if (piece.Max.y > 1.25f) piece.Cape = piece.Max.z < pelvis.z + 0.05f;
                 else piece.Skirt = true;
             }
@@ -257,7 +259,10 @@ namespace LHAN.EditorTools
                     float sum = 0f;
                     int cells = 0;
                     for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++) if (pair.Value.Has[a, r] && count[a, r] > 1) { sum += pair.Value.Max[a, r] - mean[a, r] / count[a, r]; cells++; }
-                    return cells > 0 ? sum / cells : 0f;
+                    float place = cells > 0 ? sum / cells : 0f;
+                    if (Loose(byId[pair.Key])) return 1f + place;                              // a sash end hangs over everything
+                    var size = byId[pair.Key].Max - byId[pair.Key].Min;
+                    return byId[pair.Key].Skirt && size.y < 0.09f ? place + 0.035f : place;     // a hem trim sits on its own skirt
                 }
                 return fields.OrderBy(Score).Select(f => f.Key).ToList();
             }
@@ -287,7 +292,7 @@ namespace LHAN.EditorTools
                 {
                     var need = new float[Angles, Rows];
                     for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++)
-                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - field.Min[a, r], 0f, MaxPush);
+                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - field.Min[a, r], 0f, Loose(piece) ? 0.16f : MaxPush);
                     need = Widen(need);
                     // Per welded point, then evened out over the surface, so a piece bulges instead of tearing.
                     var wanted = new float[weldCount];
@@ -332,6 +337,9 @@ namespace LHAN.EditorTools
                 }
             }
         }
+
+        /// <summary>A hanging end of a sash: long, narrow, and in front of or behind the skirts.</summary>
+        private static bool Loose(Piece piece) => piece.Skirt && piece.Max.x - piece.Min.x < 0.12f && piece.Max.y - piece.Min.y > 0.15f;
 
         private static Field Remeasure(Axis axis, Piece piece, Vector3[] v, BoneWeight[] weights, int[][] triangles, int[] owner, bool body)
         {

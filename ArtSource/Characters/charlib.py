@@ -104,6 +104,12 @@ class Char:
         for v in bm.verts:
             b=names[max(v[lay].items(),key=lambda q:q[1])[0]] if v[lay] else ''; d=off(v.co,b) if callable(off) else off; p=v.co+nm[v]*d; v.co=warp(p,b) if warp else p
         for _ in range(relax): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.4,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+        for _ in range(8):                                                        # the body's triangles would leave a saw-tooth hem
+            at={}
+            for v in bm.verts:
+                n=[e.other_vert(v) for e in v.link_edges if e.is_boundary]
+                if len(n)==2: at[v]=v.co*.5+(n[0].co+n[1].co)*.25
+            for v,p in at.items(): v.co=p
         s._uv(bm,dens); bm.to_mesh(o.data); bm.free(); s.setmat(o,mat); [setattr(p,'use_smooth',smooth) for p in o.data.polygons]
         md=o.modifiers.new('S','SOLIDIFY'); md.thickness=thick; md.offset=-1; bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='S') if s._first(o) else None
         s._bind(o); s.objs.append(o); return o
@@ -202,7 +208,7 @@ class Char:
             b=arms['upperarm_'+sd]; b.rotation_mode='QUATERNION'; from mathutils import Quaternion as Q; ax=(s.arm.matrix_world.to_3x3()@s.B['upperarm_'+sd].matrix_local.to_3x3()).inverted()@V((0,1,0)); b.rotation_quaternion=Q(ax,math.radians(58 if s.h('hand_'+sd).x>0 else -58))
         for loc,e in(((2.5,-3,3.2),260),((-3,-2,2),120),((0,3.5,2.6),160)): l=bpy.data.objects.new('l',bpy.data.lights.new('l','AREA')); l.data.energy=e; l.data.size=1.5; l.location=loc; l.rotation_euler=(V((0,0,1))-V(loc)).to_track_quat('-Z','Y').to_euler(); sc.collection.objects.link(l); L.append(l)
         w=bpy.data.worlds.new('w'); w.use_nodes=True; w.node_tree.nodes['Background'].inputs[0].default_value=(.35,.36,.4,1); w.node_tree.nodes['Background'].inputs[1].default_value=.7; sc.world=w
-        sc.render.engine='BLENDER_EEVEE_NEXT'; sc.eevee.taa_render_samples=8; sc.render.resolution_x=300; sc.render.resolution_y=620; sc.view_settings.view_transform='AgX'
+        sc.render.engine='BLENDER_EEVEE_NEXT' if bpy.app.version<(5,0,0) else 'BLENDER_EEVEE'; sc.eevee.taa_render_samples=8; sc.render.resolution_x=300; sc.render.resolution_y=620; sc.view_settings.view_transform='AgX'
         for i,(x,y) in enumerate(((1.7,-4.3),(-1.9,4.2))):
             cam.location=(x,y,1.35); cam.rotation_euler=(V((0,0,.96))-cam.location).to_track_quat('-Z','Y').to_euler(); sc.render.filepath=f'{path}_{i}.png'; bpy.ops.render.render(write_still=True)
         for sd in('l','r'): arms['upperarm_'+sd].rotation_quaternion=(1,0,0,0)
