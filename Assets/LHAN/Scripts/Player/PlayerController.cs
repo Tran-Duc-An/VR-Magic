@@ -366,7 +366,7 @@ namespace LHAN.Player
             if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
             if (hub == null || aimResolver == null) return;
             var eyes = hub.Current.Eyes;
-            aimResolver.SetAim(0f, eyes.Valid ? eyes.Gaze - hub.Calibration.Gaze0 : Vector2.zero);
+            aimResolver.SetAim(0f, eyes.Valid ? eyes.Gaze - hub.ActiveCalibration.Gaze0 : Vector2.zero);
         }
 
         // Crank timestamps are wall-clock (TrackingInputHub.Now), which drifts from Time.time after any pause.

@@ -371,7 +371,9 @@ Global action rules:
 
 ### 2.5 Head, eye and aim rules
 
-**Calibration** (`TrackingCalibration`, stored in `PlayerPrefs` key `LHAN.Calib.v1`): neutral `yaw0, pitch0, roll0, gaze0 (Vector2)`, and `handScale0` = mean (handSize / faceWidth) of the active hand during the capture (if a hand is visible; default 0.85).
+**Calibration** (`TrackingCalibration`, stored in `PlayerPrefs` key `LHAN.Calib.v2`): neutral `yaw0, pitch0, roll0, gaze0 (Vector2)`, and `handScale0` = mean (handSize / faceWidth) of the active hand during the capture (if a hand is visible; default 0.85).
+
+The neutral pose is captured from, and applied to, camera channels only. The keyboard's rest is always straight ahead (`TrackingInputHub.ActiveCalibration`).
 
 **Steering (turn rate)**
 ```
@@ -2035,7 +2037,7 @@ Mixer: `Assets/LHAN/Settings/LHAN_Mixer.mixer` with groups Master → Music, Sfx
 
 ### 5.11 Persistence
 
-`PlayerPrefs` only (no files): `LHAN.Calib.v1` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
+`PlayerPrefs` only (no files): `LHAN.Calib.v2` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
 
 ---
 

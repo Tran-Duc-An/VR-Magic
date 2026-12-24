@@ -239,7 +239,7 @@ namespace LHAN.Player
             if (snapshot.Eyes.Valid && IsFresh(snapshot.Eyes.Timestamp, ageNow))
                 gazeX = Mathf.Clamp(hub.HeadGestures.GazeSmoothed.x, -1f, 1f);
             if (snapshot.Head.Valid && IsFresh(snapshot.Head.Timestamp, ageNow))
-                pitchRelative = snapshot.Head.PitchDeg - hub.Calibration.Pitch0;
+                pitchRelative = snapshot.Head.PitchDeg - hub.ActiveCalibration.Pitch0;
         }
 
         private void UpdateFov(float dt)

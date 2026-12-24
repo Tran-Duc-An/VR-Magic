@@ -61,8 +61,7 @@ namespace LHAN.UI
 
         private static void Recalibrate()
         {
-            TrackingInputHub.Instance.Recalibrate();
-            Toasts.Show("Tracking recalibrated.");
+            Toasts.Show(TrackingInputHub.Instance.Recalibrate() ? "Tracking recalibrated." : "The camera does not see you, so nothing changed.");
         }
 
         private static void Quit()

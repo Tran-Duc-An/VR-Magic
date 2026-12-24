@@ -98,7 +98,8 @@ namespace LHAN.Tracking
             MergeHands(now);
             current.CopyFrom(merged);
             Gestures.Tick(current, now, DominantHand.Right);
-            HeadGestures.Tick(current, Calibration, now);
+            ActiveCalibration.Use(Calibration, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+            HeadGestures.Tick(current, ActiveCalibration, now);
             Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
         }
 
@@ -273,8 +274,13 @@ namespace LHAN.Tracking
             source.BackDodgeRequested += OnBackDodgeRequested;
         }
 
-        public void Recalibrate() => OnCalibrationRequested();
-        private void OnCalibrationRequested() => Calibration.Capture(current);
+        /// <summary>The saved neutral pose for camera channels, zero for channels the keyboard drives. Read this one in gameplay.</summary>
+        public TrackingCalibration ActiveCalibration { get; } = new TrackingCalibration();
+        private bool FromCamera(TrackingChannels channel) => OwnerOf(channel) is ITrackingSource source && !(source is KeyboardMouseSource);
+
+        /// <summary>False when no camera sees the player, and then nothing changes.</summary>
+        public bool Recalibrate() => Calibration.Capture(current, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+        private void OnCalibrationRequested() => Recalibrate();
         private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
         private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();
 
