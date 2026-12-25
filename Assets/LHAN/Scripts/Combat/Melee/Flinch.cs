@@ -10,6 +10,8 @@ namespace LHAN.Combat
     public sealed class Flinch : MonoBehaviour
     {
         public const float Tilt = 13f, Twist = 16f, PeakSeconds = 0.07f, Seconds = 0.5f;
+        /// <summary>Most of the bend sits high in the back: at the waist it would open a gap between the coat and the belt.</summary>
+        private static readonly float[] Share = { 0.1f, 0.35f, 0.55f };
         private readonly Transform[] spine = new Transform[3];
         private Animator bound;
         private Vector3 axis;
@@ -54,10 +56,10 @@ namespace LHAN.Combat
             if (Time.deltaTime <= 0f) return; // no new frame of animation: bending again would add up
             age += Time.deltaTime;
             if (age >= Seconds || bound == null) { enabled = false; return; }
-            float share = Shape(age) / spine.Length;
-            var bend = Quaternion.AngleAxis(tilt * share, axis) * Quaternion.AngleAxis(twist * share, Vector3.up);
-            foreach (var bone in spine)
-                if (bone != null) bone.rotation = bend * bone.rotation;
+            float shape = Shape(age);
+            for (int i = 0; i < spine.Length; i++)
+                if (spine[i] != null)
+                    spine[i].rotation = Quaternion.AngleAxis(tilt * shape * Share[i], axis) * Quaternion.AngleAxis(twist * shape * Share[i], Vector3.up) * spine[i].rotation;
         }
     }
 }

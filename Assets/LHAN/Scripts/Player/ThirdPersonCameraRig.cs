@@ -239,7 +239,7 @@ namespace LHAN.Player
         public void KickSwing(AttackType type, bool heavy, bool stopped)
         {
             Vector3 way = type == AttackType.Overhead ? new Vector3(1.5f, 0f, 0.3f)
-                : type == AttackType.Thrust ? new Vector3(-0.7f, 0f, 0f) : new Vector3(0.2f, -1.3f, 1.1f);
+                : type == AttackType.Thrust ? new Vector3(-1.3f, 0f, 0f) : new Vector3(0.2f, -1.7f, 1.5f);
             kick = way * ((stopped ? -0.7f : 1f) * (heavy ? 1.5f : 1f));
             kickAge = 0f;
         }
