@@ -21,14 +21,14 @@ MonoBehaviour:
   heldPrefab: {fileID: 3473115312477676361, guid: 1564971cdf003400cbe1b99330283088, type: 3}
   pickupPrefab: {fileID: 4237634647625297339, guid: 128af16a033d0416cb64c734b701a52e, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_twin_daggers.png
-  modelKey: FantasyWeapons/dagger_A
+  modelKey: Characters/w_twin_daggers
   grip: R+L
   dualWield: 1
-  damage: 2
+  damage: 5
   projectilesPerShot: 1
-  rate: 4.5
+  rate: 1.28
   energyCost: 0
-  range: 1.6
+  range: 1.5
   shape: 0
   arcDegrees: 70
   thrustBox: {x: 0, y: 0}
@@ -48,7 +48,39 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 0
   returns: 0
-  animClip: Melee_Dualwield_Attack_Stab
+  twoHanded: 0
+  attacks:
+  - type: 0
+    heavy: 0
+    windup: 0.28
+    strike: 0.2
+    recovery: 0.3
+    reach: 1.5
+    damage: 5
+    knockback: 0.2
+    weight: 1
+    lunge: 0.25
+  - type: 1
+    heavy: 0
+    windup: 0.32
+    strike: 0.2
+    recovery: 0.34
+    reach: 1.5
+    damage: 6
+    knockback: 0.2
+    weight: 1
+    lunge: 0.25
+  - type: 2
+    heavy: 0
+    windup: 0.26
+    strike: 0.2
+    recovery: 0.32
+    reach: 1.8
+    damage: 5
+    knockback: 0.2
+    weight: 1
+    lunge: 0.5
+  animClip: 
   hitTime: 0.4
   fireSfx: 0
   hitSfx: 1

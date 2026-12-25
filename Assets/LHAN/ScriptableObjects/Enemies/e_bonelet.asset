@@ -13,14 +13,14 @@ MonoBehaviour:
   m_Name: e_bonelet
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
   id: e_bonelet
-  displayName: Bonelet
-  modelKey: Skeleton_Minion
-  rightHandProp: 
+  displayName: Levy
+  modelKey: e_bonelet
+  rightHandProp: p_club
   leftHandProp: 
-  attackDescription: Lunge-swipe; Arc 90 degrees, radius 1.4 m.
+  attackDescription: 'Club: slash or overhead. Backs off when hurt.'
   prefab: {fileID: 7813262587200620340, guid: d4d70ffc8c06549ffa6a27cbb7975cde, type: 3}
-  hp: 8
-  speed: 2.6
+  hp: 22
+  speed: 3
   aggroRange: 30
   scale: 1
   championHpMultiplier: 2.5
@@ -31,16 +31,46 @@ MonoBehaviour:
   budget: 1
   attack: 0
   damage: 1
-  telegraph: 0.5
-  recovery: 0.8
-  staggerThreshold: 4
-  attackRange: 1.4
+  telegraph: 0.75
+  recovery: 0.85
+  staggerThreshold: 12
+  attackRange: 1.7
   preferredMin: 0
   preferredMax: 0
   projectileSpeed: 0
   projectileCount: 0
   spreadDegrees: 0
   hitbox: {x: 0, y: 1.4, z: 90}
+  melee:
+  - type: 0
+    heavy: 0
+    windup: 0.75
+    strike: 0.28
+    recovery: 0.85
+    reach: 1.7
+    damage: 1
+    knockback: 0.4
+    weight: 3
+    lunge: 0.25
+  - type: 1
+    heavy: 0
+    windup: 0.8
+    strike: 0.28
+    recovery: 0.95
+    reach: 1.7
+    damage: 1
+    knockback: 0.4
+    weight: 3
+    lunge: 0.25
+  twoHanded: 0
+  canBlock: 0
+  elite: 0
+  walkSpeed: 1.4
+  sight: 16
+  hearing: 1
+  feintChance: 0.12
+  windupState: Cast_Hold
+  strikeState: Cast
   dropGold: 60
   dropOrb: 25
   dropNone: 15

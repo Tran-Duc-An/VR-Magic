@@ -23,6 +23,7 @@ namespace LHAN.Tracking
         public event Action<GestureAction> ActionRequested;
         public event Action CalibrationRequested;
         public event Action CrankDashRequested;
+        public event Action BackDodgeRequested;
         public string DisplayName => "Keyboard / mouse";
         public TrackingSourceKind Kind => TrackingSourceKind.KeyboardMouse;
         public TrackingChannels Channels => TrackingChannels.Crank | TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
@@ -31,14 +32,20 @@ namespace LHAN.Tracking
 
         public void Start() { Status = SourceStatus.Running; StatusDetail = "Fallback input ready."; }
 
+        /// <summary>Pedal speed set in the Crank Control window; 0 is off.</summary>
+        public float TestRpm;
+
         public void Poll(double now, TrackingSnapshot snapshot)
         {
             if (Status != SourceStatus.Running) return;
-            var keyboard = Keyboard.current;
+            var keyboard = LHAN.Core.UiInputGate.Keyboard;
+            // The pointer still aims while it is over a window, but its buttons belong to the window.
+            var buttons = LHAN.Core.UiInputGate.Mouse;
             var mouse = Mouse.current;
             var dt = lastTick <= 0 ? 0 : Mathf.Clamp((float)(now - lastTick), 0, 0.1f);
             lastTick = now;
             var forward = IsPressed(keyboard?.wKey) ? (IsPressed(keyboard?.leftShiftKey) || IsPressed(keyboard?.rightShiftKey) ? 110f : 70f) : 0f;
+            forward = Mathf.Max(forward, TestRpm);
             crankRpm = Mathf.MoveTowards(crankRpm, forward, 200f * dt);
             simulated.Crank = new LegCrankFrame { Timestamp = now, Rpm = crankRpm, Revolutions = float.NaN, Valid = true };
             var movingMouse = false;
@@ -49,9 +56,9 @@ namespace LHAN.Tracking
                 lastMousePosition = position;
                 hasMousePosition = true;
             }
-            if (movingMouse || mouse?.leftButton.wasPressedThisFrame == true || mouse?.rightButton.wasPressedThisFrame == true)
+            if (movingMouse || buttons?.leftButton.wasPressedThisFrame == true || buttons?.rightButton.wasPressedThisFrame == true)
                 lastUsed[2] = now;
-            if (forward > 0 || IsPressed(keyboard?.spaceKey)) lastUsed[0] = now;
+            if (forward > 0 || IsPressed(keyboard?.zKey)) lastUsed[0] = now;
             if (IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey))
                 lastUsed[1] = now;
             simulated.Head = new HeadPoseFrame
@@ -64,14 +71,14 @@ namespace LHAN.Tracking
             simulated.Eyes = new EyeGazeFrame
             {
                 Timestamp = now, Gaze = new Vector2(gazeX, 0),
-                LeftOpen = IsPressed(keyboard?.sKey) ? 0 : 1, RightOpen = IsPressed(keyboard?.sKey) ? 0 : 1,
+                LeftOpen = 1, RightOpen = 1,
                 Confidence = 1, Valid = true
             };
 
             var pose = HandPose.None;
-            if (mouse?.leftButton.isPressed == true) pose = HandPose.Fist;
-            if (mouse?.rightButton.isPressed == true) pose = HandPose.Point;
-            if (IsPressed(keyboard?.rKey)) pose = HandPose.OpenPalm;
+            if (buttons?.leftButton.isPressed == true || IsPressed(keyboard?.jKey)) pose = HandPose.Fist;
+            if (buttons?.rightButton.isPressed == true || IsPressed(keyboard?.lKey)) pose = HandPose.Point;
+            if (IsPressed(keyboard?.rKey) || IsPressed(keyboard?.oKey)) pose = HandPose.OpenPalm;
             if (IsPressed(keyboard?.fKey)) pose = HandPose.Pinch;
             if (IsPressed(keyboard?.digit1Key)) pose = HandPose.Victory;
             if (IsPressed(keyboard?.digit2Key)) pose = HandPose.ThumbsUp;
@@ -80,16 +87,18 @@ namespace LHAN.Tracking
             MakeHand(simulated.Right, pose, now, now - lastUsed[3] < 2.0);
             simulated.Left.Valid = false;
 
-            active[0] = IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
-                IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.spaceKey);
+            active[0] = TestRpm > 0f || IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
+                IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.zKey);
             active[1] = IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey);
             active[2] = movingMouse || IsPressed(keyboard?.sKey);
             active[3] = pose != HandPose.None;
             if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.pKey.wasPressedThisFrame == true)
                 ActionRequested?.Invoke(GestureAction.Pause);
-            if (keyboard?.cKey.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
-            if (keyboard?.spaceKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
-            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, Space, A/D, Q/E, S, mouse, R/F, 1-3, Esc/P, C." : "Fallback input ready.");
+            if (keyboard?.digit0Key.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
+            if (keyboard?.zKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
+            // A key has no "long blink": S dodges on press instead of on release.
+            if (keyboard?.sKey.wasPressedThisFrame == true) BackDodgeRequested?.Invoke();
+            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, A/D, Q/E/S/Z dash, X duck, Space jump, J/L/K/U/I/O or mouse, C block, R/F, 1-3, Esc/P, 0." : "Fallback input ready.");
             snapshot.CopyFrom(simulated);
         }
 
@@ -106,7 +115,8 @@ namespace LHAN.Tracking
 
         private static bool IsPressed(KeyControl key) => key != null && key.isPressed;
 
-        private static void MakeHand(HandPoseFrame frame, HandPose pose, double now, bool inGrace)
+        /// <summary>The hand a key stands for. Public so a test can check that the recogniser reads each one as meant.</summary>
+        public static void MakeHand(HandPoseFrame frame, HandPose pose, double now, bool inGrace)
         {
             frame.Timestamp = now;
             frame.Hand = Handedness.Right;
@@ -148,6 +158,12 @@ namespace LHAN.Tracking
             {
                 points[4] = new Vector2(0.42f, 0.80f);
                 points[3] = new Vector2(0.42f, 0.68f);
+            }
+            if (pose == HandPose.OpenPalm)
+            {
+                // A thumb this far out is what tells an open palm from four raised fingers.
+                points[3] = new Vector2(0.30f, 0.46f);
+                points[4] = new Vector2(0.24f, 0.50f);
             }
             if (pose == HandPose.Pinch) points[4] = points[8] + new Vector2(0.025f, 0);
             for (var i = 0; i < frame.JointConfidence.Length; i++) frame.JointConfidence[i] = 1;

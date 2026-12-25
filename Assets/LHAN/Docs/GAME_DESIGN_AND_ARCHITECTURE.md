@@ -1,6 +1,6 @@
 # RELIC RUN — Game Design & Systems Architecture (LHAN)
 
-Version 1.2 · 2026-12-22 (1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
+Version 1.3 · 2026-12-24 (1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1; 1.3: dark-fantasy UI, no sound, human characters, readable melee, thinking enemies, skins) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
 
 This document is the **single source of truth** for the LHAN game. Implementation agents build from it ticket by ticket
 (§8). Every number, state, string, layout and file path here is final. If a value is wrong in play-testing, change it
@@ -35,7 +35,7 @@ This document is the **single source of truth** for the LHAN game. Implementatio
 
 > The Gloomkeep, a very rude castle, swallowed the Ember Relic and now refuses to give it back. Pick a hero,
 > strap into your pedal-powered rig, pump those legs, wave your hands to sling spells, and clear three floors of random
-> rooms full of skeletons who have opinions. Grab shinies. Bonk the boss. Lose? Run it back. It takes eight minutes.
+> rooms full of guards who have opinions. Grab shinies. Bonk the boss. Lose? Run it back. It takes eight minutes.
 
 Visual contrast rule: the world is dark, foggy and torch-lit (Dark Souls mood, §3.9); every text string is short and silly.
 
@@ -338,7 +338,7 @@ Rules, evaluated in this priority order (first match wins); `score` = the rule's
 
 | Pose | Input type | Timing rule | Action | Cooldown / lockout | Notes |
 |---|---|---|---|---|---|
-| `Fist` | **Hold** | Fires immediately on stable, then repeats at weapon cadence while held | Melee attack with active weapon if it is melee; if active weapon is ranged, performs a **Shove** (dmg 1, knockback 3 m, 0.6 s cadence) | Weapon cadence | Auto-targets per §2.5. |
+| `Fist` | **Hold** | Starts a swing at once, then repeats while held. Height of the fist picks the swing (§2.22) | Melee attack with active weapon if it is melee; if active weapon is ranged, performs a **Shove** (dmg 1, knockback 3 m, 0.6 s cadence) | Weapon cadence | Auto-targets per §2.5. |
 | `Point` | **Hold** | Fires immediately, repeats at weapon cadence while held | Ranged attack with active weapon if ranged; if melee weapon active, fires the hero's **Spark** (dmg 2, 0 energy, 2.0/s, 16 m) | Weapon cadence; no fire if energy < cost (toast `LowEnergy`, once per 5 s) | Arm aims at target. |
 | `OpenPalm` | **Hold → release** | Charge starts after 0.25 s held. Release (pose change or hand lost > 0.25 s) with charge ≥ 0.60 s casts. Charge caps at 1.50 s. Auto-release at 4.00 s held. | Cast equipped spell; power = 1.0 at 0.60 s → 1.5 at 1.50 s, linear | Spell cooldown 1.5 s after a cast; energy paid on release | Release < 0.60 s = fizzle, no cost, no cooldown. |
 | `Pinch` | **Tap** | Stable for 0.10–0.70 s, then released | Interact with nearest interactable in 2.0 m (chest, pickup, portal, NPC, special-room object) | 0.4 s | Tap does nothing if no interactable. |
@@ -371,7 +371,9 @@ Global action rules:
 
 ### 2.5 Head, eye and aim rules
 
-**Calibration** (`TrackingCalibration`, stored in `PlayerPrefs` key `LHAN.Calib.v1`): neutral `yaw0, pitch0, roll0, gaze0 (Vector2)`, and `handScale0` = mean (handSize / faceWidth) of the active hand during the capture (if a hand is visible; default 0.85).
+**Calibration** (`TrackingCalibration`, stored in `PlayerPrefs` key `LHAN.Calib.v2`): neutral `yaw0, pitch0, roll0, gaze0 (Vector2)`, and `handScale0` = mean (handSize / faceWidth) of the active hand during the capture (if a hand is visible; default 0.85).
+
+The neutral pose is captured from, and applied to, camera channels only. The keyboard's rest is always straight ahead (`TrackingInputHub.ActiveCalibration`).
 
 **Steering (turn rate)**
 ```
@@ -401,19 +403,26 @@ Head yaw right (user turns head to their right) turns the knight right.
 
 **Crank dash (forward dodge)**: smoothed RPM rises by ≥ 30 within 0.40 s while RPM ≥ 60.
 
-All three dodges consume a dodge charge (§2.7). Without a charge, the trigger is ignored and the charge icon blinks.
+**Duck and jump (quick head move), block (both hands up):** see §2.22. They use the face box, measured in face heights, so distance to the camera does not matter, and slow leaning never triggers them.
+
+All three dashes consume a dash charge (§2.7). Without a charge, the trigger is ignored and the charge icon blinks.
 
 ### 2.6 Keyboard & mouse fallback (always on, also the dev simulator)
 
 | Key | Simulates |
 |---|---|
 | W / Shift+W | Crank 70 RPM / 110 RPM (ramps at 200 RPM/s) |
-| Space | Crank dash |
+| Z | Dash forward |
+| Space | Jump |
+| X or left Ctrl | Duck (hold to stay down) |
+| K, C or middle mouse (hold) | Block |
 | A / D | Head yaw −20° / +20° (turn left / right) |
 | Q / E | Side dodge left / right |
 | S | Back dodge |
 | Mouse X position | Gaze X (−1 at left edge, +1 at right edge) |
-| Mouse Left (hold) | Fist |
+| Mouse Left (hold) | Fist: slash |
+| U / I, or mouse wheel up / down | One thrust / one overhead |
+| J / L / O | Same as left mouse / right mouse / R: slash, shoot, spell |
 | Mouse Right (hold) | Point |
 | R (hold) | OpenPalm |
 | F | Pinch (tap / hold) |
@@ -422,7 +431,7 @@ All three dodges consume a dodge charge (§2.7). Without a charge, the trigger i
 | Enter | Confirm the selection at once (no hold) |
 | Mouse Left (click, on a screen) | Select and confirm the clicked card or button |
 | Esc / P | Pause; Esc on Ability select = Change Hero |
-| C | Recalibrate |
+| 0 | Recalibrate |
 | F1 | Help overlay listing every key (Big Sur rule: every key is listed) |
 
 **The whole game must be playable with keyboard and mouse only**, with no camera, crank or calibration. This is how the game is tested day to day. One full loop on keys:
@@ -432,8 +441,9 @@ All three dodges consume a dodge charge (§2.7). Without a charge, the trigger i
 | Title | Enter, or click |
 | Hub: change hero (optional) | W and A / D to walk up to a hero, hold F 0.8 s |
 | Hub: start | W and A / D into the start portal, hold F 0.8 s |
+| Arm yourself | Up / Down row, Left / Right change, Enter on Continue |
 | Ability select, boon choice | ← / → then Enter, or click a card |
-| Floors and boss | W move, A / D turn, Q / E / S / Space dodge, mouse aim, Left melee, Right ranged, R spell, F interact, 1 swap, 2 potion, 3 skill |
+| Floors and boss | W move, A / D turn, Q / E / S / Z dash, X duck, Space jump, K or C block, mouse aim, J / U / I or Left / wheel melee, L or Right ranged, O or R spell, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
 
 - Keys work in every tracking profile at any time, with no mode switch.
@@ -454,10 +464,11 @@ Max HP, Armor, Energy and the start loadout come from the selected hero (§2.20)
 | Max Energy (mana) | Per hero, 140–240 (Crank Knight 180) |
 | Energy regen | 0 in combat; +3/s when the current room has no live enemies. |
 | Energy orbs | +8 energy each (drop table §2.19). |
-| Hit invulnerability | 0.8 s after any damage (knight blinks at 10 Hz). |
+| Hit invulnerability | 0.5 s after any damage. |
+| Stamina | 100; pays for duck, jump, block and missed swings (§2.22) |
 | Dodge charges | 2; each recharges in 2.0 s (one at a time). |
-| Dodge | 3.5 m over 0.25 s (side/back/forward), i-frames 0.30 s from start. |
-| Collider | CapsuleCollider radius 0.35, height 1.8, centre y 0.9. Layer `Player`. |
+| Dash | 3.5 m over 0.25 s (side/back/forward). Safe from arrows and blasts for 0.30 s, never from blades (§2.21). |
+| Collider | CharacterController radius 0.30, height 1.8, centre y 0.9. Layer `Player`. |
 | Interact radius | 2.0 m |
 | Pickup magnet | Gold / orbs inside 3.0 m fly to player at 12 m/s. |
 | Max turn rate | 140 °/s |
@@ -495,7 +506,7 @@ Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving a
 |---|---|
 | Crit chance (base) | 5 % for player; crit = ×2 damage, gold number popup. Enemies never crit. |
 | Knockback | Per weapon (m), applied over 0.15 s, blocked by walls. Bosses immune. |
-| Stagger | Each enemy has `staggerThreshold` damage within 1.5 s → interrupts its telegraph and plays `Hit_B` 0.5 s. |
+| Stagger | Each enemy has `staggerThreshold` damage within 1.5 s → interrupts its wind-up for 0.55 s. A broken guard staggers 1.1 s. |
 | Status: Burn | 1 dmg every 0.5 s for 2.0 s (refreshes, does not stack). Orange tint. |
 | Status: Chill | Move and attack speed −40 % for 1.5 s. Blue tint. Second Chill within 1.5 s = **Freeze** 1.2 s (no actions), then immune to Chill 3 s. |
 | Status: Shock | Next hit on the target deals +3 dmg, consumed on hit, lasts 3 s. |
@@ -505,24 +516,28 @@ Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving a
 
 ### 2.10 Weapons catalog (`WeaponDef` assets in `Assets/LHAN/ScriptableObjects/Weapons/`)
 
-Mesh paths are relative to the pack import folder in §4.1 (`Imported/Models/<Pack>/`). Icons are baked by `IconBaker` (§4.8) into `Assets/LHAN/Art/Icons/Weapons/<id>.png`.
+Changed in v1.3. Every melee weapon has three swings; each is wind-up / strike / recovery, reach from the body centre, damage. The blow lands
+halfway through the strike. Timings aim at the pace of Chivalry 2 (about one sword blow per second; heavy weapons near two seconds); they are our
+own numbers, set by play, not copied values. Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
 
-| id | Name | Kind | Mesh (pack / file) | Grip | Dmg | Rate (/s) | Energy | Range (m) | Hit shape | Knock (m) | Special | Rarity | Price | Anim (Rig_Medium) | Flavor |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `w_rusty_sword` | Rusty Sword | Melee | Adventurers / sword_1handed | R | 4 | 2.2 | 0 | 2.2 | Arc 100° | 0.5 | — | Starter | — | Melee_1H_Attack_Slice_Horizontal | Smells like old victories. |
-| `w_twin_daggers` | Twin Daggers | Melee | FantasyWeapons / dagger_A (×2, L+R) | R+L | 2 | 4.5 | 0 | 1.6 | Arc 70° | 0.2 | +20 % crit | Common | 25 | Melee_Dualwield_Attack_Stab | Stabby, then stabbier. |
-| `w_bonk_hammer` | Big Bonk Hammer | Melee | FantasyWeapons / hammer_B | R | 9 | 1.0 | 0 | 2.4 | Arc 120° | 4.0 | Staggers always | Rare | 45 | Melee_2H_Attack_Chop | Problems? Bonk. Solved. |
-| `w_halberd` | Hall Monitor | Melee | FantasyWeapons / halberd | R | 6 | 1.4 | 0 | 3.4 | Thrust box 1.0 × 3.4 | 1.5 | Pierces all in box | Rare | 45 | Melee_2H_Attack_Stab | Long stick. Long reach. Long story. |
-| `w_greataxe` | Spinny Greataxe | Melee | Adventurers / axe_2handed | R | 8 | 1.1 | 0 | 2.6 | Circle 360° | 2.0 | — | Epic | 70 | Melee_2H_Attack_Spin | Personal space enforcer. |
-| `w_appr_wand` | Apprentice Wand | Ranged | Adventurers / wand | R | 3 | 4.0 | 0 | 16 | Bolt 26 m/s, r 0.15 | 0.2 | — | Starter | — | Ranged_Magic_Shoot | Free sparkles, no refunds. |
-| `w_crossbow` | Pocket Crossbow | Ranged | Adventurers / crossbow_1handed | R | 5 | 2.0 | 1 | 18 | Bolt 30 m/s, r 0.12 | 0.5 | — | Common | 25 | Ranged_1H_Shoot | Point. Click. Ouch. |
-| `w_longbow` | Long-ish Bow | Ranged | FantasyWeapons / bow_A_withString | R | 8 | 1.2 | 2 | 22 | Arrow 34 m/s, r 0.12 | 1.0 | Pierces 1 enemy | Rare | 45 | Ranged_Bow_Release | Arrows sold separately (not really). |
-| `w_ember_staff` | Ember Staff | Ranged | FantasyWeapons / staff_A | R | 6 | 1.5 | 3 | 16 | Fireball 18 m/s, r 0.3, explodes r 1.5 | 1.0 | Burn | Rare | 45 | Ranged_Magic_Shoot | Warm hugs for skeletons. |
-| `w_frost_staff` | Brr Staff | Ranged | FantasyWeapons / staff_B | R | 4 | 3.0 | 2 | 15 | Shard 22 m/s, r 0.2 | 0.3 | Chill | Rare | 45 | Ranged_Magic_Shoot | Keeps your enemies fresh. |
-| `w_throw_axes` | Boomer Axes | Ranged | Adventurers / axe_1handed | R | 7 | 1.0 | 2 | 14 | Arc throw 16 m/s, gravity 9, r 0.3 | 1.5 | Returns to hand (hits again on return) | Common | 25 | Throw | They always come back. Like exes. |
-| `w_spellbook` | Homework Tome | Ranged | Adventurers / spellbook_open | L | 2 ×3 | 1.2 | 4 | 18 | 3 homing missiles 14 m/s, turn 240°/s | 0.2 | Homing | Epic | 70 | Ranged_Magic_Spellcasting | Due yesterday. Hits today. |
+| id | Name | Kind | Swings, or shot | Energy | Rarity | Price | Flavor |
+|---|---|---|---|---|---|---|---|
+| `w_rusty_sword` | Rusty Sword | Melee, one hand | Slash 0.45/0.25/0.45 s, 2 m, 9 · Overhead 0.52/0.25/0.52 s, 2 m, 12 · Thrust 0.42/0.25/0.48 s, 2.4 m, 9 | 0 | Starter | — | Smells like old victories. |
+| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.28/0.2/0.3 s, 1.5 m, 5 · Overhead 0.32/0.2/0.34 s, 1.5 m, 6 · Thrust 0.26/0.2/0.32 s, 1.8 m, 5 | 0 | Common | 25 | Stabby, then stabbier. |
+| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.72/0.3/0.75 s, 2.2 m, 18 · Overhead 0.8/0.3/0.85 s, 2.2 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 12 | 0 | Rare | 45 | Problems? Bonk. Solved. |
+| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.65/0.3/0.7 s, 2.8 m, 13 · Overhead 0.7/0.3/0.75 s, 2.8 m, 17 heavy · Thrust 0.55/0.28/0.6 s, 3.4 m, 13 | 0 | Rare | 45 | Long stick. Long reach. Long story. |
+| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.75/0.32/0.8 s, 2.4 m, 18 · Overhead 0.82/0.32/0.85 s, 2.4 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 11 | 0 | Epic | 70 | Personal space enforcer. |
+| `w_appr_wand` | Apprentice Wand | Ranged | 5 dmg, 1.6/s, 16 m, 26 m/s | 0 | Starter | — | Free sparkles, no refunds. |
+| `w_crossbow` | Pocket Crossbow | Ranged | 10 dmg, 0.8/s, 18 m, 30 m/s | 1 | Common | 25 | Point. Click. Ouch. |
+| `w_longbow` | Long-ish Bow | Ranged | 15 dmg, 0.7/s, 22 m, 34 m/s, pierces 1 | 2 | Rare | 45 | Arrows sold separately (not really). |
+| `w_ember_staff` | Ember Staff | Ranged | 11 dmg, 0.9/s, 16 m, 18 m/s | 3 | Rare | 45 | Warm hugs for cold people. |
+| `w_frost_staff` | Brr Staff | Ranged | 7 dmg, 1.3/s, 15 m, 22 m/s | 2 | Rare | 45 | Keeps your enemies fresh. |
+| `w_throw_axes` | Boomer Axes | Ranged | 12 dmg, 0.7/s, 14 m, 16 m/s, returns | 2 | Common | 25 | They always come back. Like exes. |
+| `w_spellbook` | Homework Tome | Ranged | 4 ×3 dmg, 0.7/s, 18 m, 14 m/s | 4 | Epic | 70 | Due yesterday. Hits today. |
 
-Projectile rules: max lifetime = range / speed; destroyed on `Wall`/`Cover`; pooled (`ProjectilePool`, 64 per prefab). Melee hit: overlap test once at 40 % of the attack clip (`hitTime` field), max 6 targets.
+Holding the attack repeats it. After a hit or a block the recovery is 30 % shorter; a miss pays the full recovery and 8 stamina. A block, dash or
+stagger cancels a wind-up, never a strike. The Greataxe slash hits all around. Projectile rules: max lifetime = range / speed;
+destroyed on `Wall`/`Cover`; pooled (`ProjectilePool`, 64 per prefab). A melee blow touches at most 6 targets.
 
 ### 2.11 Spells (`SpellDef` assets, `ScriptableObjects/Spells/`)
 
@@ -576,35 +591,48 @@ Mesh for floor pickups: Dungeon / `bottle_A_labeled_brown` (red, tinted #FF453A)
 
 ### 2.14 Enemy roster (`EnemyDef` assets, `ScriptableObjects/Enemies/`)
 
-All enemies use the KayKit `Rig_Medium` skeleton and clips (§4.4). HP is scaled per floor: F1 ×1.0, F2 ×1.25, F3 ×1.5 (rounded up). Damage is not scaled.
+Changed in v1.3: the garrison is human. Models: `Art/Characters/Models/<id>.fbx` (§4.3). The ids keep their old names so saves, floors and tests stay
+valid. HP is scaled per floor: F1 ×1.0, F2 ×1.15, F3 ×1.3 (rounded up). Damage is not scaled.
 
-| id | Name | Model (Skeletons pack) | Props on `handslot.r` / `.l` | HP | Speed (m/s) | Aggro (m) | Attack | Dmg | Telegraph (s) | Hitbox | Recovery (s) | Stagger thr. | Budget | Drop weights (gold / orb / none) |
-|---|---|---|---|---|---|---|---|---|---|---|---|---|---|---|
-| `e_bonelet` | Bonelet | Skeleton_Minion | — / — | 8 | 2.6 | 30 (always) | Lunge-swipe | 1 | 0.50 | Arc 90°, r 1.4 | 0.80 | 4 | 1 | 60 / 25 / 15 |
-| `e_rattle_guard` | Rattle Guard | Skeleton_Warrior | Skeleton_Axe / Skeleton_Shield_Large_A | 20 | 1.8 | 30 | Overhead chop | 1 | 0.70 | Box 1.2 × 1.8 ahead | 1.00 | 10 | 3 | 70 / 25 / 5 |
-| `e_sneak_bones` | Sneak Bones | Skeleton_Rogue | Skeleton_Blade / Skeleton_Blade | 10 | 4.2 | 30 | Dash-stab (dashes 5 m) | 1 | 0.45 | Capsule along dash, r 0.6 | 1.20 | 5 | 2 | 60 / 30 / 10 |
-| `e_bone_archer` | Bone Archer | Skeleton_Rogue | Skeleton_Crossbow / — | 10 | 2.2 | 30 | Bolt 14 m/s, keeps 8–12 m distance | 1 | 0.60 (red laser line) | Projectile r 0.15 | 1.40 | 5 | 2 | 60 / 30 / 10 |
-| `e_hex_skull` | Hex Skull | Skeleton_Mage | Skeleton_Staff / — | 14 | 2.0 | 30 | 3-bolt spread 30°, 10 m/s, keeps 10–14 m | 1 per bolt | 0.80 (purple glow) | Projectile r 0.2 | 1.80 | 7 | 3 | 55 / 40 / 5 |
-| `e_barrel_mimic` | Barrel Buddy | Dungeon / barrel_large (no rig; hops) | — | 12 | 3.0 | 12 | Self-destruct when ≤ 2 m: explodes r 2.5 | 2 | 1.00 (flashing red) | Sphere r 2.5 | — | — | 1 | 80 / 20 / 0 |
-| `e_bone_brute` | Bone Brute | Skeleton_Warrior ×1.5 scale | Skeleton_Axe ×1.5 / — | 60 | 1.6 | 30 | Ground slam, shockwave ring 0→4 m over 0.5 s | 2 | 1.00 | Ring width 0.8 | 1.60 | 20 | 6 | 100 (×3 gold) / 0 / 0 |
+| id | Name | In hand (R / L) | HP | Walk / run (m/s) | Attacks: wind-up, reach, damage | Stagger thr. | Budget | Notes; drops gold / orb / none |
+|---|---|---|---|---|---|---|---|---|
+| `e_bonelet` | Levy | p_club | 22 | 1.4 / 3 | Slash 0.75 s, 1.7 m, 1; Overhead 0.8 s, 1.7 m, 1 | 12 | 1 | 60 / 25 / 15 |
+| `e_rattle_guard` | Shieldman | p_axe / p_shield | 40 | 1.3 / 2.6 | Overhead 0.8 s, 1.9 m, 1; Slash 0.75 s, 1.9 m, 1; Sweep (heavy) 1.05 s, 2 m, 2 | 24 | 3 | blocks; 70 / 25 / 5 |
+| `e_sneak_bones` | Cutthroat | w_twin_daggers / w_twin_daggers | 24 | 1.9 / 4.4 | Thrust 0.62 s, 2 m, 1; Slash 0.62 s, 1.4 m, 1 | 12 | 2 | 60 / 30 / 10 |
+| `e_bone_archer` | Crossbowman | w_crossbow | 18 | 1.5 / 2.8 | Aims 0.85 s, bolt at 16 m/s, keeps 7-11 m. Wind-up 0.85 s, 1 dmg | 12 | 2 | 60 / 30 / 10 |
+| `e_hex_skull` | Hexer | w_frost_staff | 22 | 1.3 / 2.4 | Three slow bolts after a 1.0 s chant. Wind-up 1 s, 1 dmg | 12 | 3 | 55 / 40 / 5 |
+| `e_barrel_mimic` | Powder Carrier | — | 16 | 1.6 / 3.4 | Runs in, lights the keg, blows up after 1.1 s in radius 2.5 m. Wind-up 1.1 s, 2 dmg | 12 | 1 | 80 / 20 / 0 |
+| `e_bone_brute` | Executioner | p_execaxe | 90 | 1.2 / 2.2 | Overhead (heavy) 1.2 s, 2.8 m, 2; Slash (heavy) 1.1 s, 2.7 m, 2; Sweep (heavy) 1.1 s, 2.6 m, 2 | 48 | 6 | elite; 100 / 0 / 0 |
 
-Enemy AI (`EnemyBrain`, simple state machine): `Spawning (1.0 s, Skeletons_Awaken_Floor) → Chase → Telegraph → Attack → Recover → Chase`, plus `Hurt (Hit_A 0.3 s, only on stagger)`, `Dead (Skeletons_Death, 1.2 s, then despawn)`. Chase steering: move toward the player (melee) or toward a point at preferred range on the line to the player (ranged), with separation (push apart if < 1.2 m) and a per-room flow field over 1 m cells (§3.8) to route around cover. Attack starts when in range: melee `range = hitbox reach`, ranged when in preferred band with line of sight.
+Wind-ups are never shorter than 0.6 s (light) or 1.0 s (heavy), for champions too. The attacker turns with the player during the wind-up and fixes
+its aim 0.18 s before the strike. A blocked attacker is open for its recovery + 0.4 s. Damage of at least the stagger threshold within 1.5 s
+interrupts any wind-up. How they think: §2.23.
 
-**Champion variant** (Champion rooms only, `ChampionModifier`): HP ×2.5, +1 dmg, telegraph ×0.85, golden emissive tint `#FFD60A` at 0.6, scale ×1.15, drops +10 gold guaranteed.
+**Champion variant** (Champion rooms only): HP ×2.5, +1 dmg, wind-up ×0.9 (never under the floor above), feints twice as often, never backs off, warm gold tint, scale ×1.15, drops +10 gold guaranteed.
 
 Max simultaneous enemies alive: 12.
 
 ### 2.15 Bosses (floor 3, one per run, chosen with `Rng.Stream.Layout`: 50 / 50)
 
-**Boss A — Sir Rattlebones** (`b_rattlebones`): model Skeleton_Warrior ×2.2 scale, `handslot.r` Adventurers / sword_2handed ×2.2, `handslot.l` Skeleton_Shield_Large_B ×2.2. HP **520**. Speed 2.4. Immune to knockback and Freeze (Chill only slows 20 %). Contact damage 1.
+**Boss A — Sir Rattlebones** (`b_rattlebones`): a knight in black plate with a greatsword, scale ×1.25. HP **300**. Speed 2.4. Immune to knockback
+and Freeze. Every blow follows the melee rules (§2.21), so each has a right answer. **Opening:** after a miss, a block or a wall he takes ×1.5 damage
+until he recovers.
 
-| Phase | HP range | Moves (picked in order, loop) | Transition |
-|---|---|---|---|
-| P1 | 100–60 % | (1) **Triple Chop**: 3 chops, each 0.6 s telegraph, box 2.0 × 3.5 ahead, dmg 1, anim Melee_2H_Attack_Chop. (2) **Shield Charge**: 0.8 s telegraph, charges 12 m at 10 m/s, capsule r 1.2, dmg 2, stops on wall → stunned 1.5 s (takes ×1.5 dmg). (3) Rest 1.5 s. | At 60 %: 1.5 s invulnerable roar (`Skeletons_Taunt`), knocks player back 4 m, summons 4 Bonelets. |
-| P2 | 60–25 % | (1) **Spin to Win**: 1.0 s telegraph, spins 3.0 s moving toward player at 3 m/s, circle r 3.0, dmg 1 per 0.5 s, anim Melee_2H_Attack_Spinning. (2) **Shockwave Slam**: 1.0 s telegraph, 3 rings 0→10 m over 1.2 s each 0.6 s apart, ring width 0.8, dmg 2. (3) Summon 3 Bonelets if fewer than 3 alive (every ~12 s). | At 25 %: roar 1.5 s, arena edges spawn 4 floor-spike tiles (`floor_tile_big_spikes`) pulsing 1.0 s on / 2.0 s off, dmg 1. |
-| P3 | 25–0 % | Speed ×1.3, telegraphs ×0.8. Repeats P1 (1)(2) and P2 (2) alternately. **Relic Beam**: every 15 s, 1.2 s telegraph, rotating beam 18 m long, 1.0 m wide, 120°/s for 3 s, dmg 2. | HP 0 → `Skeletons_Death`, relic (`chest_gold` ×1.2 with gold particle) drops. |
+| Blow | Wind-up (s) | Reach (m) | Dmg | | Blow | Wind-up (s) | Reach (m) | Dmg |
+|---|---|---|---|---|---|---|---|---|
+| Chop (overhead) | 0.75 | 2.7 | 1 | | Reap (low sweep, heavy) | 1.05 | 2.9 | 2 |
+| Cut (slash) | 0.75 | 2.6 | 1 | | Cleave (slash, heavy) | 1.10 | 3.0 | 2 |
+| Lunge (thrust) | 0.80 | 3.0 + 1.2 step | 1 | | Hammer (overhead, heavy) | 1.15 | 3.2 | 2 |
 
-**Boss B — Chancellor Hexley** (`b_hexley`): model Skeleton_Mage ×2.0, `handslot.r` Skeleton_Staff ×2.0, hovers 0.5 m above ground. HP **460**. Speed 2.0 (teleports). Same immunities.
+| Phase | HP | Loop |
+|---|---|---|
+| P1 | 100–60 % | Chop + Cut, Lunge; every third round **Charge**: 1.0 s wind-up, 9 m/s for 1.1 s, dmg 2; a wall stuns him 1.8 s |
+| P2 | 60–25 % | Cut + Reap, Lunge + Cleave, Hammer; every fourth round Charge |
+| P3 | 25–0 % | Chop + Cut + Reap, Cleave + Lunge, Cut + Hammer; speed ×1.3, wind-ups ×0.85 but never under 0.6 / 1.0 s |
+
+Between rounds he waits about 1.1 s. Each new phase starts with a 1.5 s roar: he is invulnerable and pushes the player back 4 m (walls respected).
+
+**Boss B — Chancellor Hexley** (`b_hexley`): a robed old chancellor with a fire staff, scale ×1.2. HP **240**. Speed 2.0 (teleports). Same immunities.
 
 | Phase | HP range | Moves | Transition |
 |---|---|---|---|
@@ -672,7 +700,7 @@ One event per Special room, weighted draw with `Rng.Stream.Layout`; no event rep
 | `ev_fountain` | Healing Puddle | 15 | Dungeon / barrel_large_decorated ×1 + floor_tile_grate_open, blue point light | Pinch tap (once) | Heal 3 HP, armor full, energy full | "Smells fine. Probably fine." |
 | `ev_dice` | Bone Dice | 15 | Board Game / D20 (×4 scale) on Dungeon / table_medium | Pinch tap (once) | Roll d20 (`Rng.Stream.Loot`): 1–5 lose 15 gold (min 0) · 6–14 gain 20 gold · 15–19 weapon (Rare) · 20 Legendary boon | "Feeling lucky, punk?" |
 | `ev_weapon_rack` | Weapon Rack | 15 | Dungeon / shelves + sword_shield | Pinch-hold on one of 2 weapons | Choose 1 of 2 weapons (rarity Rare 60 / Epic 40); the other vanishes | "Free samples. Take one." |
-| `ev_ambush` | Crypt Ambush | 15 | Halloween / coffin_decorated ×3, crypt | Entering locks doors | Champion fight: 1 champion Rattle Guard + budget 6 wave; reward gold chest | "Something is knocking. From inside." |
+| `ev_ambush` | Crypt Ambush | 15 | Halloween / coffin_decorated ×3, crypt | Entering locks doors | Champion fight: 1 champion Shieldman + budget 6 wave; reward gold chest | "Something is knocking. From inside." |
 | `ev_lectern` | Spell Lectern | 13 | Adventurers / spellbook_open on Dungeon / table_small + candle_triple | Pinch-hold | Replace your spell with a random different spell (Rare 70 / Epic 30) | "Read me. Out loud. Badly." |
 | `ev_presents` | Suspicious Presents | 12 | Holiday / present_A_red, present_B_green, present_C_blue | Pinch tap one (others vanish) | 3 boxes, shuffled: 25 gold · random potion ×2 · Barrel Buddy pops out (one champion Barrel Buddy) | "Which one is the mimic?" |
 
@@ -706,6 +734,70 @@ Rules:
 - Boons add to the hero's own maximums (Barbarian with Thick Bones ×3 = 11 HP).
 - Default hero on first launch: `h_knight`.
 
+### 2.21 Melee rules (`LHAN.Combat.MeleeRules`)
+
+One function decides every blow, for the player, soldiers and bosses alike: attack type + distance + what the target is doing → miss, hit, blocked or
+guard broken. Nothing else (no random miss, no hidden dodge frames) changes the result.
+
+| Attack | Space it covers | Duck | Jump | Side step | Dash back | Block (front) |
+|---|---|---|---|---|---|---|
+| **Overhead** (vertical) | Lane ±0.55 m, to its reach | hit | hit | **safe** | safe if out of reach | costs stamina |
+| **Slash** (horizontal) | Arc ±75° | **safe** | hit | hit | **safe** | costs stamina |
+| **Thrust** | Lane ±0.40 m, longest reach, lunges | hit | hit | **safe** | safe only if far | costs stamina |
+| **Sweep** (low) | Arc ±80° | hit | **safe** | hit | **safe** | costs stamina |
+
+- A dash protects against arrows and blasts for 0.30 s. **Against a blade it gives no immunity**: only being somewhere else helps.
+- After taking damage the player cannot be hurt again for 0.5 s.
+- Poses tell the types apart at a glance: overhead = weapon above the head, slash = drawn back at the shoulder, thrust = point forward with the hand
+  at the hip, sweep = crouched with the weapon low.
+
+### 2.22 Defence and stamina (`LHAN.Player.PlayerDefense`)
+
+| Move | Keyboard | Body | Time | Stamina |
+|---|---|---|---|---|
+| Duck | X or left Ctrl (hold to stay down) | Quick head drop: 0.35 face heights within 0.25 s | 0.75 s | 8 |
+| Jump | Space | Quick head rise, same limits | 0.62 s, feet clear 0.25 m for the middle part | 12 |
+| Block | K, C or middle mouse (hold) | Both hands raised to the face, 0.10 s | while held | 22 per light blow, 40 per heavy |
+| Dash | Q / E / S / Z | Head tilt, long blink, cadence burst (§2.5) | 0.25 s, 3.5 m | none, uses a dash charge |
+
+Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
+the guard: full damage and 0.8 s stagger. Move speed: blocking ×0.55, ducking ×0.45, wind-up ×0.75, strike ×0.6, recovery ×0.8.
+
+**Choosing the swing.** Mouse: left button = slash, wheel up = thrust, wheel down = overhead. Fist: raised above the eyes = overhead, low in front of the
+belly (1.6 face heights under the face) = thrust, anywhere between = slash. The choice is made when the fist closes.
+
+### 2.23 How enemies think (`LHAN.Combat.EnemyMind`)
+
+The mind is plain code without a scene, seeded per enemy, so tests can watch it. It is **fair**: it knows only what it can see or hear, acts after its
+own reaction time (0.25–0.40 s), never reads input, and every blow keeps its visible wind-up.
+
+| Behaviour | Rule |
+|---|---|
+| Sight | 16 m, 65° to each side, blocked by walls and cover; within 2.5 m it notices you anyway |
+| Hearing | Swings 9 m, shots 7 m, spells 14 m; goes to look at the place, not at you |
+| Memory | Loses sight for 0.6 s → searches the last place it saw you, then around it. In a locked room shouts narrow the search every 5 s, so a fight never stalls |
+| Taking turns | `AttackDirector`: at most **two** attack at the same time, powder carriers and archers included. After its attack an enemy rests 1.2 s, so others get a turn |
+| Without a turn | Holds 1.3 m outside its reach and circles, which brings the group around your sides |
+| Learning | `PlayerHabits` remembers your last 8 answers in this run. Always ducking invites overheads; always side-stepping invites slashes; always stepping back invites thrusts; always jumping invites overheads; always blocking invites heavy blows. Forgotten when a new run starts |
+| Blocking | Shieldmen block 35 % of the swings they see, +15 % for each repeat of the same swing, at most 80 %. Others may hop back instead |
+| Punishing | A swing that hits nobody is answered by the quickest attack in 75 % of cases, if there is a free turn |
+| Feints | 12 % (Cutthroat 22 %, champions double): breaks off at 60 % of the wind-up and follows with a different attack. Never twice in a row |
+| Fear | Common soldiers back off for 1.8–3 s once under 35 % health, and once when the last of three or more. Elites, champions and the Executioner never do |
+
+### 2.24 Skins and starting weapons (`LHAN.Core.Loadout`, `SkinDef`)
+
+After the start portal and before ability select the player arms: **any skin**, **one melee weapon** and **one ranged weapon**. Every skin and weapon is
+open from the first launch and fits every hero. A skin changes only the model. Choosing another hero in the Hub resets all three to that hero's own
+(§2.20). The choice is saved (`LHAN.Skin.v1`, `LHAN.Melee.v1`, `LHAN.Ranged.v1`); an id that no longer exists falls back to the hero's own. Heroes whose
+first weapon is ranged (Mage, Ranger) start with the ranged one in hand.
+
+| Skins | |
+|---|---|
+| Heroes | Crank Knight, Barbarian, Mage, Ranger, Rogue |
+| Vietnamese soldiers, **first pass** | Ly Guard, Tran Vanguard, Le Revival Soldier, Trinh Household Guard, Nguyen Southern Soldier, Bau Highlander. Sources and guesses: `ArtSource/Characters/VIETNAM_SOURCES.md`. The game shows "First pass" on each |
+
+Text stays English without diacritics (§0), so the names are written Ly, Tran, Trinh, Nguyen, Bau.
+
 ---
 
 ## 3. Procedural Level Generation (Soul Knight style)
@@ -736,10 +828,10 @@ Room type → size: Spawn Small · Combat Normal · Champion Normal · Chest Sma
 | Loot room | Chest | Shop | Shop |
 | Special (!) room | 1 | 1 | 1 |
 | Exit | Portal | Portal | Boss |
-| Waves per combat room | 2 | 3 | 3 |
-| Wave budgets | [6, 8] | [7, 9, 10] | [9, 11, 12] |
+| Waves per combat room | 2 | 2 | 2 |
+| Wave budgets (fewer, longer fights since v1.3) | [4, 5] | [5, 7] | [6, 7] |
 | Enemy pool (allowed ids) | bonelet, sneak_bones, bone_archer, barrel_mimic | + rattle_guard, hex_skull | + bone_brute (max 1 per wave) |
-| Enemy HP scale | 1.0 | 1.25 | 1.5 |
+| Enemy HP scale | 1.0 | 1.15 | 1.3 |
 | Floor tile variant mix | large 80 % / large_rocks 15 % / big_grate 5 % | 70 / 20 / 10 | 75 / 15 / 10 |
 | Banner colour | `banner_patternA_red` | `banner_patternB_blue` | `banner_triple_yellow` |
 | Fog colour / density | #0B0D12 / 0.030 | #0D0B12 / 0.035 | #120B0B / 0.040 |
@@ -938,7 +1030,7 @@ L . . . . . L
 ### 3.8 Waves & navigation
 
 **`WaveDirector`** (per combat room):
-1. For wave k, budget = recipe.waveBudgets[k]. Fill by repeatedly picking an enemy id uniformly from the floor pool whose budget cost ≤ remaining budget (Bone Brute max 1 per wave; Barrel Buddy max 2 per wave), until remaining = 0 or nothing fits.
+1. For wave k, budget = recipe.waveBudgets[k]. Fill by repeatedly picking an enemy id uniformly from the floor pool whose budget cost ≤ remaining budget (Executioner max 1 per wave), until remaining = 0 or nothing fits.
 2. Spawn points: the room's `S` tiles sorted by distance to player descending; use points ≥ 7 m from the player first; one enemy per point per wave; if more enemies than points, reuse farthest points with 1.2 m offsets.
 3. Spawn telegraph: summoning circle decal (procedural, red, r 0.8) for 1.0 s, then enemy enters `Spawning`.
 4. Next wave starts when alive ≤ 1 **or** 20 s after the current wave finished spawning, whichever is first. Final wave must be fully killed.
@@ -968,7 +1060,7 @@ Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never 
 - The player is always one of the 5 heroes (§2.20): the last one played, or the Crank Knight on first launch. The other 4 stand on the `N` tiles (`Idle_A`/`Idle_B`, facing the centre), in §2.20 table order.
 - Within 2.0 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
   - **Pinch-hold 0.8 s** = play as that hero. The two swap: the player's model, stats and loadout change on the spot, and the previous hero appears on that `N` tile. Plays `UiConfirm`; the new hero plays `Cheering` once.
-  - **Pinch tap** = speech bubble (Sprout `speech_bubble_grey`) with one random line:
+  - **Pinch tap** = speech bubble (`panel_parchment_clean`) with one random line:
     - Crank Knight: "I was here first. Technically." / "Pedals are just stairs that gave up."
     - Barbarian: "Pedal harder. Then pedal more." / "I bench-pressed a skeleton once."
     - Mage: "Open palm, hold, release. Magic is just patience." / "Point to shoot. Pointing is rude, but effective."
@@ -986,7 +1078,7 @@ Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never 
 | Group | Licence (from the pack's own file) | Imported to | In git? | How code references it |
 |---|---|---|---|---|
 | KayKit packs (Dungeon, Adventurers, Skeletons, Fantasy Weapons, Character Animations, Halloween, Holiday, Board Game, Resource, Forest, Block, City) | CC0 | `Assets/LHAN/Imported/Models/<Pack>/` (only the files listed in §4.3–4.4) | **Yes** (≈ 25 MB) | Normal GUID references from prefabs. |
-| Sprout Lands UI Basic pack | Non-commercial only, no redistribution (read_me.txt) | `Assets/LHAN/Imported/Resources/LHAN/Sprout/` | **No** | `Resources.Load` by key (`AssetKeys.Sprout.*`). |
+| Classic Dark Fantasy RPG UI Kit | CC0 1.0 (fonts: SIL OFL 1.1) | `Assets/LHAN/Resources/LHAN/UI/`, `Assets/LHAN/Art/UI/` | Yes | `Resources.Load` by name (§4.6) |
 | Free Icon Pack v3.1 (Basic) | Use allowed; no resale; no derivative packs | `Assets/LHAN/Imported/Resources/LHAN/Icons/` | **No** | `Resources.Load<Sprite>(AssetKeys.Icon(...))`. |
 | Yet Another Free Music Pack | Free download, credit Clement Panchout | `Assets/LHAN/Imported/Resources/LHAN/Music/` as `.ogg` | **No** | `Resources.Load<AudioClip>(AssetKeys.Music.*)`. |
 | Universal Animation Library 1 & 2 | (Quaternius, standard licence) | **Not imported** | — | Different skeleton (UAL mannequin) from KayKit `Rig_Medium`; every needed clip exists in KayKit (§4.4). |
@@ -999,7 +1091,7 @@ Rules:
    /Native~/LHANVision/.build/
    ```
 2. Nothing in a committed asset (scene, prefab, ScriptableObject) may reference an asset under `Imported/Resources/` by GUID. Those are loaded at runtime by string key, so a fresh clone works after one menu click.
-3. Importer: menu **LHAN ▸ Assets ▸ Import From itch-assets** (`LHAN.EditorTools.ItchImporter`). It reads `Assets/LHAN/Editor/Import/ImportManifest.json`; copy the licensed source archives and the extracted Sprout/music folders to `Library/LHANSourcePacks` using the relative paths in the manifest (source packs are not committed). The manifest has zip `groups` and loose/individual `items`; zip entries are extracted with `System.IO.Compression.ZipFile`. WAVs are converted with `/opt/homebrew/bin/ffmpeg -y -i <wav> -c:a libvorbis -q:a 5 -ar 44100 <ogg>` (a missing executable produces a dialog with "Install ffmpeg: brew install ffmpeg"). It refreshes the AssetDatabase and stores source size/mtime stamps in `Library/LHANImportState.json`; unchanged inputs are skipped on rerun. The current manifest enumerates 203 input files; the log reports changed inputs, failures, and skipped inputs (`Imported 0 files` on a no-change rerun).
+3. Importer: menu **LHAN ▸ Assets ▸ Import From itch-assets** (`LHAN.EditorTools.ItchImporter`). It reads `Assets/LHAN/Editor/Import/ImportManifest.json`; copy the licensed source archives and the extracted music folders to `Library/LHANSourcePacks` using the relative paths in the manifest (source packs are not committed). The manifest has zip `groups` and loose/individual `items`; zip entries are extracted with `System.IO.Compression.ZipFile`. WAVs are converted with `/opt/homebrew/bin/ffmpeg -y -i <wav> -c:a libvorbis -q:a 5 -ar 44100 <ogg>` (a missing executable produces a dialog with "Install ffmpeg: brew install ffmpeg"). It refreshes the AssetDatabase and stores source size/mtime stamps in `Library/LHANImportState.json`; unchanged inputs are skipped on rerun. The current manifest enumerates 203 input files; the log reports changed inputs, failures, and skipped inputs (`Imported 0 files` on a no-change rerun).
 4. Import settings are applied by `LHAN.EditorTools.LHANImportPostprocessor` (an `AssetPostprocessor`) by path, never by hand:
 
 | Path rule | Settings |
@@ -1007,12 +1099,11 @@ Rules:
 | `Imported/Models/**/*.fbx` | Scale factor 1, Convert Units on, Read/Write off, Import Cameras/Lights off, Materials: *Import via MaterialDescription*, then remapped to the pack's shared URP/Lit material (`Imported/Models/<Pack>/<Pack>_Mat.mat`) by `OnPostprocessMaterial`/`OnAssignMaterialModel`. |
 | `Imported/Models/Characters/*.fbx` and `Imported/Models/Animations/*.fbx` | Rig: **Generic**, Avatar: *Create From This Model* for `Knight.fbx`; every other character and animation FBX: *Copy From Other Avatar* = Knight avatar. Root node `root`. Animation: Import on for `Animations/*`, off for characters. Loop Time on for clips whose name contains `Idle`, `Walking`, `Running`, `Blocking`, `Spellcasting`, `Sneaking`, `Crouching`, `Aiming`, `Shooting` (continuous). Root motion off (Bake Into Pose for all). |
 | `Imported/Models/**/*.png` (pack atlases) | Texture type Default, sRGB, Filter **Bilinear**, mipmaps on, max size 1024, compression High Quality. |
-| `Imported/Resources/LHAN/Sprout/**/*.png` | Sprite (2D and UI), Sprite Mode Multiple (rects in §4.6) or Single, **Pixels Per Unit 25**, Filter **Point**, Compression **None**, Mipmaps off, Wrap Clamp, 9-slice borders from §4.6. |
 | `Imported/Resources/LHAN/Icons/**/*.png` | Sprite Single, PPU 64, Filter Bilinear, Compression None, Mipmaps off. |
 | `Imported/Resources/LHAN/Music/*.ogg` | Load Type **Streaming**, Compression Vorbis quality 70, Load In Background on, Force Mono off. |
 | `Art/Icons/Weapons/*.png` (baked) | Sprite Single, PPU 128, Bilinear, Compression None. |
 
-### 4.2 Pack audit (all 16 itch.io collection items + Sprout Lands)
+### 4.2 Pack audit (all 16 itch.io collection items)
 
 | # | Folder / file | Role in Relic Run | Imported? |
 |---|---|---|---|
@@ -1032,11 +1123,25 @@ Rules:
 | 14 | `kaykit-character-animations/KayKit_Character_Animations_1.1.zip` | All `Rig_Medium` clip FBX (8 sets). `Rig_Large` sets not used (no Large characters in the free packs). Mannequins not used. | 8 files |
 | 15 | `universal-animation-library-2/...zip` | Not used (different skeleton). | No |
 | 16 | `universal-animation-library/...zip` | Not used (different skeleton). | No |
-| 17 | `sprout-lands-ui-pack/Sprout Lands - UI Pack - Basic pack/` (47 files) | Whole game UI skin + pixel font (§4.6). | 18 files |
+| 17 | `Classic Dark Fantasy RPG UI Kit.zip` | Whole game UI skin and fonts (§4.6). | 60 sprites, 3 fonts |
 
 (Rows 2, 6, 11: the decision is final — **not used**. Their only candidate uses are cosmetic and off-style.)
 
 ### 4.3 Model mapping (zip entry → Unity path → use)
+
+**People (v1.3).** Every hero, enemy, boss and the shopkeeper is a human of normal proportions (about 7.5 heads tall), all on one 65-bone skeleton with a
+Humanoid avatar. KayKit characters and skeletons are no longer used by any game prefab; the KayKit rows below apply to **props only**.
+
+| Step | Where |
+|---|---|
+| Sources (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy, hair | `itch-assets/` (git-ignored) |
+| Recipes: outfit parts + armour, robes and hats grown or lathed from the body | `ArtSource/Characters/charlib.py`, `make_characters.py`, `make_vietnam.py` |
+| Weapons and shields (original) | `ArtSource/Characters/make_weapons.py` |
+| Material patterns: cloth, leather, metal, mail, scale, lamellar, fur, wicker, wood (original) | `ArtSource/Characters/make_patterns.py` |
+| Exports | `Art/Characters/{Models,Weapons,Animations,Textures}` |
+| Import: avatars, URP materials from material names, weapon sockets | **LHAN ▸ Build ▸ Import Characters** (`CharacterFactory`), part of Rebuild Prefabs |
+
+The PSX Characters Sampler was tried on paper and left out: 256 px PS1 textures clash with these models.
 
 Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scaled for Unity); characters come from `Characters/fbx` (Adventurers) and `characters/fbx` (Skeletons); clips from `Animations/fbx/Rig_Medium`. Each pack's atlas PNG is imported next to its meshes.
 
@@ -1079,44 +1184,21 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 
 **Prefabs** (built by **LHAN ▸ Build ▸ Rebuild Prefabs**, `PrefabFactory`, into `Assets/LHAN/Prefabs/`): `Player/CrankKnight.prefab` (all player logic, model in child `Model`), `Heroes/<id>.prefab` (5, model only: swapped into `Model`, and used for the Hub heroes), `Enemies/<id>.prefab` (7), `Bosses/<id>.prefab` (2), `Weapons/<id>.prefab` (12, world pickups + held versions), `Props/<template char>.prefab` (one per legend char), `Rooms/Tiles/{Floor,Wall,Doorway,Pillar,Torch}.prefab`, `Pickups/{Coin,EnergyOrb,HpOrb,Potion_<id>}.prefab`, `Interactables/{Chest,GoldChest,Portal,ShopPedestal,EventAltar...}.prefab`, `NPC/<name>.prefab`.
 
-### 4.4 Animation mapping (`Rig_Medium`, Generic, shared Knight avatar)
+### 4.4 Animation mapping (Humanoid, one controller for every fighter)
 
-Clip FBX: `KayKit_Character_Animations_1.1/Animations/fbx/Rig_Medium/Rig_Medium_{General, MovementBasic, MovementAdvanced, CombatMelee, CombatRanged, Special, Tools, Simulation}.fbx` → `Imported/Models/Animations/`. (`Rig_Medium_Tools` and `Rig_Medium_Simulation` provide `Waving` and `Cheering` only.)
+`Fighter.controller` is built by `HumanAnimatorFactory`; `FighterAnimator` enters its states by name and stretches each clip to the time the design
+gives it, so what the player sees is what the rules use.
 
-**Player Animator** (`Assets/LHAN/Animation/CrankKnight.controller`, built by `AnimatorFactory`):
-
-| Layer | State | Clip | Notes |
+| Layer | State | Clip | Source |
 |---|---|---|---|
-| Base (full body) | Locomotion (1D blend on `Speed`) | Idle_A (0), Walking_A (1.6), Running_A (4.0), Running_B (6.0) | |
-| Base | Dodge_F / Dodge_L / Dodge_R / Dodge_B | Dodge_Forward / Dodge_Left / Dodge_Right / Dodge_Backward | Trigger `Dodge` + int `DodgeDir`, speed adjusted to 0.25 s |
-| Base | Hurt | Hit_A | |
-| Base | Death | Death_A → hold Death_A_Pose | |
-| Base | Victory | Cheering | Run end victory |
-| Base | Hub idle variety | Idle_B every 8 s | |
-| UpperBody (avatar mask: spine, chest, arms, head) | Empty | — | Weight 1 |
-| UpperBody | Melee_* | the weapon's clip (§2.10) | Trigger `Attack`, playback speed = clipLength × weaponRate (min 0.6×, max 2.5×) |
-| UpperBody | Ranged_* | Ranged_1H_Shoot / Ranged_Bow_Release / Ranged_Magic_Shoot / Throw | same |
-| UpperBody | Charge | Ranged_Magic_Spellcasting_Long (loop) | while Charging |
-| UpperBody | Cast | Ranged_Magic_Spellcasting | 0.45 s |
-| UpperBody | Interact | Interact / PickUp | |
-| UpperBody | Swap / Potion | Use_Item | |
-| UpperBody | Skill | Ranged_Magic_Raise | |
+| Base | `Guard_1H`, `Guard_2H`: 2D blend on `MoveX`, `MoveZ` (m/s) | Guard, Step_F/B/L/R at 1.4, Jog at 3.6, Sprint at 6.2 | Own; Jog and Sprint: UAL |
+| Base | `Relaxed` (Hub): 1D blend | Idle, Walk, Jog, Sprint | UAL |
+| Both | `<Slash, Overhead, Thrust, Sweep>_<1H, 2H>_<Windup, Strike, Recover>` | One 60-frame clip per attack and grip, cut at frames 24 and 36 | Own |
+| Both | Block, BlockHit, Duck (1H, 2H), Dash_L/R/B/F, Jump, Stagger, Bow | same | Own |
+| Both | Hurt, Death, Spawn, Roar, Cast, Cast_Hold, Cast_Raise, Throw, Shoot, Aim, Drink, Interact | Hit_Chest, Death01, LayToIdle, Yes, Spell_Simple_*, OverhandThrow, Pistol_* | UAL |
 
-**Enemy Animator** (`Enemy.controller`, override controllers per enemy):
-
-| State | Default clip | Overrides |
-|---|---|---|
-| Spawn | Skeletons_Awaken_Floor | Brute: Skeletons_Awaken_Standing |
-| Idle | Skeletons_Idle | Archer: Ranged_1H_Aiming (loop) |
-| Chase | Skeletons_Walking | Sneak Bones: Running_A; Brute: Walking_C |
-| Telegraph | Melee_2H_Idle (loop) | Archer: Ranged_1H_Aiming; Hex Skull: Ranged_Magic_Raise; Sneak: Crouching |
-| Attack | Melee_1H_Attack_Chop | Bonelet: Melee_Unarmed_Attack_Punch_A; Guard: Melee_1H_Attack_Chop; Sneak: Melee_Dualwield_Attack_Stab; Archer: Ranged_1H_Shoot; Hex: Ranged_Magic_Shoot; Brute: Melee_2H_Attack_Chop |
-| Hurt | Hit_B | |
-| Death | Skeletons_Death | |
-| Taunt (bosses, phase change) | Skeletons_Taunt_Longer | |
-| Boss special | Melee_2H_Attack_Spinning (Spin), Melee_Block_Attack (Shield Charge), Ranged_Magic_Summon (summons), Ranged_Magic_Spellcasting_Long (spiral) | |
-
-**NPC Animator** (`Npc.controller`, shopkeeper and unplayed Hub heroes): Idle_A / Idle_B alternate; on pinch-talk play `Waving`. A hero being played uses the Player Animator.
+Own clips: `ArtSource/Characters/make_combat_anims.py`. UAL = Quaternius Universal Animation Library 1 and 2 (CC0), trimmed by `trim_library.py`.
+The `Upper` layer (humanoid mask: body, head, arms) plays the same states over walking legs. `HubPerson.controller` serves the Hub and the shopkeeper.
 
 ### 4.5 Icon mapping (Free Icon Pack → `Imported/Resources/LHAN/Icons/<Category>/<File>`)
 
@@ -1154,49 +1236,19 @@ Only the 64 px PNGs named in this document are imported (52 files, all verified 
 
 The exact import list is the union of every icon key in this document; `ItchImporter` builds it from `AssetKeys.AllIconKeys` (a `static readonly string[]` in `AssetKeys.cs`) and fails if any key is missing in the zip.
 
-### 4.6 Sprout Lands UI pack (all 47 files audited)
+### 4.6 Classic Dark Fantasy RPG UI Kit
 
-Pixel rects below are measured from the PNGs (alpha bounding boxes), **top-left origin** `[x, y, w, h]`. The postprocessor converts to Unity's bottom-left rects: `yUnity = textureHeight − y − h`. Borders are `L,B,R,T` in source pixels. PPU 25 means 1 source pixel = 4 canvas units at the 1920×1080 reference (§6.2).
+Changed in v1.3: this kit replaces Sprout Lands on every screen. By amompharetus (itch.io). Graphics CC0 1.0; the bundled fonts Cinzel and
+Crimson Text are SIL OFL 1.1. Both may be committed and sold with the game.
 
-| # | File | Size | Use | Sprites (name: rect · border) | Imported |
-|---|---|---|---|---|---|
-| 1 | `Sprite sheets/Dialouge UI/dialog box.png` | 48×48 | Generic panel (toasts, prompts, hand chip) | `panel_square`: [7,11,30,28] · 6,6,6,6 | Yes |
-| 2 | `…/dialog box small.png` | 112×48 | Room/floor label, boss card | `panel_wide_s`: [2,7,108,35] · 8,8,8,8 | Yes |
-| 3 | `…/dialog box medium.png` | 128×48 | Toast strip | `panel_wide_m`: [2,7,124,35] · 8,8,8,8 | Yes |
-| 4 | `…/dialog box big.png` | 176×48 | Boon card, run-end panel, HUD vitals | `panel_wide_l`: [2,7,172,35] · 8,8,8,8 | Yes |
-| 5 | `…/Premade dialog box small.png` | — | Not used (premade = has baked decoration). | — | No |
-| 6 | `…/Premade dialog box medium.png` | — | Not used | — | No |
-| 7 | `…/Premade dialog box  big.png` | — | Not used | — | No |
-| 8 | `…/dialog box character finished talking click to continue indicator - spritesheet .png` | — | NPC speech "more" arrow (animated, 4 frames, grid-sliced 16×16) | `more_0..3` (grid 16×16) | Yes |
-| 9 | `…/Emotes/Teemo Basic emote animations sprite sheet.png` | — | Not used (character emotes, off-style). | — | No |
-| 10 | `Sprite sheets/buttons/Square Buttons 26x26.png` | 96×192 | Icon buttons (Pause menu, minimap frame) | `btn_sq_up_0..3`: [11,11+48k,26,28] · 6,8,6,6; `btn_sq_down_0..3`: [59,11+48k,26,26] · 6,6,6,6 (k = 0..3 colour rows) | Yes |
-| 11 | `…/buttons/Square Buttons 26x19.png` | 96×128 | Text buttons (menu rows) | `btn_wide_up_0..3`: [11,6+32k,26,19] · 6,7,6,5; `btn_wide_down_0..3`: [59,7+32k,26,18] · 6,6,6,5 | Yes |
-| 12 | `…/buttons/Square Buttons 19x26.png` | — | Not used | — | No |
-| 13 | `…/buttons/Small Square Buttons.png` | 32×128 | Checkbox / toggle (Options) | `btn_small_0..3`: [17,2+32k,14,14] · 4,4,4,4 | Yes |
-| 14 | `Sprite sheets/UI Big Play Button.png` | 192×64 | Title start button, Choose Hero button | `play_up`: [3,2,90,27] · 10,10,10,10; `play_down`: [3,34,90,27]; `play_alt_up`: [99,4,90,25]; `play_alt_down`: [99,36,90,25] | Yes |
-| 15 | `Sprite sheets/UI Settings Buttons.png` | 128×240 | Slider parts (volume), arrows | `slider_track`: [11,20,58,4] · 2,0,2,0; `slider_knob`: [1,213,14,21]; `arrow_l`: [7,54,18,19]; `arrow_r`: [71,54,18,19]; `toggle_off`: [2,121,28,14]; `toggle_on`: [34,121,28,14]; `digit_0..9`: [2+5n,194,4,12] (n = 0..9) | Yes |
-| 16 | `Sprite sheets/Setting menu.png` | 256×144 | Pause menu panel | `menu_panel`: [11,12,106,122] · 12,12,12,16; `menu_panel_alt`: [139,12,106,122] | Yes |
-| 17 | `Sprite sheets/Sprite sheet for Basic Pack.png` | 896×240 | Master sheet (duplicates of 10–16) | Not sliced; not used (individual sheets cover it). | No |
-| 18 | `Sprite sheets/Icons/All Icons.png` | 288×48 | Not used (12 px glyphs too small next to 64 px icons). | — | No |
-| 19 | `Sprite sheets/Icons/white icons.png` | 96×48 | Tiny glyphs for the crank gauge ticks | Grid 16×16 → `glyph_0..17` | Yes |
-| 20 | `Sprite sheets/Icons/special icons/Special Icons.png` | — | Not used | — | No |
-| 21 | `…/special icons/Small Happines-Sadness icons.png` | — | Not used | — | No |
-| 22–27 | `Sprite sheets/Mouse sprites/*.png` (6 files) | — | `Catpaw pointing Mouse icon.png` = menu cursor (`cursor_point`); `Catpaw holding Mouse icon.png` = cursor while pinch-holding (`cursor_hold`). Others not used. | Single sprites | 2 of 6 |
-| 28 | `emojis-free/Emoji_Spritesheet_Free.png` | — | Not used (Big Sur rule: no emoji). | — | No |
-| 29 | `emojis-free/speech_bubble_grey.png` | — | NPC speech bubble (world-space) | Single, border 6,6,6,10 | Yes |
-| 30 | `emojis-free/emoji style ui/Inventory_Herat_Spritesheet.png` | 112×336 | **HP hearts**, armor/energy bars | `heart_full`: [0,2,15,14]; `heart_half`: [16,2,15,14]; `heart_empty`: [32,2,15,14]; `bar_frame`: [8,89,95,23] · 8,6,8,6; `bar_frame_alt`: [6,121,100,23] · 8,6,8,6 | Yes |
-| 31 | `…/Inventory_Light_Herat_Spritesheet.png` | — | Not used (light theme) | — | No |
-| 32 | `…/Inventory_Blocks_Spritesheet.png` | 144×144 | Weapon/spell/potion slots | `slot_0..5`: [9+48i,9+48j,30,32] (i = 0..2, j = 0..1) · 6,6,6,8; `slot_big_0..2`: [3+48i,98,42,44] · 8,8,8,10 | Yes |
-| 33 | `…/Inventory_Spritesheet.png` | 368×336 | Not used (duplicate of 30 + 32) | — | No |
-| 34–41 | `…/inventory_example*.png`, `…/inventory_Light_example*.png`, `…/Inventory_Light_example_with_slots*.png` (8 files) | — | Reference images only | — | No |
-| 42 | `…/weather/Weather_UI_Free.png` | — | Not used | — | No |
-| 43 | `…/weather/Weather_Icons_smal_freel.png` | — | Not used | — | No |
-| 44 | `fonts/pixelFont-7-8x14-sproutLands.ttf` | — | **The game font** (TMP font asset, §6.2) | — | Yes |
-| 45 | `fonts/pixel-letters-7-8x14.png` | — | Not used (TTF covers it) | — | No |
-| 46 | `fonts/pixel-letters-7-8x14-preview.png` | — | Not used | — | No |
-| 47 | `read_me.txt` | — | Licence: non-commercial only. **Relic Run is a non-commercial project** as long as it ships this pack. | — | No |
+| What | Where |
+|---|---|
+| Sprites in use (panels, buttons, slots, bars, minimap frame and markers) | `Resources/LHAN/UI/*.png`, loaded by file name with `UiTheme.Sprite("panel_stone_ornate")` |
+| Nine-slice borders | `Art/UI/nine_slice_margins.json`, straight from the kit; `UiKitImporter` applies them (kit order left, top, right, bottom) |
+| Fonts | `Art/UI/Fonts/`; `UiKitImporter` bakes `LHAN_Title SDF` (Cinzel) and `LHAN_Body SDF` (Crimson Text SemiBold) into `Resources/LHAN/UIFonts/` |
+| Hero crests, worn-edged bars, armour pip, disc, ring | Original art drawn by `ArtSource/UI/make_hud_art.py`, because the kit has none |
 
-(Rows 34–41 are the 8 example images; the table accounts for all 47 files.)
+Import settings: Sprite, PPU 100, bilinear, uncompressed, full-rect mesh. The old Sprout files stay in `Legacy/` and `Imported/`, unused.
 
 ### 4.7 Music (all 51 loose WAVs + the 3-layer zip)
 
@@ -1260,7 +1312,7 @@ Durations measured from WAV headers (all 44.1 kHz stereo). Imported tracks are c
 | zip `2018 … Shooting on Sight (3 Layers).zip` → `… FULL.wav` | — | — | — |
 | zip `Free Music Pack (1-50).zip` (50 files) | — | Duplicates of loose files | — |
 
-"—" means **not imported** (style mismatch: sci-fi, pop, jazz, oriental, western, or redundant). 15 tracks imported. Credits line in Hub and Run End: "Music: Clement Panchout · Models: Kay Lousberg (KayKit) · UI: Cup Nooble (Sprout Lands) · Icons: gvesster".
+"—" means **not imported** (style mismatch: sci-fi, pop, jazz, oriental, western, or redundant). 15 tracks imported. Credits line in Hub and Run End: "Music: Clement Panchout · Models: Kay Lousberg (KayKit) · UI: amompharetus · Icons: gvesster".
 
 ### 4.8 Asset gaps & exact workarounds
 
@@ -1276,7 +1328,7 @@ Durations measured from WAV headers (all 44.1 kHz stereo). Imported tracks are c
 | No shield-charge / spin clips for skeleton bosses beyond KayKit melee set | Uses `Melee_Block_Attack` (charge) and `Melee_2H_Attack_Spinning` (spin) from CombatMelee. |
 | No summon circle / telegraph decals | Procedural decal quads (URP Unlit, additive) using generated ring/rune textures, laid flat 0.02 m above floor. |
 | Free Icon Pack lacks a "stats" icon in the imported set | Medal icon used (§4.5). |
-| Sprout pack has no progress/radial ring for pinch-hold | Radial fill = uGUI `Image` (Filled, Radial360) using the procedural ring texture tinted #FFD60A. |
+| No hold ring in the UI kit | Radial fill = uGUI `Image` (Filled, Radial360) using the procedural ring texture tinted #FFD60A. |
 
 ---
 
@@ -1289,7 +1341,7 @@ Assets/LHAN/
 ├─ .gitignore                      (§4.1)
 ├─ Docs/
 │  ├─ GAME_DESIGN_AND_ARCHITECTURE.md   (this file)
-│  └─ Skills/lhan-sprout-bigsur-ui/SKILL.md   (modded UI skill, §6.1)
+│  └─ Skills/(older modded UI skill, superseded by §6.1)
 ├─ Scripts/                        asmdef LHAN.Runtime (Assets/LHAN/Scripts/LHAN.Runtime.asmdef)
 │  ├─ Core/        GameRoot, SceneFlow, SceneContext, RunManager, RunContext, GameEvents, Rng, AssetKeys, SaveData, Services, Timers
 │  ├─ Tracking/    ITrackingSource, frames, TrackingInputHub, sources, bridge protocol, BridgeProcess,
@@ -1631,7 +1683,7 @@ Files: `main.swift` (single file), `build.sh` (`swiftc -O -o .build/lhan-vision 
 |---|---|
 | Camera | `AVCaptureSession` preset 1280×720, 30 fps, front/built-in camera (first `.builtInWideAngleCamera`, else first video device). |
 | Video | `AVPlayer` + `AVPlayerItemVideoOutput` (BGRA), pulled by a 30 Hz `DispatchSourceTimer`; supports play/pause/seek/rate/loop via control packets. |
-| Requests per frame | `VNDetectHumanHandPoseRequest` (`maximumHandCount = 2`, revision 1), `VNDetectFaceLandmarksRequest` (latest revision) → yaw, pitch (macOS 12+), roll from `VNFaceObservation`, landmarks for eyes/pupils/lips. |
+| Requests per frame | `VNDetectHumanHandPoseRequest` (`maximumHandCount = 2`, revision 1), `VNDetectFaceRectanglesRequest` (revision 3) → yaw, pitch, roll from `VNFaceObservation` (landmarks alone give steps of 30-45°; Vision's yaw and pitch are negated for the player's view), then `VNDetectFaceLandmarksRequest` on that face, landmarks for eyes/pupils/lips. |
 | Eye openness | Eye aspect ratio `EAR = height / width` of each eye contour; `open = clamp01((EAR − 0.12) / (0.28 − 0.12))`. |
 | Gaze | Pupil position relative to the eye contour's centre, divided by half the eye width (x) and half height (y), averaged over both eyes, clamped to [−1, 1]. X is mirrored to the user's perspective (+ = user looks to their right). |
 | Rate | Processes at most 30 frames/s; drops frames while busy. |
@@ -1929,11 +1981,12 @@ namespace LHAN.Dungeon
 
 ### 5.10 Audio
 
-> **Stage note (2026-12-22): music is disabled for this stage and will be added in a later one.** Sound effects stay on.
-> `AudioManager.MusicEnabled` (serialized, default `false`) stops every music track and sting from loading or playing, with no
-> missing-file warning. `MusicDirector` still receives events, so turning music on later needs no change in game code. While it is
-> off, the Pause menu hides the Music row and credits lines leave out the music credit. Every other mention of music in this
-> document describes the later stage.
+> **Stage note (2026-12-24): ALL sound is disabled, music and sound effects, until the owner specifically starts the sound stage.**
+> Do not implement, tune or generate sound before that. `AudioManager.SoundEnabled` (static, default `false`) is the one switch: it
+> stops every track, sting, sound effect, loop and UI sound, with no missing-file warning. `MusicDirector` and every `Play` caller
+> still send their events, so turning sound on later needs no change in game code. While it is off, the Pause menu hides the volume
+> rows and credits lines leave out the music credit. Every other mention of music or sound effects in this document describes the
+> later stage.
 
 `AudioManager` owns: 2 music `AudioSource`s (A/B for crossfades, `ignoreListenerPause = true`), 1 sting source, a pool of 24 SFX sources (3D, spatialBlend 0.8, rolloff Linear 2–30 m) and 4 UI sources (2D). Master volumes in `PlayerPrefs` (`LHAN.Vol.Music` 0.5, `LHAN.Vol.Sfx` 0.8).
 
@@ -1985,36 +2038,32 @@ Mixer: `Assets/LHAN/Settings/LHAN_Mixer.mixer` with groups Master → Music, Sfx
 
 ### 5.11 Persistence
 
-`PlayerPrefs` only (no files): `LHAN.Calib.v1` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
+`PlayerPrefs` only (no files): `LHAN.Calib.v2` (JSON of `TrackingCalibration`), `LHAN.Best.v1` (best victory duration in seconds, float), `LHAN.Wins.v1` (int), `LHAN.Runs.v1` (int), `LHAN.Hero.v1` (last hero id), `LHAN.Skill.v1` (last skill id; an unknown id, or one not belonging to the hero, falls back to the hero's first skill), `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand` (0 right, 1 left), `LHAN.Profile` (profile asset name). Live conditions (tracking source failures, simulated keys) are never persisted.
 
 ---
 
-## 6. UI Overhaul (Sprout Lands skin + modded Big Sur rules)
+## 6. UI (Chivalry 2 look, Soul Knight layout)
 
-### 6.1 Modded UI skill copy
+### 6.1 Style
 
-The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **never edited**. Ticket P3.1 creates
-`Assets/LHAN/Docs/Skills/lhan-sprout-bigsur-ui/SKILL.md` (frontmatter `name: lhan-sprout-bigsur-ui`), copied from it and then changed exactly as follows:
+Changed in v1.3. The **look** follows Chivalry 2: dark iron and brass, a round heraldic crest, worn-edged bars, engraved capitals. The
+**layout** follows Soul Knight: vitals top left, minimap top right, a round weapon and skill cluster bottom right, and a clear centre.
 
-| Big Sur section | Kept as is | Changed for Relic Run |
-|---|---|---|
-| §0 medium, §9 "every key listed", §10–12 layering, windows, logging | Kept for **editor windows** (§7) | — |
-| §1–2 window/sidebar/traffic lights | Kept for editor windows | Not used in the game UI (a game has no windows). |
-| §3 typography | Scale ratios kept | Game font = Sprout pixel TTF at integer multiples only: 28 (body), 42 (numbers, headers), 56 (titles), 112 (game title). Never 13 px. Fallback TMP font LiberationSans SDF for glyphs the pixel font lacks (`·`, `…`). |
-| §4 colour | "Colour means something", one accent, darker status variants for text | Surfaces = Sprout cream/brown art. Text on Sprout panels #4B2E22. One accent: ember orange #FF9500 (selection outline, primary button tint, progress fills). Status: HP red #FF453A, armor grey #98989D, energy blue #0A84FF, gold #FFD60A; status **text** uses #D70015 / #248A3D / #C93400. |
-| §5 controls (compact vs greeting) | Kept, decided per screen | HUD = working (compact). Title, Hub, Ability select, Boon choice, Run End = greeting (one big action, centred column, 112/56 px titles). |
-| §6 spacing | 4 px grid idea | Canvas spacing tokens = multiples of one Sprout pixel (4 canvas units): 8 · 16 · 24 · 32 · 48. Screen edge inset 24. |
-| §6 radii, §7 shadows/blur | — | Replaced: Sprout 9-slice frames give edges; no blur, no shadows except a 4-unit hard drop shadow (#000000 35 %) under text on the 3D view. |
-| §8 motion | 150–250 ms ease-out | Kept. Panels slide/fade 200 ms; boon cards pop 1.0 → 1.06 scale on hover in 150 ms. |
-| §14 custom-drawn UI | Kept fully | uGUI + CanvasScaler (scale by height), Pixel Perfect, Point-filtered sprites, UI on Screen Space Overlay at native resolution, no overlap at 1280×720 and 3840×2160. |
-| New section "Game feel" | — | Every gesture-driven control shows its gesture glyph + hold ring; every hold has a visible fill; nothing triggers on a single frame. |
+| Topic | Rule |
+|---|---|
+| Fonts | Cinzel for titles, names and buttons (36 and up, buttons at any size). Crimson Text SemiBold for body text and numbers. Sizes: 28 body, 42 numbers, 60 titles, 112 game title; nothing below 18. |
+| Text colour | Ivory #ECE4D4 on dark panels, gold #F0CE82 for titles and names, near-black #120B06 on parchment, #A89E90 for hints. |
+| Meaning of colour | Player health green #7CB84A, stamina yellow #CDB04A, energy blue #6FA4F0, enemy and boss health red #DA2C34, selection and hold progress amber #F5A623. Colour never stands alone: a number, icon, position or size says the same. |
+| Selection | Buttons switch to the brass hover art; cards scale 1.06 against 0.94 and brighten. |
+| Holds | Every hold shows a visible fill. Nothing triggers on a single frame. |
+| Motion | 150-250 ms ease-out. After a hit the lost health stays visible 0.35 s, then drains. |
+| Spacing | 4-unit grid; screen edge inset 24. |
 
 ### 6.2 Technology choice & global setup (final)
 
-- **uGUI Canvas + TextMeshPro** (not UI Toolkit): 9-sliced pixel sprites, world-space reticles and damage numbers, and per-frame-animated meters are simplest and most reliable in uGUI.
-- One root Canvas **per scene** (§5.1), all with the same settings: Screen Space – Overlay, **Pixel Perfect on**, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**. Sprout sprites at PPU 25 → 1 sprite pixel = 4 canvas units.
-- TMP font asset `LHAN_Pixel SDF`: generated by `ItchImporter` from `pixelFont-7-8x14-sproutLands.ttf` (sampling size 56, padding 4, atlas 512×512, render mode **RASTER_HINTED**, Point filter), saved to `Imported/Resources/LHAN/Fonts/`. Loaded by `UiTheme.Font` at runtime and assigned to every `TMP_Text` by `UiTheme.Apply(root)`.
-- `UiTheme` (static): sprites by key (`UiTheme.Sprite("panel_wide_l")`), colours (§6.1), sizes `Body 28, Number 42, Title 56, Hero 112`, spacing tokens.
+- **uGUI Canvas + TextMeshPro** (not UI Toolkit): sliced sprites, world-space reticles and damage numbers, and per-frame meters are simplest in uGUI.
+- One root Canvas **per scene** (§5.1), all with the same settings: Screen Space - Overlay, sort order 0. `CanvasScaler`: Scale With Screen Size, reference **1920 × 1080**, Match **1.0 (height)**, Reference Pixels Per Unit **100**.
+- `UiTheme` (static): sprites and icons by name, fonts, colours (§6.1), sizes. `UiPrefabBuilder` builds the prefabs: **LHAN ▸ Build ▸ Build UI Prefabs Only**, then **Build All Scenes**.
 - Child canvases (each its own `Canvas` component to limit rebuilds, with the same sort order in every scene):
 
 | Canvas | Sort | Scene |
@@ -2031,35 +2080,33 @@ The original skill at `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` is **neve
 
 ```
 ┌────────────────────────────────────────────────────────────────────────────────────────────┐
-│[24,24] VITALS 456×168                 [FLOOR LABEL 560×72, centred x, y 24]  [MINIMAP 312×312]│
-│ ♥♥♥♥♥♡  (hearts 60×56 each, gap 8)       "1-2 · The Rattling Halls"           at [1584,24]   │
-│ ARMOR ▓▓▓░  4/4                         [BOSS BAR 900×48 at y 108, boss only]                │
-│ ENERGY ▓▓▓▓▓▓░░ 142/180                                                                      │
-│ ● 37 gold (under panel, [24,200])                                                            │
-│                                                                                              │
+│[24,24] VITALS 520×168                 [FLOOR RIBBON 560×72, x 680, y 24]    [MINIMAP 312×312]│
+│ (crest)  ⛨⛨⛨⛨                          or, in a boss fight,                  at [1584,24]   │
+│ (148 px) ▓▓▓▓▓▓▓▓▓▓▓▓▓> health green    [BOSS BAR 800×48 at 560,108]                         │
+│          ▓▓▓▓▓▓▓▓▓▓▓▓/  stamina yellow                                                       │
+│          ▓▓▓▓▓▓▓▓▓      energy blue                                                          │
+│ ● 37 gold [24,200]                                                                           │
 │                                  (3D view, reticle on target)                                │
-│                                                                                              │
-│[24,872] CRANK GAUGE 312×184     [HAND CHIP 360×96, centred x, y 960]    [1504,808] LOADOUT  │
-│  needle 0–140 RPM, sprint zone   "FIST  ●"  mini skeleton 80×80          392×248            │
-│  "72 RPM · 4.1 m/s"              hold ring around glyph                  active slot 168×176│
-│  dodge pips ●● under gauge                                               secondary 120×128  │
-│                                                                          spell, potion, skill│
+│[24,872] CRANK GAUGE             [HAND CHIP 360×96, x 780, y 960]        [1504,808] CLUSTER  │
+│                                                                    spell (o)   (o) secondary │
+│                                                                    skill (o) (  O  ) weapon  │
+│                                                                 potion (o)                   │
 └────────────────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Element | Prefab path (`Assets/LHAN/Prefabs/UI/`) | Sprites | Content & behaviour |
 |---|---|---|---|
-| Vitals | `HUD_Vitals.prefab` | `panel_wide_l` (9-slice) | Hearts row, one heart per max HP: `heart_full/half/empty` (60×56, gap 8). Above 6 hearts they shrink to stay on one row: gap 4, width = min(60, floor((424 − 4 × (n − 1)) / n)), height in proportion. Armor bar: `bar_frame` + fill image #98989D, text `4/4` (current / hero max). Energy bar: `bar_frame` + fill #0A84FF, text `142/180` (42 px, tabular). Damage flash: hearts shake ±6 units 0.2 s. |
-| Gold | `HUD_Gold.prefab` | icon Golden Coin 48×48 | `37` (42 px). Pops 1.2× for 0.15 s on change. |
-| Floor label | `HUD_FloorLabel.prefab` | `panel_wide_s` | `Strings.FloorLabel`; room name tag replaces it for 1.5 s on room entry, then fades back. |
-| Minimap | `HUD_Minimap.prefab` | `menu_panel` frame, room icons (§4.5) | Rooms = 40×40 squares (filled #4B2E22 at 60 % for visited, outline only for revealed-unvisited), 56-unit pitch, corridors 8-unit lines; icon 32×32 centred on each revealed room; player marker = Location Pin 32×32 + facing wedge. Revealed = visited or graph-adjacent to a visited room. Centred on the current room; max 5×5 rooms shown. Boss/Portal room icon shown once revealed. |
-| Crank gauge | `HUD_CrankGauge.prefab` | `panel_square` 9-slice, `glyph_*` ticks | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. |
-| Hand chip | `HUD_HandChip.prefab` | `panel_square` | Pose name (28 px), live 21-point skeleton (UI line mesh, 2-unit lines, joints 6-unit dots, colour by pose §5.6), tracking dot green (conf ≥ 0.7) / orange (lost 0.25–1 s or conf < 0.7) / red (lost > 1 s); radial hold ring (`Image` Radial360, #FF9500) for any hold threshold (Victory 0.3 s, ThumbsUp 0.5 s, Horns 0.4 s, Pinch-hold 0.8 s, charge 0.6→1.5 s in #4CC3FF). Active-hand label "R" / "L". |
-| Loadout | `HUD_Loadout.prefab` | `slot_big_0` (active), `slot_0` (secondary, spell, potion) | Active weapon icon 128×128 + name (28 px) + energy cost "⚡2" (text "E 2"); secondary icon 88×88 with "V-sign to swap" glyph caption; spell icon 64×64 with cooldown radial; potion icon 64×64 with stack count; skill icon 64×64 with cooldown radial and "Horns" caption. |
-| Boss bar | `HUD_BossBar.prefab` | `bar_frame_alt` stretched 9-slice | Fill #FF453A, name (28 px) above, phase pips at 60 % and 25 %. |
+| Vitals | `HUD_Vitals.prefab` | `crest_<hero>`, `bar_worn_*`, `pip_shield` | Round crest of the hero. Health bar with `6 / 6`, stamina bar, thin energy bar with its number. One shield pip per armour point (up to 8, then a number). After a hit the lost part stays visible, then drains. |
+| Gold | `HUD_Gold.prefab` | `panel_tooltip`, `disc` | Coin and amount. |
+| Floor label | `HUD_FloorLabel.prefab` | `header_ribbon_gold` | `Strings.FloorLabel`; the room name replaces it for 1.5 s on entry. Hidden in menus and boss fights. |
+| Minimap | `HUD_Minimap.prefab` | `minimap_square_frame` | Rooms on a 56-unit pitch, corridors 8-unit brass lines. Revealed = visited or next to a visited room. Centred on the current room. |
+| Crank gauge | `HUD_CrankGauge.prefab` | `panel_tooltip`, `ring` | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. |
+| Hand chip | `HUD_HandChip.prefab` | `panel_tooltip` | Pose name (28 px), live 21-point skeleton (UI line mesh, 2-unit lines, joints 6-unit dots, colour by pose §5.6), tracking dot green (conf ≥ 0.7) / orange (lost 0.25–1 s or conf < 0.7) / red (lost > 1 s); radial hold ring (`Image` Radial360, #FF9500) for any hold threshold (Victory 0.3 s, ThumbsUp 0.5 s, Horns 0.4 s, Pinch-hold 0.8 s, charge 0.6→1.5 s in #4CC3FF). Active-hand label "R" / "L". |
+| Loadout | `HUD_Loadout.prefab` | `disc` + `minimap_circle_frame` | Big round button = active weapon, with its name below. Around it: secondary weapon (key 1), spell with energy cost, hero skill, potion with count. A dark wedge covers the spell and skill while they cool down. |
+| Boss bar | `HUD_BossBar.prefab` | `boss_bar_frame`, `bar_worn_boss` | Name above, white marks at 60 % and 25 %, phase below. |
 | Reticle | `World_Reticle.prefab` (WorldOverlay canvas) | ring texture | Soft-aim candidate: white 48×48; locked: red #FF453A 56×56 rotating 90°/s. Follows `AimPoint` projected to screen. |
-| Interact prompt | `World_Prompt.prefab` | `panel_wide_s` | Above the interactable (screen-projected), text from §1.2, pinch glyph, hold ring when a hold is needed. |
-| Toasts | `Toast.prefab` | `panel_wide_m` | Stack at top-centre below floor label (y 112), max 3, each 2.0 s, slide 200 ms. |
+| Interact prompt | `World_Prompt.prefab` | `panel_tooltip` | Above the interactable (screen-projected), text from §1.2, pinch glyph, hold ring when a hold is needed. |
+| Toasts | `Toast.prefab` | `panel_tooltip` | Stack at top-centre below floor label (y 112), max 3, each 2.0 s, slide 200 ms. |
 | Damage numbers | `World_DamageNumber.prefab` | — | 42 px, rise 60 units over 0.6 s, fade last 0.2 s; colours §2.9. Pooled (48). |
 
 No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840×2160 (acceptance P3.7 checks rects).
@@ -2067,15 +2114,14 @@ No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840
 ### 6.4 Pause menu (working style)
 
 ```
-           ┌──────────── menu_panel 9-slice, 560×640, centred ────────────┐
+           ┌──────────── panel_stone_ornate, 760×680, centred ────────────┐
            │  Catching Breath                                   (56 px)   │
-           │  [ Resume        ]   btn_wide 480×72                          │
+           │  [ Resume        ]   btn_primary 480×72                        │
            │  [ Recalibrate   ]                                             │
            │  [ Restart Run   ]   (both ask: "This run is lost." —            │
            │  [ Choose Hero   ]    safe default = Cancel; Big Sur §11)      │
            │  ─────────────                                                │
-           │  Music  ◀ ▓▓▓▓▓░░ ▶    slider_track + slider_knob             │
-           │  Sound  ◀ ▓▓▓▓▓▓▓░ ▶                                          │
+           │  (volume rows come back with the sound stage, §5.10)          │
            │  Hand   [Right | Left]  toggle_off/on                          │
            │  Input  [Live rig ▾]    Live rig / Video sim / Keyboard        │
            │  Seed 184467 · F1 help                         (28 px, #6E6E73)│
@@ -2088,8 +2134,8 @@ Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand 
 ```
                          Pick a Boon   (56 px, centred, y 120)
      ┌──── card 440×600 ────┐  ┌──── card ────┐  ┌──── card ────┐      gap 48, centred
-     │   icon 128×128       │  │              │  │              │      panel_wide_l 9-slice (stretched)
-     │   Thick Bones (42)   │  │              │  │              │      selected: #FF9500 outline 8 units,
+     │   icon 128×128       │  │              │  │              │      panel_stone_ornate
+     │   Thick Bones (42)   │  │              │  │              │      selected: brighter,
      │   COMMON (28, grey)  │  │              │  │              │      scale 1.06, others 0.94 alpha 0.7
      │   Max HP +1 and      │  │              │  │              │
      │   heal 1  (28)       │  │              │  │              │
@@ -2104,11 +2150,13 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 
 ### 6.6 Title, Hub, Ability select and Run End (greeting style)
 
-**Title** — full-screen, over the still backdrop of `Title.unity` (Hub dressing, no player or heroes): `HubTitle` (112 px, y 320) · `HubSubtitle` (42 px, y 450) · primary `play_up` button 360×108 with hold ring (y 700) · `TitlePrompt` (28 px, y 840) · credits line (28 px, #6E6E73, y 1040). Nothing else: calibration and tracking status belong to the Hub.
+**Title** — a dark strip 860 wide on the left holds `HubTitle` (112), `HubSubtitle` (36), the brass divider, a PLAY button with hold bar and `TitlePrompt`; the five heroes stand in view on the right. Nothing else: calibration and tracking status belong to the Hub.
 
-**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_wide_l` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
+**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_stone_ornate` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
 
-*Hero card* (`panel_wide_l` 440×560, left edge x 48, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
+*Hero card* (`panel_stone_ornate` 480×580, left edge x 36, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP, Armor, Energy rows with number and bar (bars scaled to 8, 4 and 240) · two weapon icons and the spell icon (64×64) · the two skill names (28 px).
+
+**Arm yourself** (`LoadoutScreen`, state `Loadout`) — a dark strip 860 wide on the left with three rows (skin, melee, ranged) and a Continue button, selected on open. The fighter stands live on the right, seen from the front, holding the weapon of the selected row. Up / Down pick a row, Left / Right change it, Enter continues, Esc goes back. By hand: raise or lower the hand to a row, hold a pinch to step it.
 
 **Ability select** — same layout, sizes and animation as Boon choice (§6.5), title `AbilityTitle`, hint `AbilityHint`. Three cards:
 
@@ -2120,7 +2168,7 @@ Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left t
 
 The last used skill is selected on open. The right card is never selected on open.
 
-**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_wide_l`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary `play_up` 360×108 "Choose Hero"; right, secondary `btn_wide` 360×72 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
+**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_parchment_framed`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary 340×84 "Choose Hero"; right, secondary 340×84 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
 
 ### 6.7 Gesture navigation in screens (`UiPoseNavigator`)
 
@@ -2137,6 +2185,37 @@ Keyboard and mouse work on every screen (§2.6). Hold timers and selection use u
 When a screen opens, its default selection stays until the head or hand has moved to another zone; a pinch already held when it opens does not count until released.
 
 Selection changes play `UiTick`; confirm plays `UiConfirm`. A selection must be stable for 0.2 s before it moves (prevents jitter).
+
+### 6.8 Menu bar and windows (`Scripts/UI/Menu`)
+
+A Mac menu bar drawn in the game's iron and brass: **Relic Run, Game, View, Window, Help**. Every command is listed in `GameMenus.cs`.
+
+- Click, or press, drag and release. Sliding along the bar switches menus. F2 opens it by keyboard; arrows, Enter and Esc work as on a Mac.
+- Always visible on menu screens. During play it hides and returns when the pointer rests on the top edge for 0.25 s, or with *View ▸ Always Show Menu Bar*.
+- Game time stops while a menu or alert is open. `UiInputGate` gives a key or click to the menu, a window or the game, never to two of them.
+- Commands that end a run ask first; Cancel is the default.
+
+| Window | Opens with | Shows |
+|---|---|---|
+| Domestic Skins | *Window ▸ Domestic Skins*, F4 | The six Vietnamese soldiers, one page each. Left drag turns, wheel zooms, double click faces front, *Wear This Skin* in the Hub and on the loadout screen |
+| Keyboard Control | *Window ▸ Debug ▸ View Keyboard Control*, F3 | Every key and mouse button, lit while down, with its action (`KeyGuide`) and recent inputs |
+| Webcam | *Window ▸ Show Webcam*, F5 | The mirrored picture with the hands, face and gaze found in it, or why there is no picture |
+| Crank Control | *View ▸ Show Crank Control*, F6 | Pedal speed, its source, whether CrankLink answers, and a bar that pedals without a crank (stops when the window closes) |
+| Hand Pose / Head Pose / Eye Pose | *View ▸ Show …*, F7 / F8 / F9 | What the game reads from the hands, head and eyes, and what it causes |
+
+Each window is either inside the game (default) or a real macOS window: *Window ▸ Separate Windows*, the *Separate Window* button in its title bar, or
+*Move into Game* on the Mac window. The choice, position and Mac window size are remembered. The Mac windows come from `Native~/MacWindows` (run
+`build.sh`, then restart Unity); they never take the keyboard from the game and hide while another app is in front. Other platforms have only the
+windows inside the game.
+
+*Help ▸ How to Play* (`HowToPlay`): the game plays itself slowly from the title or hub to the end of floor 1, with captions and the keyboard on screen. It only
+presses keys and moves the mouse. Esc or *Help ▸ Stop How to Play* ends it at any time and returns to the hub. The first fight runs at 60 % speed. While it
+runs, `RunManager.Practice` keeps hero, look, weapons, wins and best time from being saved, and tracking uses the keyboard profile.
+
+*Game ▸ Play with Webcam* (on by default) switches the camera off and on; keyboard, mouse and crank always work. The first time the camera sees the player
+for one second, that pose is saved as straight ahead; 0 or *Game ▸ Recalibrate Tracking* sets it again.
+
+A new window is a `GameWindow` subclass, one entry in `GameMenuBar.windows` and one command in `GameMenus.cs`. A new game key also needs a `KeyGuide` entry; a test checks this.
 
 ---
 
@@ -2271,7 +2350,7 @@ Rules for every ticket: work only inside `Assets/LHAN/`; keep `.meta` files with
 
 | ID | Ticket | Files | Depends | Acceptance |
 |---|---|---|---|---|
-| P3.1 | Modded skill copy | `Docs/Skills/lhan-sprout-bigsur-ui/SKILL.md` | — | File exists with the §6.1 changes; original `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` unchanged (checksum before/after). |
+| P3.1 | Modded skill copy (superseded by §6.1) | `Docs/Skills/` | — | File exists with the §6.1 changes; original `/Users/lehoangan/Downloads/big-sur-ui/SKILL.md` unchanged (checksum before/after). |
 | P3.2 | Theme & font | `UI/UiTheme.cs`, TMP font generation in `ItchImporter` | P0.4 | Every sprite key in §4.6 resolves; font renders crisp at 28/42/56/112 (zoomed screenshot check by subagent: no blurred edges). |
 | P3.3 | HUD | `HudController.cs`, `CrankGauge.cs`, `HandPoseChip.cs`, `Minimap.cs`, loadout/vitals/gold/floor label/boss bar components, prefabs `Prefabs/UI/HUD_*.prefab` (built by `UiPrefabBuilder`) | P3.2, P1.4 | All elements of §6.3 at the listed rects; values update from `GameEvents`; minimap reveal rule correct in a generated floor (test with plan fixture). |
 | P3.4 | Screens | `HubScreen.cs`, `BoonChoiceScreen.cs`, `PauseMenu.cs`, `RunEndScreen.cs`, `Toasts.cs`, `Prompt.cs`, `WorldReticle.cs`, `DamageNumbers.cs` | P3.3 | Layouts per §6.4–6.6; each screen fully operable by keyboard, mouse and gestures (Video sim or keyboard pose keys); restart confirm defaults to Cancel. |

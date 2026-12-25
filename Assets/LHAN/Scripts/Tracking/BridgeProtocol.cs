@@ -65,7 +65,7 @@ namespace LHAN.Tracking
 
     public static class BridgeProtocol
     {
-        public const int MaxDataPacketBytes = 600;
+        public const int MaxDataPacketBytes = 600, MaxPreviewPacketBytes = 60000;
 
         public static byte[] Build(BridgeDataPacket packet)
         {
@@ -253,7 +253,7 @@ namespace LHAN.Tracking
         public static bool TryParsePreview(byte[] bytes, int length, out BridgePreviewPacket packet)
         {
             packet = null;
-            if (!HasMagic(bytes, length, "LHP1") || length < 12 || length >= 20000) return false;
+            if (!HasMagic(bytes, length, "LHP1") || length < 12 || length > MaxPreviewPacketBytes) return false;
             try
             {
                 using (var reader = Reader(bytes, length))

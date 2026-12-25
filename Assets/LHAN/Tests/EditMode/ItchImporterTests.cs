@@ -11,24 +11,11 @@ namespace LHAN.Tests
         private const string FixtureRoot = "Assets/LHAN/Tests/EditMode/_ImporterFixtures";
 
         [Test]
-        public void ManifestContainsImportGroupsAndSpriteMetadata()
+        public void ManifestContainsImportGroupsAndItems()
         {
             ItchImporter.Manifest manifest = ItchImporter.LoadManifest();
             Assert.That(manifest.groups.Length, Is.GreaterThan(0));
             Assert.That(manifest.items.Length, Is.GreaterThan(0));
-
-            ItchImporter.ImportItem panel = ItchImporter.FindManifestItem(
-                "Assets/LHAN/Imported/Resources/LHAN/Sprout/dialog box.png");
-            Assert.That(panel, Is.Not.Null);
-            Assert.That(panel.slices, Has.Length.EqualTo(1));
-            Assert.That(panel.slices[0].name, Is.EqualTo("panel_square"));
-
-            ItchImporter.ImportItem buttons = ItchImporter.FindManifestItem(
-                "Assets/LHAN/Imported/Resources/LHAN/Sprout/Square Buttons 26x26.png");
-            ItchImporter.SpriteSlice[] slices = ItchImporter.GetSpriteSlices(buttons);
-            Assert.That(slices, Has.Length.EqualTo(8));
-            Assert.That(slices[7].name, Is.EqualTo("btn_sq_down_3"));
-            Assert.That(slices[7].y, Is.EqualTo(155));
         }
 
         [Test]

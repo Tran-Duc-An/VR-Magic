@@ -33,6 +33,21 @@ namespace LHAN.UI
             if (confirmPanel != null) confirmPanel.SetActive(false);
         }
 
+        private void OnEnable()
+        {
+            bool war = LHAN.Core.RunManager.Instance != null && LHAN.Core.RunManager.Instance.Context.War != null;
+            SetText("Restart", war ? Strings.WarPauseRestart : Strings.PauseRestart);
+            SetText("BackToHub", war ? Strings.WarPauseQuit : Strings.PauseQuit);
+            var question = transform.Find("RestartConfirm/Question")?.GetComponent<TMP_Text>();
+            if (question != null) question.text = war ? Strings.WarRestartConfirm : Strings.RestartConfirmTitle;
+        }
+
+        private void SetText(string row, string value)
+        {
+            var label = transform.Find(row)?.GetComponentInChildren<TMP_Text>(true);
+            if (label != null) label.text = value;
+        }
+
         public void BindNavigator(UiPoseNavigator value)
         {
             if (navigator != null)
@@ -47,10 +62,12 @@ namespace LHAN.UI
             navigator.SelectionChanged += SelectRow;
             navigator.Confirmed += ConfirmSelection;
             navigator.HoldProgressChanged += SetHoldProgress;
+            SelectRow(navigator.SelectedIndex);
         }
 
         private void OnDestroy()
         {
+            if (navigator != null) navigator.HoldProgressChanged -= SetHoldProgress;
             if (navigator != null)
             {
                 navigator.SelectionChanged -= SelectRow;
@@ -63,7 +80,8 @@ namespace LHAN.UI
             selectedRow = Mathf.Clamp(index, 0, holdRings.Length - 1);
             var labels = new[] { "Resume", "Recalibrate", "Restart", "BackToHub" };
             if (index < 0 || index >= labels.Length) return;
-            transform.Find(labels[index])?.GetComponent<Button>()?.Select();
+            for (int i = 0; i < labels.Length; i++)
+                UiTheme.Highlight(transform.Find(labels[i])?.GetComponent<Image>(), i == index);
         }
 
         private void SetHoldProgress(float progress)

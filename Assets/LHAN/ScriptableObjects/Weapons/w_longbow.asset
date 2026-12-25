@@ -21,12 +21,12 @@ MonoBehaviour:
   heldPrefab: {fileID: 8004768621072265082, guid: fb556dec159544707ac16bc1d593ff53, type: 3}
   pickupPrefab: {fileID: 5162579688065738617, guid: e2cc639c9140943ac9df5ccfe2a436d8, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_longbow.png
-  modelKey: FantasyWeapons/bow_A_withString
-  grip: R
+  modelKey: Characters/w_longbow
+  grip: L
   dualWield: 0
-  damage: 8
+  damage: 15
   projectilesPerShot: 1
-  rate: 1.2
+  rate: 0.7
   energyCost: 2
   range: 22
   shape: 3
@@ -48,7 +48,9 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 1
   returns: 0
-  animClip: Ranged_Bow_Release
+  twoHanded: 0
+  attacks: []
+  animClip: Bow
   hitTime: 0.4
   fireSfx: 4
   hitSfx: 1

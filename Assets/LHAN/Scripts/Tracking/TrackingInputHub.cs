@@ -38,9 +38,11 @@ namespace LHAN.Tracking
         }
         public GestureRecognizer Gestures { get; } = new GestureRecognizer();
         public HeadGestureDetector HeadGestures { get; } = new HeadGestureDetector();
+        public BodyDefenseDetector Defense { get; } = new BodyDefenseDetector();
         public TrackingCalibration Calibration => calibration ?? (calibration = new TrackingCalibration());
         public event Action<ITrackingSource> SourceFailed;
         public event Action CrankDashRequested;
+        public event Action BackDodgeRequested;
         public static double Now => Time.realtimeSinceStartupAsDouble;
 
         private void Awake()
@@ -54,6 +56,37 @@ namespace LHAN.Tracking
 
         private void Update()
             => Tick(Now);
+
+        private const string WebcamKey = "LHAN.Webcam.v1";
+        private double faceSince = -1;
+
+        /// <summary>Game ▸ Play with Webcam. Off frees the camera and leaves keyboard, mouse and crank.</summary>
+        public bool WebcamOn
+        {
+            get => PlayerPrefs.GetInt(WebcamKey, 1) == 1;
+            set
+            {
+                if (value == WebcamOn) return;
+                PlayerPrefs.SetInt(WebcamKey, value ? 1 : 0);
+                SetProfile(Profile);
+            }
+        }
+
+        public bool ProfileHasWebcam => Profile != null && Array.Exists(Profile.sources ?? Array.Empty<TrackingProfile.Entry>(), e => e.kind == TrackingSourceKind.VisionCamera);
+        public VisionBridgeSource Webcam => Source<VisionBridgeSource>();
+        public CrankHttpSource CrankFeed => Source<CrankHttpSource>();
+        public KeyboardMouseSource Keys => keyboard;
+        /// <summary>What the camera sees now, also while the keyboard or mouse has the say. Null without a camera.</summary>
+        public TrackingSnapshot WebcamSample => entries.Find(e => e.source is VisionBridgeSource)?.sample;
+        private T Source<T>() where T : class, ITrackingSource => entries.Find(e => e.source is T)?.source as T;
+
+        /// <summary>The first time a camera sees the player for a second, that pose becomes straight ahead.</summary>
+        private void CalibrateOnce(double now)
+        {
+            if (TrackingCalibration.HasSaved || !FromCamera(TrackingChannels.Head)) { faceSince = -1; return; }
+            if (faceSince < 0) faceSince = now;
+            if (now - faceSince >= 1.0) Recalibrate();
+        }
 
         public void Tick(double now)
         {
@@ -96,7 +129,10 @@ namespace LHAN.Tracking
             MergeHands(now);
             current.CopyFrom(merged);
             Gestures.Tick(current, now, DominantHand.Right);
-            HeadGestures.Tick(current, Calibration, now);
+            CalibrateOnce(now);
+            ActiveCalibration.Use(Calibration, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+            HeadGestures.Tick(current, ActiveCalibration, now);
+            Defense.Tick(current, now, OwnerOf(TrackingChannels.Head) is KeyboardMouseSource);
         }
 
         public void SetProfile(TrackingProfile profile)
@@ -106,6 +142,7 @@ namespace LHAN.Tracking
             if (profile == null) return;
             foreach (var definition in profile.sources ?? Array.Empty<TrackingProfile.Entry>())
             {
+                if (definition.kind == TrackingSourceKind.VisionCamera && !WebcamOn) continue;
                 ITrackingSource source = null;
                 switch (definition.kind)
                 {
@@ -254,6 +291,7 @@ namespace LHAN.Tracking
                     keyboardSource.ActionRequested -= Gestures.RequestAction;
                     keyboardSource.CalibrationRequested -= OnCalibrationRequested;
                     keyboardSource.CrankDashRequested -= OnCrankDashRequested;
+                    keyboardSource.BackDodgeRequested -= OnBackDodgeRequested;
                 }
                 try { entry.source.Stop(); entry.source.Dispose(); } catch { }
             }
@@ -266,10 +304,18 @@ namespace LHAN.Tracking
             source.ActionRequested += Gestures.RequestAction;
             source.CalibrationRequested += OnCalibrationRequested;
             source.CrankDashRequested += OnCrankDashRequested;
+            source.BackDodgeRequested += OnBackDodgeRequested;
         }
 
-        private void OnCalibrationRequested() => Calibration.Capture(current);
+        /// <summary>The saved neutral pose for camera channels, zero for channels the keyboard drives. Read this one in gameplay.</summary>
+        public TrackingCalibration ActiveCalibration { get; } = new TrackingCalibration();
+        private bool FromCamera(TrackingChannels channel) => OwnerOf(channel) is ITrackingSource source && !(source is KeyboardMouseSource);
+
+        /// <summary>False when no camera sees the player, and then nothing changes.</summary>
+        public bool Recalibrate() => Calibration.Capture(current, FromCamera(TrackingChannels.Head), FromCamera(TrackingChannels.Eyes));
+        private void OnCalibrationRequested() => Recalibrate();
         private void OnCrankDashRequested() => CrankDashRequested?.Invoke();
+        private void OnBackDodgeRequested() => BackDodgeRequested?.Invoke();
 
         private void OnDestroy()
         {

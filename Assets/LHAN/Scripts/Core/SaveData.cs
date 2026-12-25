@@ -25,7 +25,7 @@ namespace LHAN.Core
         public const string KeySfx = "LHAN.Vol.Sfx";
         public const string KeyDominantHand = "LHAN.DominantHand";
         public const string KeyProfile = "LHAN.Profile";
-        public const string KeyCalibration = "LHAN.Calib.v1";
+        public const string KeyCalibration = "LHAN.Calib.v2";
 
         public static SaveData Load()
         {

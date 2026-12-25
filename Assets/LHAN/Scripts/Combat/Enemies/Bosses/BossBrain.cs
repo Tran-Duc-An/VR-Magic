@@ -15,6 +15,9 @@ namespace LHAN.Combat
         private Transform playerTransform;
         private IDamageable player;
         private bool defeated;
+        private FighterAnimator fighter;
+        private float vulnerableUntil;
+        private Vector3 lastPosition;
 
         public BossDef Def;
         public int Phase { get; private set; }
@@ -28,6 +31,101 @@ namespace LHAN.Combat
         protected Transform PlayerTransform => playerTransform;
         protected IDamageable Player => player;
         protected abstract IEnumerator PhaseLoop(int phase);
+        protected FighterAnimator Fighter => fighter;
+        /// <summary>Phase 3 is faster, but never faster than a player can read.</summary>
+        protected float Tempo => Phase == 3 ? 0.85f : 1f;
+        /// <summary>The blow being wound up, and when it lands; for tests and tools.</summary>
+        public MeleeAttack CurrentAttack { get; private set; }
+        public float LandsAt { get; private set; } = -1f;
+        public bool Vulnerable => Time.time < vulnerableUntil;
+
+        /// <summary>Walks up to the player, turning all the time, until close enough or out of patience.</summary>
+        protected IEnumerator Approach(float distance, float speed, float patience = 3f)
+        {
+            for (float t = 0f; t < patience && IsAlive; t += Time.deltaTime)
+            {
+                if (playerTransform == null) { yield return null; continue; }
+                Vector3 delta = playerTransform.position - transform.position;
+                delta.y = 0f;
+                if (delta.magnitude <= distance) yield break;
+                MoveTowardPlayer(speed);
+                yield return null;
+            }
+        }
+
+        /// <summary>One readable blow by the shared melee rules. A block or a clean miss leaves the boss open.</summary>
+        protected IEnumerator Swing(MeleeAttack attack, float openAfterMiss = 0.4f)
+        {
+            float windup = Mathf.Max(attack.heavy ? EnemyBrain.MinHeavyWindup : EnemyBrain.MinWindup, attack.windup * Tempo);
+            CurrentAttack = attack;
+            LandsAt = Time.time + windup + attack.strike * 0.5f;
+            fighter?.Windup(attack.type, windup);
+            for (float t = 0f; t < windup; t += Time.deltaTime)
+            {
+                if (windup - t > EnemyBrain.CommitSeconds) TurnToPlayer(170f);
+                yield return null;
+            }
+            fighter?.Strike(attack.type, attack.strike);
+            var outcome = HitOutcome.Miss;
+            bool landed = false;
+            for (float t = 0f; t < attack.strike; t += Time.deltaTime)
+            {
+                if (attack.lunge > 0f && t < attack.strike * 0.6f) Advance(transform.forward * (attack.lunge * Time.deltaTime / (attack.strike * 0.6f)));
+                if (!landed && t >= attack.strike * 0.5f) { landed = true; outcome = Land(attack); }
+                yield return null;
+            }
+            float recovery = attack.recovery;
+            if (outcome == HitOutcome.Miss || outcome == HitOutcome.Blocked)
+            {
+                recovery += openAfterMiss;
+                vulnerableUntil = Time.time + recovery;
+            }
+            fighter?.Recover(attack.type, recovery);
+            yield return new WaitForSeconds(recovery);
+        }
+
+        private HitOutcome Land(in MeleeAttack attack)
+        {
+            FindPlayer();
+            if (playerTransform == null || player == null || !player.IsAlive) return HitOutcome.Miss;
+            var defender = playerTransform.GetComponent<IMeleeDefender>();
+            var stance = defender != null ? defender.CurrentStance
+                : new Stance { Position = playerTransform.position, Forward = playerTransform.forward };
+            var outcome = MeleeRules.Resolve(attack.type, attack.heavy, attack.reach, transform.position, transform.forward, stance);
+            defender?.OnMeleeResolved(outcome, attack, transform.position);
+            if (outcome == HitOutcome.Hit || outcome == HitOutcome.GuardBroken)
+                player.ApplyDamage(new DamageInfo(attack.damage, LHAN.Combat.Team.Enemy, DamageKind.Melee, playerTransform.position + Vector3.up,
+                    (playerTransform.position - transform.position).normalized, attack.knockback, null, false));
+            return outcome;
+        }
+
+        protected void TurnToPlayer(float degreesPerSecond)
+        {
+            FindPlayer();
+            if (playerTransform == null) return;
+            Vector3 direction = playerTransform.position - transform.position;
+            direction.y = 0f;
+            if (direction.sqrMagnitude > 0.001f)
+                transform.rotation = Quaternion.RotateTowards(transform.rotation, Quaternion.LookRotation(direction), degreesPerSecond * Time.deltaTime);
+        }
+
+        /// <summary>Moves unless a wall is in the way; returns false when blocked.</summary>
+        protected bool Advance(Vector3 step)
+        {
+            int mask = LayerMask.GetMask("LHAN_Wall", "LHAN_Cover", "Wall", "Cover");
+            if (step.sqrMagnitude > 1e-8f && Physics.SphereCast(transform.position + Vector3.up * 0.8f, 0.45f, step.normalized, out _,
+                    step.magnitude + 0.1f, mask, QueryTriggerInteraction.Ignore)) return false;
+            transform.position += step;
+            return true;
+        }
+
+        /// <summary>Leaves the boss open for a while (a charge that met a wall).</summary>
+        protected IEnumerator Stunned(float seconds)
+        {
+            vulnerableUntil = Time.time + seconds;
+            fighter?.Play("Stagger", seconds);
+            yield return new WaitForSeconds(seconds);
+        }
 
         protected virtual void Awake()
         {
@@ -37,6 +135,9 @@ namespace LHAN.Combat
             if (statuses == null) statuses = gameObject.AddComponent<StatusEffects>();
             if (aimPoint == null) aimPoint = transform;
             health.Died += OnDeath;
+            fighter = GetComponent<FighterAnimator>();
+            if (fighter == null && GetComponentInChildren<Animator>() != null) fighter = gameObject.AddComponent<FighterAnimator>();
+            lastPosition = transform.position;
         }
 
         protected virtual void OnEnable() => AimTargets.Register(this);
@@ -54,6 +155,9 @@ namespace LHAN.Combat
         protected virtual void Update()
         {
             if (defeated) return;
+            if (Time.deltaTime > 0f)
+                fighter?.SetMove(Vector3.ClampMagnitude(transform.InverseTransformVector((transform.position - lastPosition) / Time.deltaTime), 6f));
+            lastPosition = transform.position;
             FindPlayer();
             if (!health.IsAlive) { OnDeath(); return; }
             float fraction = health.Current / (float)Mathf.Max(1, health.Max);
@@ -67,7 +171,8 @@ namespace LHAN.Combat
         {
             if (!IsAlive || info.Source == LHAN.Combat.Team.Enemy || Time.time < invulnerableUntil) return;
             if (info.Status == StatusKind.Freeze) return;
-            health.ApplyDamage(info);
+            // §2.15: hurt more while open after a miss, a block or a wall.
+            health.ApplyDamage(Vulnerable ? info.WithAmount(Mathf.CeilToInt(info.Amount * 1.5f)) : info);
         }
 
         protected void SetPhase(int phase)
@@ -84,8 +189,10 @@ namespace LHAN.Combat
             {
                 invulnerableUntil = Time.time + 1.5f;
                 AudioManager.Instance?.Play(SfxId.BossRoar, transform.position);
-                if (playerTransform != null)
-                    playerTransform.position += (playerTransform.position - transform.position).normalized * 4f;
+                fighter?.Play("Roar", 1.5f);
+                // A shove that respects walls; writing the position could put the player inside one.
+                if (playerTransform != null && playerTransform.TryGetComponent(out WeaponRunner.PlayerControllerLink link))
+                    link.Push(playerTransform.position - transform.position, 4f);
                 yield return new WaitForSeconds(1.5f);
             }
             if (IsAlive) yield return PhaseLoop(phase);
@@ -122,8 +229,8 @@ namespace LHAN.Combat
             Vector3 delta = playerTransform.position - transform.position;
             delta.y = 0f;
             if (delta.sqrMagnitude < 0.001f) return;
-            transform.position += delta.normalized * speed * Time.deltaTime;
-            FacePlayer();
+            Advance(delta.normalized * speed * Time.deltaTime);
+            TurnToPlayer(260f);
         }
 
         private void FindPlayer()
@@ -144,11 +251,17 @@ namespace LHAN.Combat
             if (defeated) return;
             defeated = true;
             if (phaseRoutine != null) StopCoroutine(phaseRoutine);
+            Fall();
             AimTargets.Unregister(this);
             AudioManager.Instance?.Play(SfxId.EnemyDie, transform.position);
-            RunManager.Instance?.NotifyBossDefeated();
+            // A campaign battle has its own ending.
+            if (LHAN.Campaign.WarDirector.Current != null) LHAN.Campaign.WarDirector.Current.BossBeaten();
+            else RunManager.Instance?.NotifyBossDefeated();
             Died?.Invoke();
         }
+
+        /// <summary>How the boss goes down.</summary>
+        protected virtual void Fall() => fighter?.Die();
 
         public event System.Action Died;
     }

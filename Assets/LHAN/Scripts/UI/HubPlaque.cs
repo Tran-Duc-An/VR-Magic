@@ -41,10 +41,10 @@ namespace LHAN.UI
 
             var plaque = root.AddComponent<HubPlaque>();
             plaque.bestLine = WorldLabel.Create(root.transform, "BestRunLabel",
-                new Vector3(0f, 1.28f, 0.2f), string.Empty, 34, new Color(1f, 0.94f, 0.75f),
+                new Vector3(0f, 1.28f, -0.2f), string.Empty, 34, new Color(1f, 0.94f, 0.75f),
                 new Vector2(300f, 70f));
             plaque.winsLine = WorldLabel.Create(root.transform, "WinsLabel",
-                new Vector3(0f, 0.9f, 0.2f), string.Empty, 34, new Color(1f, 0.94f, 0.75f),
+                new Vector3(0f, 0.9f, -0.2f), string.Empty, 34, new Color(1f, 0.94f, 0.75f),
                 new Vector2(300f, 70f));
             plaque.Refresh();
             return plaque;

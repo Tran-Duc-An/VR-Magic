@@ -14,19 +14,19 @@ MonoBehaviour:
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
   id: w_ember_staff
   displayName: Ember Staff
-  flavor: Warm hugs for skeletons.
+  flavor: Warm hugs for cold people.
   kind: 1
   rarity: 2
   price: 45
   heldPrefab: {fileID: 1383716895220947235, guid: 47d2ae595842d41f6a6670eb4c461937, type: 3}
   pickupPrefab: {fileID: 1475103035958110104, guid: c4fed21f036524115afea126747667e9, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_ember_staff.png
-  modelKey: FantasyWeapons/staff_A
+  modelKey: Characters/w_ember_staff
   grip: R
   dualWield: 0
-  damage: 6
+  damage: 11
   projectilesPerShot: 1
-  rate: 1.5
+  rate: 0.9
   energyCost: 3
   range: 16
   shape: 3
@@ -48,7 +48,9 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 0
   returns: 0
-  animClip: Ranged_Magic_Shoot
+  twoHanded: 0
+  attacks: []
+  animClip: Cast
   hitTime: 0.4
   fireSfx: 5
   hitSfx: 6

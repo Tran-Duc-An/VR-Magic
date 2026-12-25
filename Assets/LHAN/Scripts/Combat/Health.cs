@@ -13,7 +13,7 @@ namespace LHAN.Combat
         [SerializeField, Min(0)] private int energy;
         [SerializeField, Min(0)] private int maxEnergy = 180;
         [SerializeField] private bool usePlayerInvulnerability;
-        [SerializeField] private float invulnerabilitySeconds = 0.8f;
+        [SerializeField] private float invulnerabilitySeconds = 0.5f;
         private float invulnerableUntil;
         private float lastDamageAt;
         private float nextArmorRegenAt;
@@ -24,6 +24,10 @@ namespace LHAN.Combat
 
         /// <summary>Returns true to block a hit (Iron Curtain).</summary>
         public Func<DamageInfo, bool> DamageFilter { get; set; }
+
+        /// <summary>A dash protects against arrows and blasts only. Against a blade, only position and stance help (§2.21).</summary>
+        public void GrantDashProtection(float seconds) => dashUntil = Mathf.Max(dashUntil, Time.time + seconds);
+        private float dashUntil;
 
         public void GrantInvulnerability(float seconds)
             => invulnerableUntil = Mathf.Max(invulnerableUntil, Time.time + seconds);
@@ -143,6 +147,7 @@ namespace LHAN.Combat
         {
             if (!IsAlive || info.Amount <= 0) return;
             if (usePlayerInvulnerability && Time.time < invulnerableUntil) return;
+            if (Time.time < dashUntil && info.Kind != DamageKind.Melee) return;
 
             if (DamageFilter != null && DamageFilter(info)) return;
 

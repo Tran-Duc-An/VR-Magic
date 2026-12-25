@@ -83,7 +83,7 @@ namespace LHAN.UI
             Vector2 start = new Vector2((a.x - center.x) * 56f, (a.y - center.y) * 56f);
             Vector2 end = new Vector2((b.x - center.x) * 56f, (b.y - center.y) * 56f);
             var line = UiFactory.Image(content, "Corridor", new Vector2(8f, Vector2.Distance(start, end)),
-                (start + end) * 0.5f, color: new Color32(0x4B, 0x2E, 0x22, 0xB0), centered: true);
+                (start + end) * 0.5f, color: new Color32(0x9E, 0x7C, 0x40, 0xB0), centered: true);
             line.rectTransform.localRotation = Quaternion.Euler(0f, 0f,
                 Mathf.Atan2(end.y - start.y, end.x - start.x) * Mathf.Rad2Deg - 90f);
         }
@@ -91,8 +91,8 @@ namespace LHAN.UI
         private void AddRoom(RoomNode room, int dx, int dz, bool isVisited, bool isCurrent)
         {
             Vector2 point = new Vector2(dx * 56f, dz * 56f);
-            var color = isVisited ? new Color32(0x4B, 0x2E, 0x22, 0x99)
-                : new Color32(0x4B, 0x2E, 0x22, 0x35);
+            var color = isVisited ? new Color32(0x6C, 0x64, 0x5C, 0xFF)
+                : new Color32(0x4A, 0x44, 0x3F, 0x80);
             var node = UiFactory.Image(content, "Room_" + room.Id, new Vector2(40f, 40f), point,
                 color: color, centered: true);
             node.raycastTarget = false;

@@ -1,6 +1,6 @@
 # RELIC RUN — Functional & Non-Functional Requirements (LHAN)
 
-Version 0.4 (draft) · 2026-12-22 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
+Version 0.5 (draft) · 2026-12-24 · Covers the game under `Assets/LHAN/`, excluding `Legacy/`.
 
 This document says **what** RELIC RUN must do and how well. The design doc,
 [GAME_DESIGN_AND_ARCHITECTURE.md](GAME_DESIGN_AND_ARCHITECTURE.md) ("GDD"), says **how**, and stays the single source of
@@ -35,7 +35,8 @@ ability, then plays three random floors ending in a boss. A run lasts about eigh
 **Out of scope:** multiplayer, VR headset play, meta-progression between runs, languages other than English, platforms
 other than macOS, saving a run in progress.
 
-**Deferred to a later stage:** music. It is disabled for now; sound effects stay on (GDD §5.10).
+**Deferred until the owner specifically starts it:** ALL sound, music and sound effects. It is switched off by one switch and the
+code is kept (GDD §5.10). Do not add, tune, generate or test new sound before the owner says to start the sound stage.
 
 ## 3. Functional requirements
 
@@ -54,6 +55,7 @@ other than macOS, saving a run in progress.
 | FR-RUN-09 | The game shall open on a title screen, shown once per launch, that leads to hero select. | Must | §1.3, §6.6 | Test needed |
 | FR-RUN-10 | The player shall be able to play as any of five heroes, all available from the first launch, by picking one in the Hub. | Must | §2.20, §3.10 | Test needed |
 | FR-RUN-11 | After hero select and before the starter boon, the player shall pick one of the hero's two abilities, or go back to change hero. | Must | §1.3, §6.6 | Test needed |
+| FR-RUN-13 | Between hero select and ability select the player shall choose any skin, one melee and one ranged weapon; the choice shall be worn in the run and kept between sessions. | Must | §2.24 | LoadoutTests; TempPlayDriver |
 | FR-RUN-12 | After victory or death, Choose Hero shall return to hero select with the last hero still selected. | Must | §1.3, §1.6 | Test needed |
 
 ### 3.2 Body input
@@ -73,6 +75,7 @@ other than macOS, saving a run in progress.
 | FR-INP-11 | Calibration shall capture neutral head and gaze over 2.0 s, restart if the player moves too much, and be repeatable from the pause menu. | Must | §1.6, §2.5 | Test needed |
 | FR-INP-12 | Every action and every screen shall also be usable on keyboard and mouse, at any time, with no mode switch. | Must | §2.6 | Play test |
 | FR-INP-13 | The knight's arms shall mirror the player's tracked arms. | Should | §5.6 | Play test |
+| FR-INP-15 | A quick head drop shall duck, a quick head rise shall jump, and both hands raised to the face shall block. Slow leaning and nodding shall do nothing. | Must | §2.5, §2.22 | BodyDefenseTests |
 | FR-INP-14 | The full loop (title, hero select, ability select, three floors, boss, victory or death, back to hero select) shall be playable and testable with keyboard and mouse only, with no camera, crank or calibration. | Must | §2.6 | Play test with camera and crank unplugged |
 
 ### 3.3 Combat
@@ -81,18 +84,27 @@ other than macOS, saving a run in progress.
 |---|---|---|---|---|
 | FR-CMB-01 | The player shall have HP, regenerating armor and energy; damage shall reduce armor before HP. | Must | §2.7 | CombatSystemTests |
 | FR-CMB-02 | Energy shall regenerate at 3 per second outside combat, and not at all during combat. | Must | §2.7 | Test needed |
-| FR-CMB-03 | The player shall have two dodge charges, each recharging in 2.0 s, and be immune to damage for the first 0.30 s of a dodge. | Must | §2.7 | Test needed |
+| FR-CMB-03 | The player shall have two dash charges, each recharging in 2.0 s. A dash shall protect from arrows and blasts for 0.30 s, and never from a blade. | Must | §2.7, §2.21 | MeleeRulesTests |
 | FR-CMB-04 | The player shall carry two weapons, one spell and one potion type (up to 3), starting with the selected hero's loadout. | Must | §2.7, §2.20 | Play test |
-| FR-CMB-05 | The game shall provide the 12 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
+| FR-CMB-05 | The game shall provide the 15 weapons, 6 spells and 3 potions in the GDD catalogs. | Must | §2.10, §2.11, §2.13 | DataAssetFactoryTests |
 | FR-CMB-06 | Attacks shall assist aim toward a visible enemy inside a 30° half-angle cone, and lock on after 0.5 s. | Must | §2.5 | Test needed |
 | FR-CMB-07 | Spell power shall scale with charge time from 1.0× at 0.60 s to 1.5× at 1.50 s. Releasing early shall cost nothing. | Must | §2.3 | Test needed |
 | FR-CMB-08 | The hero skill Rally Crank shall raise attack rate and speed for 5.0 s, refill dodges, then cool down for 15 s. | Should | §2.12 | Test needed |
 | FR-CMB-09 | The game shall support Burn, Chill, Freeze and Shock effects. | Should | §2.9 | Test needed |
-| FR-CMB-10 | The game shall provide seven enemy types, each showing a visible telegraph before it attacks. | Must | §2.14 | Play test |
+| FR-CMB-10 | The game shall provide seven enemy types, each showing a visible wind-up before it attacks: at least 0.6 s for light and 1.0 s for heavy blows, champions included. | Must | §2.14 | MeleeRulesTests |
 | FR-CMB-11 | Champion rooms shall contain stronger, visibly marked enemies. | Should | §2.14 | Play test |
 | FR-CMB-12 | Floor 3 shall end with one of two bosses, chosen at random, each with three phases changing at 60 % and 25 % HP. | Must | §2.15 | Test needed |
 | FR-CMB-13 | Each hero shall have its own HP, armor, energy, two starting weapons (one melee, one ranged) and starting spell, as listed in the GDD. | Must | §2.20 | Test needed |
 | FR-CMB-14 | The game shall provide ten hero skills, two per hero, with the effects, durations and cooldowns in the GDD. | Must | §2.12 | Test needed |
+| FR-CMB-15 | Melee attacks shall be of four types (overhead, slash, thrust, low sweep), told apart by pose, each with its own right answers: side step, duck, jump or distance. | Must | §2.21 | MeleeRulesTests |
+| FR-CMB-16 | The same rules shall decide blows by the player, soldiers and bosses. | Must | §2.21 | MeleeRulesTests |
+| FR-CMB-17 | Blocking shall work from the front only, cost stamina by the weight of the blow, and break when stamina runs out. | Must | §2.22 | MeleeRulesTests |
+| FR-CMB-18 | Player swings shall have a wind-up, strike and recovery that depend on the weapon; a missed swing shall cost more than a hit. | Must | §2.10 | MeleeRulesTests |
+| FR-CMB-19 | At most two enemies shall attack at the same time. | Must | §2.23 | EnemyMindTests |
+| FR-CMB-20 | Enemies shall act only on what they could see or hear, after a reaction time of 0.25–0.40 s, and never on player input. | Must | §2.23 | EnemyMindTests |
+| FR-CMB-21 | Enemies shall search the last place they saw the player, circle at weapon distance, punish misses, feint, block, and adapt to repeated answers within a run. | Should | §2.23 | EnemyMindTests |
+| FR-CMB-22 | Common soldiers shall back off when badly hurt or left alone; elites shall not. | Should | §2.23 | EnemyMindTests |
+| FR-CMB-23 | Fights shall reward reading and positioning: standing still or only blocking shall lose the first room, and right answers shall clear it unhurt. | Must | Owner's note, 2026-12-23 | FightBot (editor): still, block, melee, skilled |
 
 ### 3.4 Dungeon
 
@@ -126,12 +138,14 @@ other than macOS, saving a run in progress.
 | FR-UI-04 | Every screen shall be fully operable by gesture, by keyboard and by mouse. | Must | §6.7, §8 P3.4 | Play test |
 | FR-UI-05 | Every hold gesture shall show visible fill progress. | Must | §6.1 | Play test |
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low energy, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
-| FR-UI-07 | The pause menu shall let the player change music volume, sound volume, dominant hand and input source. | Should | §6.4 | Play test |
+| FR-UI-07 | The pause menu shall let the player change dominant hand and input source, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
+| FR-UI-11 | Skins that are not finished, or whose history is guessed, shall say so on the selection screen. | Should | §2.24 | Inspection |
+| FR-UI-10 | Every person in the game shall have normal human proportions. | Must | §4.3 | Inspection (character sheets) |
 | FR-UI-09 | Hero select shall show the hero's stats, weapons, spell and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
 | FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |
-| FR-AUD-02 | Combat, pickup and UI actions shall play sound effects generated at startup. | Should | §5.10 | AudioRecipeTests |
-| FR-AUD-03 | At this stage music shall be disabled: no track or sting plays, and no missing-music warning is logged. Sound effects are not affected. | Must | §5.10 | T-RUN-14 |
+| FR-AUD-02 | **Deferred.** When the owner starts the sound stage, combat, pickup and UI actions shall play sound effects generated at startup. | Later | §5.10 | AudioRecipeTests |
+| FR-AUD-03 | Until the owner starts the sound stage, all sound shall be disabled by one switch (`AudioManager.SoundEnabled`, default off): no music, sting, sound effect or UI sound plays, and no missing-music warning is logged. | Must | §5.10 | SoundOffTests; T-RUN-14 |
 
 ### 3.7 Saved data
 
@@ -221,82 +235,35 @@ other than macOS, saving a run in progress.
 |---|---|---|
 | CON-01 | Unity 6000.3, URP 17.3, macOS on Apple Silicon, in the Editor and as a standalone build. | GDD header |
 | CON-02 | All LHAN work stays inside `Assets/LHAN/`. The project's shared URP assets are never edited. | §0, §3.9 |
-| CON-03 | The Sprout Lands UI pack is non-commercial and may not be redistributed. It, the icon pack and the music stay out of git. A commercial release needs a different licence or different art. | §4.1 |
+| CON-03 | The UI kit is CC0 and its fonts are SIL OFL, so both are in git. The icon pack and the music stay out of git. The old Sprout Lands files (non-commercial) are unused and must not ship. | §4.1, §4.6 |
 | CON-04 | Once music is enabled, the run end screen must credit Clement Panchout for the music. | §4.1, §6.6 |
 | CON-05 | Eye tracking is an estimate from face landmarks, so no required action may depend on gaze alone. | Proposed (follows §2.4, §5.4) |
 
 ## 5. Known gaps in the current code
 
-Found by reading the working tree on 2026-12-22. **Nothing here was confirmed in Play mode, and the EditMode tests were
-not run.** This is not a full audit: a requirement missing from this list has not been shown to be met.
-
-### 5.1 Blocks a normal run
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-DUN-05 | Entering a combat room sets `RoomCombat` at once, but waves start only while the state is still `FloorPlay`. The doors lock and no enemies come. Pausing and resuming happens to start the waves. | `RunManager.Update`, `NotifyRoomEntered` |
-| FR-RUN-04, FR-CMB-12 | The boss room has the same ordering problem. The intro is skipped and the fight begins with no boss, so the run cannot be won. | `RunManager.Update`, `SpawnBoss` |
-| FR-RUN-06 | A new run does not reset the player. After a death the knight stays dead, and weapons, gold and boon effects carry over. | `RunManager.StartRun`, `PlayerController` |
-
-### 5.2 Wrong behaviour
+Updated on 2026-12-22 after a keyboard-and-mouse play-through of all five heroes across the four scenes (rooms were
+teleported between and enemies finished off by script, so balance and feel are untested). This is not a full audit: a
+requirement missing from this list has not been shown to be met.
 
 | Requirement | Gap | Where |
 |---|---|---|
-| FR-RUN-05, FR-SAV-02 | The end screen and best time are updated before the end time is set. The time shows 0:00, and the saved best time is negative. | `RunManager.NotifyBossDefeated`, `NotifyPlayerDied` |
-| FR-RUN-05 | Rooms, kills and gold are displayed but never counted. | `RunStats` |
-| FR-RUN-07 | Resume always returns to `FloorPlay`, even from combat or a boss fight. | `RunManager.Resume` |
-| FR-CMB-02 | Regeneration is rounded up to 1 energy every frame: about 60 per second instead of 3. | `PlayerVitals.Update` |
-| FR-DUN-06 | A wave starts only after every enemy is dead. There is no 20 s timer. | `WaveDirector.RunWaves` |
-| FR-ECO-02 | A pinch tap buys at once; the 0.8 s hold is not used in the world. | `GestureRouter`, `ShopPedestal` |
-| FR-UI-02 | Maximum HP, armor and energy are fixed at 6, 4 and 180 in the HUD. | `HudController.RefreshPlayer` |
-| NFR-SEC-03 | The bridge's control port and Unity's data port listen on all network interfaces. | `main.swift`, `VisionBridgeSource.Start` |
-| NFR-MNT-01 | The health orb drop uses `UnityEngine.Random`. | `EnemyBrain` |
-| NFR-MNT-01 | Critical hits and Hexley's positions also use `UnityEngine.Random`. | `WeaponRunner`, `HexleyBrain` |
-| FR-ECO-04 | Rally Plus makes the skill cooldown five times longer (75 s) instead of 10 s. | `b_rally_plus`, `Inventory.ApplyBoon` |
-| FR-ECO-04 | Gold Rush cuts shop prices by 75 % instead of 25 %. | `b_gold_rush`, `Inventory.ApplyBoon` |
-| FR-ECO-04 | Big Juice Tank raises maximum energy but does not refill it. | `b_big_tank` |
-| FR-ECO-04 | Angel Pedal gives 0.8 s of immunity instead of 2.0 s. | `Health.ApplyDamage` |
-| FR-ECO-04 | Spark Plug also makes spells cheaper; it should cover ranged weapons only. | `SpellCaster.ReleaseCharge` |
-| FR-CMB-03 | Two spent dodges recharge at the same time, not one after the other. | `PlayerVitals.TrySpendDodgeCharge` |
-| FR-CMB-10 | The per-wave limits on Bone Brutes and Barrel Buddies are never applied. | `WaveDirector.ChooseEnemy` |
-
-### 5.3 Not connected yet
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-INP-05 | Gaze is never passed to aiming. | `AimResolver.SetAim` has no caller |
-| FR-INP-06 | Forward dash works from the Space key only, not from the crank. | `TrackingInputHub` |
+| FR-INP-06 | Forward dash works from the Z key only, not from the crank. | `TrackingInputHub` |
 | FR-INP-10 | The dominant hand is fixed to right. | `TrackingInputHub.Tick` |
 | FR-INP-11 | Recalibrate in the pause menu only shows a message. The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
-| FR-CMB-03 | Dodging gives no immunity to damage. | `PlayerController.DodgeRoutine` |
-| FR-CMB-08 | Rally Crank does not refill dodges. | `HeroSkill.RefillDodgeChargesRequested` has no listener |
-| FR-ECO-04 | Second Wind and Cold Feet have no effect. | `Inventory` |
-| FR-UI-06, NFR-USA-04 | Only event flavour text and the recalibrate message are shown; the other messages, including the fatigue nudge, are not. | `Toasts.Show` callers |
-| FR-UI-07 | Volume is drawn as fixed text, and there are no hand or input settings. | `Strings.PauseSettings` |
-| FR-SAV-01 | Only best time, wins and calibration are ever saved. Run count, volumes, dominant hand and input profile are not. | `SaveData.Save` has no caller |
-| NFR-REL-04 | The no-face signal is raised, but nothing pauses the game. | `HeadGestureDetector.AutoPauseNoFace` |
-| NFR-REL-05 | The player is not told when the bridge fails. | `TrackingInputHub.SourceFailed` |
+| FR-UI-07 | There are no hand or input settings. | `PauseMenu` |
+| FR-SAV-01 | Volumes, dominant hand and input profile are never written. | `SaveData.Save` has no caller |
+| NFR-USA-04 | The low-cadence keyboard suggestion is never shown. | `Strings.FatigueNudge` |
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |
 | CON-04 | **Deferred with music.** The credit line shows a joke or the stretch reminder, not the music credit. | `RunEndScreen.Refresh` |
 
-### 5.4 Specified on 2026-12-22, not built yet
-
-| Requirement | Gap | Where |
-|---|---|---|
-| FR-RUN-09 | There is no title screen. The game opens in the Hub. | `RunManager.Start` |
-| FR-RUN-10, FR-CMB-13 | There is one playable hero. The other four are Hub NPCs that only talk, and there are no hero assets. | `PlayerController`, `Npc` |
-| FR-RUN-11, FR-CMB-14 | There is no ability select. Rally Crank is the only skill, and its effect is written into the code. | `HeroSkill` |
-| FR-RUN-12, FR-RUN-05 | The end screen's first button is restart, the second is "Back to Hub", and hero and ability are not shown. | `RunEndScreen` |
-| FR-AUD-03 | There is no switch to turn music off: tracks play whenever their files are imported. | `AudioManager` |
-| FR-INP-14 | The full loop cannot be tested until the screens above exist. | GDD §8, Phase 5 |
-| NFR-MNT-07, NFR-MNT-08, NFR-MNT-09, NFR-PER-08 | The whole game is one scene, `RelicRun.unity`. Title, Hub, floors and end screen are states inside it, and nothing loads scenes. | `SceneBuilder`, `RunManager`, `GameRoot`; GDD §8, Phase 6 |
+The PlayMode cases in TEST_REQUIREMENTS.md are not written yet.
 
 ## 6. Open questions for the owner
 
 1. **Proposed requirements.** Are NFR-PER-07, NFR-USA-08, NFR-USA-09, NFR-SEC-01 to 04 and CON-05 accepted?
 2. **Minimum Mac.** "M-series" covers a wide range. Which exact model must reach 60 fps?
 3. **Standalone build.** Is it needed for the first release? If so, the bridge must be packaged with the app.
-4. **Release type.** Is this strictly non-commercial? CON-03 depends on the answer.
+4. **Release type.** Is this strictly non-commercial? The icon pack and character sampler licences depend on the answer.
 5. **Hero and skill numbers.** The stats and skill values in GDD §2.12 and §2.20 are first proposals, not play-tested. Are the five heroes and ten skills the ones you want?
 6. **Interaction range.** The GDD says 2.0 m; the code uses 2.5 m for everything except the shop. Which is right?
 

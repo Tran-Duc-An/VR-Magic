@@ -41,10 +41,12 @@ namespace LHAN.Combat
 
         private IEnumerator TaxVolley(int volleys)
         {
-            yield return new WaitForSeconds(0.8f * (Phase == 3 ? 0.8f : 1f));
+            Fighter?.Play("Cast_Hold", 0.8f * Tempo);
+            yield return new WaitForSeconds(0.8f * Tempo);
             for (int volley = 0; volley < volleys; volley++)
             {
                 FacePlayer();
+                Fighter?.Play("Cast", 0.45f);
                 FireFan(5, 50f, 11f, 1);
                 if (volley + 1 < volleys) yield return new WaitForSeconds(0.5f);
             }
@@ -65,6 +67,7 @@ namespace LHAN.Combat
 
         private IEnumerator PaperTrail()
         {
+            Fighter?.Play("Cast_Raise", 1.1f);
             yield return new WaitForSeconds(0.6f);
             for (int i = 0; i < 6; i++)
             {
@@ -77,7 +80,8 @@ namespace LHAN.Combat
 
         private IEnumerator FloorFine()
         {
-            yield return new WaitForSeconds(0.8f * (Phase == 3 ? 0.8f : 1f));
+            Fighter?.Play("Cast_Raise", 0.8f * Tempo);
+            yield return new WaitForSeconds(0.8f * Tempo);
             Vector3 centre = PlayerTransform != null ? PlayerTransform.position : transform.position;
             for (int i = 0; i < 5; i++)
             {
@@ -90,12 +94,26 @@ namespace LHAN.Combat
 
         private IEnumerator FineAt(Vector3 position)
         {
-            yield return new WaitForSeconds(1.2f);
+            // The circle fills up until it blows, so there is always time to walk out of it.
+            const float fuse = 1.2f;
+            var circle = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
+            circle.name = "FloorFine";
+            Destroy(circle.GetComponent<Collider>());
+            circle.GetComponent<Renderer>().material.color = new Color(0.55f, 0.20f, 0.75f);
+            for (float t = 0f; t < fuse; t += Time.deltaTime)
+            {
+                float size = 4f * Mathf.Lerp(0.35f, 1f, t / fuse);
+                circle.transform.position = new Vector3(position.x, 0.02f, position.z);
+                circle.transform.localScale = new Vector3(size, 0.01f, size);
+                yield return null;
+            }
+            Destroy(circle);
             DamagePlayerArea(position, 2f, 2);
         }
 
         private IEnumerator BoltSpiral()
         {
+            Fighter?.Play("Cast_Hold", 3.8f);
             yield return new WaitForSeconds(0.8f);
             float duration = 3f;
             float elapsed = 0f;
@@ -112,7 +130,7 @@ namespace LHAN.Combat
 
         private void FireFan(int count, float spread, float speed, int damage, float turnRate = 0f)
         {
-            Vector3 origin = transform.position + Vector3.up;
+            Vector3 origin = transform.position + Vector3.up * 1.4f;
             Vector3 forward = PlayerTransform != null
                 ? (PlayerTransform.position + Vector3.up - origin).normalized : transform.forward;
             for (int i = 0; i < count; i++)

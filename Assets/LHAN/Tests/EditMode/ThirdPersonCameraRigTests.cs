@@ -27,31 +27,31 @@ namespace LHAN.Tests
             rig.Tick(1f / 60f);
 
             Vector3 expected = ThirdPersonCameraRig.CalculateDesiredPosition(
-                targetObject.transform.position, 90f, 26f,
+                targetObject.transform.position, 90f, ThirdPersonCameraRig.BasePitch,
                 ThirdPersonCameraRig.NormalDistance, ThirdPersonCameraRig.ShoulderOffset);
             Assert.That(Vector3.Distance(rig.transform.position, expected), Is.LessThan(0.0001f));
-            Assert.That(Quaternion.Angle(rig.transform.rotation, Quaternion.Euler(26f, 90f, 0f)),
+            Assert.That(Quaternion.Angle(rig.transform.rotation, Quaternion.Euler(ThirdPersonCameraRig.BasePitch, 90f, 0f)),
                 Is.LessThan(0.001f));
             Assert.That(rig.AttachedCamera.nearClipPlane, Is.EqualTo(0.1f));
             Assert.That(rig.AttachedCamera.farClipPlane, Is.EqualTo(120f));
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(55f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.BaseFov));
         }
 
         [Test]
-        public void SprintFovTransitionsTo61DegreesAndBackOverThreeTenths()
+        public void SprintFovWidensAndReturnsOverThreeTenths()
         {
             ThirdPersonCameraRig rig = CreateRig(withPlayer: true);
             rig.Tick(1f / 60f);
             SetPlayerState(PlayerState.Sprinting);
 
             rig.Tick(0.15f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(58f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo((ThirdPersonCameraRig.BaseFov + ThirdPersonCameraRig.SprintFov) * 0.5f).Within(0.01f));
             rig.Tick(0.15f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(61f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.SprintFov).Within(0.01f));
 
             SetPlayerState(PlayerState.Idle);
             rig.Tick(0.3f);
-            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(55f).Within(0.01f));
+            Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.BaseFov).Within(0.01f));
         }
 
         [Test]
@@ -60,7 +60,7 @@ namespace LHAN.Tests
             ThirdPersonCameraRig rig = CreateRig();
             rig.CollisionMask = 1 << 0;
             Vector3 pivot = targetObject.transform.position + Vector3.up * ThirdPersonCameraRig.FollowHeight;
-            Vector3 direction = (ThirdPersonCameraRig.CalculateDesiredPosition(Vector3.zero, 0f, 26f,
+            Vector3 direction = (ThirdPersonCameraRig.CalculateDesiredPosition(Vector3.zero, 0f, ThirdPersonCameraRig.BasePitch,
                 ThirdPersonCameraRig.NormalDistance, ThirdPersonCameraRig.ShoulderOffset) - Vector3.up * ThirdPersonCameraRig.FollowHeight).normalized;
             var wall = new GameObject("Test Wall");
             var collider = wall.AddComponent<BoxCollider>();

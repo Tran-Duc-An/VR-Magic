@@ -61,7 +61,7 @@ No other seam is approved. If a case seems to need one, skip the case and report
 
 | Helper | Must do |
 |---|---|
-| `PrefsSandbox` | On start, record and delete every key the game uses: `LHAN.Best.v1`, `LHAN.Wins.v1`, `LHAN.Runs.v1`, `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand`, `LHAN.Profile`, `LHAN.Calib.v1`, `LHAN.Hero.v1`, `LHAN.Skill.v1`. On dispose, restore them exactly, including keys that were absent. Editor PlayerPrefs are the developer's real save, so **every** test that loads a game scene or touches saves must use it. |
+| `PrefsSandbox` | On start, record and delete every key the game uses: `LHAN.Best.v1`, `LHAN.Wins.v1`, `LHAN.Runs.v1`, `LHAN.Vol.Music`, `LHAN.Vol.Sfx`, `LHAN.DominantHand`, `LHAN.Profile`, `LHAN.Calib.v2`, `LHAN.Hero.v1`, `LHAN.Skill.v1`. On dispose, restore them exactly, including keys that were absent. Editor PlayerPrefs are the developer's real save, so **every** test that loads a game scene or touches saves must use it. |
 | `GameScene` | Set `StartupProfileOverride = TrackingProfile.CreateKeyboardOnly()`, load the scene named in the constant `EntryScene`, press Enter if the state is `Title`, and wait until `RunManager.Instance.State == Hub` (at most 5 s). `EntryScene` is `RelicRun` until P6.5 is merged, then `Boot`; no other file may name a scene to load, except `SceneFlowTests`. On teardown: `Time.timeScale = 1`, clear the override, destroy the `GameRoot` object if it still exists, load an empty scene in `Single` mode. |
 | `Keys` | `Press`, `Release`, `Tap`, `Hold(key, seconds)` and the mouse equivalents, using `InputSystem.QueueStateEvent` on `Keyboard.current` / `Mouse.current` (add a device if null). Release everything on teardown. If input is ignored while the Game view is unfocused, set `InputSystem.settings.editorInputBehaviorInPlayMode` and `backgroundBehavior` for the test and restore both. Do not use `InputTestFixture`: it can need a `testables` entry in the manifest. |
 | `FakeSource` | An `ITrackingSource` with public frames the test sets. Stamp each frame with the `now` passed to `Poll`. See `FakeHeadSource` in `TrackingRecognitionTests`. |
@@ -237,8 +237,8 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-RUN-10 | FR-UI-06 | Clear a room; lose the hand; shoot with no energy; buy with no gold; skill becomes ready | The matching GDD §1.2 toast each time | Red: messages not connected |
 | T-RUN-11 | FR-UI-03 | Enter the first two rooms of a floor | Only visited rooms and their direct neighbours are shown | Check |
 | T-RUN-12 | FR-UI-04, FR-UI-05 | On Boon, Pause and Run End: arrows + Enter; hold F 0.8 s; mouse click | Each selects and confirms; hold progress goes 0 → 1; release at 0.5 s does nothing | Check |
-| T-RUN-13 | FR-AUD-02 | Attack, pick up gold, confirm a menu | A sound effect source plays each time | Check |
-| T-RUN-14 | FR-AUD-03 | Visit Hub, boon, floor, combat, boss and end states with music disabled | No music source ever plays; no missing-music warning | Red: music is not switched off yet |
+| T-RUN-13 | FR-AUD-02 | **Deferred** until the owner starts the sound stage. Attack, pick up gold, confirm a menu | A sound effect source plays each time | Deferred |
+| T-RUN-14 | FR-AUD-03 | Visit Hub, boon, floor, combat, boss and end states with sound disabled | No `AudioSource` of any kind ever plays; no missing-music warning | EditMode part: `SoundOffTests` |
 
 ### 4.10 Project rules — `ProjectRuleTests` (E)
 
@@ -286,9 +286,9 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 
 ## 6. Not for this stage
 
-Music is disabled and will be added in a later stage (GDD §5.10). Keep the existing `MusicDirectorTests`: they check the
+All sound (music and sound effects) is disabled until the owner specifically starts the sound stage (GDD §5.10). Keep the existing `MusicDirectorTests`: they check the
 event table and need no music files. Write **no new tests** for tracks, fades, stings or the music credit. FR-AUD-01, NFR-REL-07 and
-CON-04 are deferred. The only music test now is T-RUN-14, which proves music stays off.
+CON-04 are deferred. The only sound tests now are `SoundOffTests` and T-RUN-14, which prove sound stays off.
 
 ## 7. Coverage of every requirement
 
@@ -359,3 +359,15 @@ sentence on why. List suspected game bugs separately. Do not fix them.
 
 > Read `Assets/LHAN/Docs/TEST_REQUIREMENTS.md` §1–§3, then do batch N from §8 and nothing else. Read each class under test
 > before using it. Run the tests, meet the "done when" list, and reply in the report format.
+
+## Added on 2026-12-24 (GDD v1.3)
+
+| Class (EditMode) | Covers |
+|---|---|
+| `SoundOffTests` | No source starts while sound is off; the same calls do start one when it is on |
+| `MeleeRulesTests` | Every attack type × every answer, block side and cost, wind-up floors, weapon pace, dash protection, fist height, animator states |
+| `EnemyMindTests` | Reaction time, sight, hearing, memory, no stall, circling, turns, learning, blocking, punishing, feints, fear, archers, determinism |
+| `BodyDefenseTests` | Head drop, rise, slow lean, nod, raised hands |
+
+`LHAN.EditorTools.FightBot` plays real rooms in play mode ("still", "block", "melee", "skilled") and logs the result; use it after any balance change.
+Case IDs above that name dodge immunity, old telegraph times or old enemy names follow GDD v1.3 instead.

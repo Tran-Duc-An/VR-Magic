@@ -8,7 +8,7 @@ using UnityEngine;
 
 namespace LHAN.EditorTools
 {
-    /// <summary>LHAN ▸ Build ▸ Rebuild Animator (§4.4): player, enemy and NPC controllers from the imported Rig_Medium clips.</summary>
+    /// <summary>Not used since v1.3 (HumanAnimatorFactory replaced it). Old KayKit controllers (§4.4): player, enemy and NPC controllers from the imported Rig_Medium clips.</summary>
     public static class AnimatorFactory
     {
         public const string PlayerControllerPath = "Assets/LHAN/Animation/CrankKnight.controller";
@@ -22,7 +22,7 @@ namespace LHAN.EditorTools
 
         private static Dictionary<string, AnimationClip> clips;
 
-        [MenuItem("LHAN/Build/Rebuild Animator")]
+        [MenuItem("LHAN/Legacy/Rebuild KayKit Animator")]
         public static void RebuildAll()
         {
             EnsureFolder(AnimationFolder);

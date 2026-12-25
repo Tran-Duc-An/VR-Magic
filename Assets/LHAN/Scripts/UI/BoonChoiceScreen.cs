@@ -18,9 +18,9 @@ namespace LHAN.UI
         private int selected = 1;
         private UiPoseNavigator navigator;
 
-        private static readonly Color CommonColor = new Color32(0x98, 0x98, 0x9D, 0xFF);
-        private static readonly Color RareColor = new Color32(0x0A, 0x84, 0xFF, 0xFF);
-        private static readonly Color LegendaryColor = new Color32(0xFF, 0xD6, 0x0A, 0xFF);
+        private static readonly Color CommonColor = new Color32(0xB4, 0xBA, 0xC6, 0xFF);
+        private static readonly Color RareColor = new Color32(0x6F, 0xA4, 0xF0, 0xFF);
+        private static readonly Color LegendaryColor = new Color32(0xF5, 0xA6, 0x23, 0xFF);
 
         private void Awake()
         {
@@ -80,7 +80,12 @@ namespace LHAN.UI
                 }
                 if (effects[i] != null) effects[i].text = boon.effectDescription;
                 if (flavors[i] != null) flavors[i].text = boon.flavor;
-                if (icons[i] != null) icons[i].color = boon.iconTint;
+                if (icons[i] != null)
+                {
+                    icons[i].sprite = UiTheme.Icon("LHAN/Icons/" + boon.iconKey);
+                    icons[i].enabled = icons[i].sprite != null;
+                    icons[i].color = boon.iconTint;
+                }
             }
         }
 
@@ -144,7 +149,8 @@ namespace LHAN.UI
                 cards[i].transform.localScale = Vector3.one * (i == selected ? 1.06f : 0.94f);
                 var group = cards[i].GetComponent<CanvasGroup>();
                 if (group == null) group = cards[i].gameObject.AddComponent<CanvasGroup>();
-                group.alpha = i == selected ? 1f : 0.7f;
+                group.alpha = i == selected ? 1f : 0.9f;
+                UiTheme.Highlight(cards[i].GetComponent<Image>(), i == selected, true);
             }
         }
 

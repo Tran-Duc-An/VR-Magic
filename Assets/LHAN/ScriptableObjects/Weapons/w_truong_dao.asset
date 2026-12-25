@@ -1,0 +1,86 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 18000000000000000000000000000001, type: 3}
+  m_Name: w_truong_dao
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WeaponDef
+  id: w_truong_dao
+  displayName: Long Glaive
+  flavor: A saber with a longer opinion.
+  kind: 0
+  rarity: 2
+  price: 45
+  heldPrefab: {fileID: 3280698589728307090, guid: ae212d7bf74634c6a96745aeeb6e8950, type: 3}
+  pickupPrefab: {fileID: 484462768438893679, guid: 9200c4c48aec340f5936a4d4a6c10907, type: 3}
+  iconPath: Assets/LHAN/Resources/LHAN/WeaponIcons/w_truong_dao.png
+  modelKey: Characters/w_truong_dao
+  grip: R
+  dualWield: 0
+  damage: 16
+  projectilesPerShot: 1
+  rate: 0.6
+  energyCost: 0
+  range: 2.8
+  shape: 0
+  arcDegrees: 100
+  thrustBox: {x: 0, y: 0}
+  knockback: 1.8
+  critBonus: 0
+  projectile:
+    prefab: {fileID: 0}
+    speed: 0
+    radius: 0
+    gravity: 0
+    homingTurnRate: 0
+    explodeRadius: 0
+    lifetime: 0
+    pierce: 0
+  hasStatus: 0
+  statusKind: 0
+  alwaysStagger: 0
+  pierce: 0
+  returns: 0
+  twoHanded: 1
+  attacks:
+  - type: 0
+    heavy: 0
+    windup: 0.66
+    strike: 0.3
+    recovery: 0.7
+    reach: 2.8
+    damage: 16
+    knockback: 1.8
+    weight: 1
+    lunge: 0.25
+  - type: 1
+    heavy: 1
+    windup: 0.74
+    strike: 0.32
+    recovery: 0.8
+    reach: 2.8
+    damage: 20
+    knockback: 2
+    weight: 1
+    lunge: 0.25
+  - type: 2
+    heavy: 0
+    windup: 0.6
+    strike: 0.28
+    recovery: 0.65
+    reach: 2.9
+    damage: 10
+    knockback: 1.2
+    weight: 1
+    lunge: 0.25
+  animClip: 
+  hitTime: 0.4
+  fireSfx: 0
+  hitSfx: 1

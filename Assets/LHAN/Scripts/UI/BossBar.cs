@@ -15,6 +15,7 @@ namespace LHAN.UI
         private void Awake()
         {
             bossName = transform.Find("BossName")?.GetComponent<TMP_Text>();
+            if (bossName != null) { bossName.enableAutoSizing = true; bossName.fontSizeMax = bossName.fontSize; bossName.fontSizeMin = 18f; }
             phaseLabel = transform.Find("PhaseLabel")?.GetComponent<TMP_Text>();
             fill = transform.Find("Bar/Fill")?.GetComponent<Image>();
             phaseOne = transform.Find("PhaseOne")?.GetComponent<Image>();
@@ -28,8 +29,8 @@ namespace LHAN.UI
             float ratio = Mathf.Clamp01(health / (float)Mathf.Max(1, maxHealth));
             UiFactory.SetFill(fill, ratio);
             if (phaseLabel != null) phaseLabel.text = string.Format(Strings.BossPhase, phase);
-            if (phaseOne != null) phaseOne.color = ratio <= 0.6f ? UiTheme.Ember : Color.white;
-            if (phaseTwo != null) phaseTwo.color = ratio <= 0.25f ? UiTheme.Hp : Color.white;
+            if (phaseOne != null) phaseOne.color = ratio <= 0.6f ? UiTheme.Muted : Color.white;
+            if (phaseTwo != null) phaseTwo.color = ratio <= 0.25f ? UiTheme.Muted : Color.white;
             gameObject.SetActive(true);
         }
     }

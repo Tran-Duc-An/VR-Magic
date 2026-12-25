@@ -12,13 +12,12 @@ namespace LHAN.EditorTools
     public static class IconBaker
     {
         private const int Size = 256;
-        private const string ModelRoot = "Assets/LHAN/Imported/Models/";
 
         [MenuItem("LHAN/Assets/Bake Weapon Icons")]
         public static void Bake()
         {
             const string weaponFolder = "Assets/LHAN/ScriptableObjects/Weapons";
-            const string outputFolder = "Assets/LHAN/Art/Icons/Weapons";
+            const string outputFolder = "Assets/LHAN/Resources/LHAN/WeaponIcons";
             if (!AssetDatabase.IsValidFolder(outputFolder))
                 Directory.CreateDirectory(outputFolder);
 
@@ -28,12 +27,13 @@ namespace LHAN.EditorTools
             {
                 var def = AssetDatabase.LoadAssetAtPath<WeaponDef>(AssetDatabase.GUIDToAssetPath(guid));
                 if (def == null || string.IsNullOrEmpty(def.id)) continue;
-                if (!FindWeaponSource(def, out Mesh mesh, out Material material))
+                var source = AssetDatabase.LoadAssetAtPath<GameObject>("Assets/LHAN/Prefabs/Weapons/" + def.id + "_Held.prefab");
+                if (source == null)
                 {
                     missing++;
                     continue;
                 }
-                if (RenderIcon(def, mesh, material, Path.Combine(outputFolder, def.id + ".png"))) baked++;
+                if (RenderIcon(def, source, Path.Combine(outputFolder, def.id + ".png"))) baked++;
                 else failed++;
             }
             AssetDatabase.Refresh();
@@ -44,110 +44,62 @@ namespace LHAN.EditorTools
                 Debug.Log($"[LHAN] IconBaker: baked {baked} weapon icons, skipped {missing} (mesh missing), failed {failed}.");
         }
 
-        private static bool FindWeaponSource(WeaponDef def, out Mesh mesh, out Material material)
+        /// <summary>The whole held prefab, flat side to the camera, point to the upper right.</summary>
+        private static bool RenderIcon(WeaponDef def, GameObject source, string outputPath)
         {
-            mesh = null;
-            material = null;
-            var modelKey = def.modelKey ?? string.Empty;
-            if (string.IsNullOrEmpty(modelKey)) return false;
-            string path = ModelRoot + modelKey + ".fbx";
-            var prefab = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-            if (prefab == null) return false;
-            var filter = prefab.GetComponentInChildren<MeshFilter>();
-            if (filter != null && filter.sharedMesh != null)
-            {
-                mesh = filter.sharedMesh;
-                var meshRenderer = filter.GetComponent<MeshRenderer>();
-                if (meshRenderer != null) material = meshRenderer.sharedMaterial;
-                return true;
-            }
-            var skinned = prefab.GetComponentInChildren<SkinnedMeshRenderer>();
-            if (skinned == null || skinned.sharedMesh == null) return false;
-            mesh = skinned.sharedMesh;
-            material = skinned.sharedMaterial;
-            return true;
-        }
-
-        private static bool RenderIcon(WeaponDef def, Mesh mesh, Material sourceMaterial, string outputPath)
-        {
-            Scene scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Additive);
-            RenderTexture target = null;
-            Texture2D texture = null;
-            Material fallbackMaterial = null;
-            var previous = RenderTexture.active;
+            Scene scene = EditorSceneManager.NewPreviewScene();
+            var target = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32) { antiAliasing = 4 };
+            var texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
             try
             {
-                var instance = new GameObject("Bake_" + def.id, typeof(MeshFilter), typeof(MeshRenderer));
-                EditorSceneManager.MoveGameObjectToScene(instance, scene);
-                instance.GetComponent<MeshFilter>().sharedMesh = mesh;
-                var renderer = instance.GetComponent<MeshRenderer>();
-                if (sourceMaterial != null)
+                var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
+                // Blades lie in the YZ plane: look along X. Books open towards Z.
+                bool book = def.id == "w_spellbook";
+                instance.transform.rotation = book ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.Euler(-45f, 0f, 0f);
+                var bounds = new Bounds();
+                bool first = true;
+                foreach (var item in instance.GetComponentsInChildren<Renderer>())
                 {
-                    renderer.sharedMaterial = sourceMaterial;
+                    if (first) bounds = item.bounds; else bounds.Encapsulate(item.bounds);
+                    first = false;
                 }
-                else
-                {
-                    var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
-                    fallbackMaterial = new Material(shader) { color = new Color(0.85f, 0.78f, 0.62f) };
-                    renderer.sharedMaterial = fallbackMaterial;
-                }
-
-                var cameraGo = new GameObject("IconCamera", typeof(Camera));
-                EditorSceneManager.MoveGameObjectToScene(cameraGo, scene);
-                var cameraDataType = System.Type.GetType(
-                    "UnityEngine.Rendering.Universal.UniversalAdditionalCameraData, Unity.RenderPipelines.Universal.Runtime");
-                if (cameraDataType != null) cameraGo.AddComponent(cameraDataType);
-                var camera = cameraGo.GetComponent<Camera>();
+                var camera = new GameObject("IconCamera").AddComponent<Camera>();
+                SceneManager.MoveGameObjectToScene(camera.gameObject, scene);
+                camera.scene = scene;
                 camera.orthographic = true;
+                camera.orthographicSize = Mathf.Max(bounds.extents.y, bounds.extents.z) * 1.04f;
                 camera.clearFlags = CameraClearFlags.SolidColor;
-                camera.backgroundColor = new Color(0f, 0f, 0f, 0f);
-                camera.transform.rotation = Quaternion.Euler(30f, 180f, 0f);
-
-                var bounds = renderer.bounds;
-                float radius = Mathf.Max(0.1f, Mathf.Max(bounds.extents.x, Mathf.Max(bounds.extents.y, bounds.extents.z)));
-                camera.transform.position = bounds.center - camera.transform.forward * radius * 4f;
-                camera.orthographicSize = radius * 1.2f;
-                camera.nearClipPlane = 0.01f;
-                camera.farClipPlane = radius * 10f;
-
+                camera.backgroundColor = Color.clear;
+                camera.transform.rotation = Quaternion.Euler(0f, -90f, 0f);
+                camera.transform.position = bounds.center + Vector3.right * 5f;
+                camera.targetTexture = target;
                 for (int i = 0; i < 3; i++)
                 {
-                    var lightGo = new GameObject("Light" + i, typeof(Light));
-                    EditorSceneManager.MoveGameObjectToScene(lightGo, scene);
-                    var light = lightGo.GetComponent<Light>();
+                    var light = new GameObject("Light").AddComponent<Light>();
+                    SceneManager.MoveGameObjectToScene(light.gameObject, scene);
                     light.type = LightType.Directional;
-                    light.intensity = i == 0 ? 1.1f : 0.5f;
-                    lightGo.transform.rotation = Quaternion.Euler(35f, -40f + i * 70f, 0f);
+                    light.intensity = i == 0 ? 2.2f : 1.1f;
+                    light.transform.rotation = Quaternion.Euler(25f + i * 20f, -120f + i * 50f, 0f);
                 }
-
-                target = new RenderTexture(Size, Size, 24, RenderTextureFormat.ARGB32);
-                camera.targetTexture = target;
                 camera.Render();
                 RenderTexture.active = target;
-                texture = new Texture2D(Size, Size, TextureFormat.RGBA32, false);
                 texture.ReadPixels(new Rect(0, 0, Size, Size), 0, 0);
-                texture.Apply();
-
-                Color32[] pixels = texture.GetPixels32();
                 int visible = 0;
-                for (int i = 0; i < pixels.Length; i++)
-                    if (pixels[i].a > 10) visible++;
+                foreach (var pixel in texture.GetPixels32()) if (pixel.a > 10) visible++;
                 if (visible == 0)
                 {
                     Debug.LogWarning("[LHAN] IconBaker: render of " + def.id + " was empty.");
                     return false;
                 }
-
                 File.WriteAllBytes(outputPath, texture.EncodeToPNG());
                 return true;
             }
             finally
             {
-                RenderTexture.active = previous;
-                EditorSceneManager.CloseScene(scene, true);
-                if (target != null) target.Release();
-                if (texture != null) Object.DestroyImmediate(texture);
-                if (fallbackMaterial != null) Object.DestroyImmediate(fallbackMaterial);
+                RenderTexture.active = null;
+                EditorSceneManager.ClosePreviewScene(scene);
+                target.Release();
+                Object.DestroyImmediate(texture);
             }
         }
     }

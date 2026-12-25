@@ -1,0 +1,19 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3de390130a3ee431491a4c4db98dd6a4, type: 3}
+  m_Name: Campaign
+  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Campaign.CampaignDef
+  wars:
+  - {fileID: 11400000, guid: 695f5f934e4e44c10a61c9d2dd639346, type: 2}
+  - {fileID: 11400000, guid: ba67a9cd125c649bfbb722e34d67b4cc, type: 2}
+  - {fileID: 11400000, guid: a48a7337051ad463fa0e1bf9566c8c1a, type: 2}
+  - {fileID: 11400000, guid: 155953995b9b54246932bdc4fdb1b821, type: 2}

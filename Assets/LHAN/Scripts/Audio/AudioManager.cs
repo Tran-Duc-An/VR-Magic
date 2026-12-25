@@ -135,12 +135,18 @@ namespace LHAN.Audio
         public void HandleMusicEvent(MusicEvent musicEvent, int floorIndex = 1, string bossTrackKey = null)
             => musicDirector?.Handle(musicEvent, floorIndex, bossTrackKey);
 
-        /// <summary>GDD §5.10: music is deferred (FR-AUD-03); sound effects stay on.</summary>
-        public static bool MusicEnabled;
+        /// <summary>
+        /// The one switch for ALL sound, music and effects (GDD §5.10, FR-AUD-03). Off until the owner starts the
+        /// sound stage. Callers keep sending their events, so turning it on needs no other change.
+        /// </summary>
+        public static bool SoundEnabled;
+
+        /// <summary>How many times any source was started; lets tests prove silence without an audio device.</summary>
+        public int StartedCount { get; private set; }
 
         internal AudioClip LoadMusic(string key)
         {
-            if (!MusicEnabled) return null;
+            if (!SoundEnabled) return null;
             if (string.IsNullOrEmpty(key)) return null;
             var clip = Resources.Load<AudioClip>(MusicResourcesPrefix + key);
             if (clip == null && missingMusicWarnings.Add(key))
@@ -188,6 +194,7 @@ namespace LHAN.Audio
             next.loop = true;
             next.timeSamples = Mathf.Clamp(startTimeSamples, 0, Mathf.Max(0, clip.samples - 1));
             next.volume = 0f;
+            StartedCount++;
             next.Play();
             currentMusic = key;
             activeMusic = next;
@@ -210,6 +217,7 @@ namespace LHAN.Audio
             stingSource.Stop();
             stingSource.clip = sting;
             stingSource.volume = 1f;
+            StartedCount++;
             stingSource.Play();
             yield return new WaitForSecondsRealtime(sting.length);
             stingSource.clip = null;
@@ -269,6 +277,7 @@ namespace LHAN.Audio
             stingSource.Stop();
             stingSource.clip = clip;
             stingSource.volume = 1f;
+            StartedCount++;
             stingSource.Play();
             if (stingRestore != null) StopCoroutine(stingRestore);
             stingRestore = StartCoroutine(RestoreAfterSting(clip.length));
@@ -328,6 +337,7 @@ namespace LHAN.Audio
 
         public void Play(SfxId id, Vector3 position = default)
         {
+            if (!SoundEnabled) return;
             var clip = procSfx != null ? procSfx.Get(id) : null;
             if (clip == null) return;
             AudioSource source = null;
@@ -341,19 +351,21 @@ namespace LHAN.Audio
             source.volume = sfxVolume;
             float pitchVariation = ProcSfx.GetPitchVariation(id);
             source.pitch = UnityEngine.Random.Range(1f - pitchVariation, 1f + pitchVariation);
+            StartedCount++;
             source.PlayOneShot(clip);
         }
 
         public void PlayUi(AudioClip clip, float volume = 1f)
         {
-            if (clip == null) return;
+            if (!SoundEnabled || clip == null) return;
             var source = uiSources[uiSourceIndex++ % uiSources.Length];
+            StartedCount++;
             source.PlayOneShot(clip, Mathf.Clamp01(volume));
         }
 
         public void PlayLoop(SfxId id, Vector3 position = default)
         {
-            if (procSfx == null || loopSfxSource == null) return;
+            if (!SoundEnabled || procSfx == null || loopSfxSource == null) return;
             if (currentLoopSfx == id && loopSfxSource.isPlaying) return;
             var recipe = ProcSfx.GetRecipe(id);
             loopSfxSource.Stop();
@@ -363,6 +375,7 @@ namespace LHAN.Audio
             loopSfxSource.volume = sfxVolume;
             loopSfxSource.pitch = 1f;
             currentLoopSfx = id;
+            StartedCount++;
             loopSfxSource.Play();
         }
 

@@ -212,5 +212,48 @@ namespace LHAN.Tests
                 parsed is BridgePreviewPacket preview ? BridgeProtocol.Build(preview) : null;
             CollectionAssert.AreEqual(bytes, rebuilt);
         }
+
+        [Test]
+        public void CameraCalibrationNeverTurnsAKeyboardPlayer()
+        {
+            string key = TrackingCalibration.PlayerPrefsKey, before = UnityEngine.PlayerPrefs.GetString(key, null);
+            bool had = UnityEngine.PlayerPrefs.HasKey(key);
+            try
+            {
+                var saved = new TrackingCalibration();
+                var turned = new TrackingSnapshot { Head = new HeadPoseFrame { YawDeg = -20f, Valid = true } };
+                Assert.IsFalse(saved.Capture(turned, false, false), "A held on the keyboard is not a neutral pose");
+                Assert.AreEqual(0f, saved.Yaw0);
+                Assert.IsTrue(saved.Capture(turned));
+                var active = new TrackingCalibration();
+                active.Use(saved, false, false);
+                var head = new HeadGestureDetector();
+                for (int i = 1; i <= 60; i++)
+                    head.Tick(new TrackingSnapshot { Head = new HeadPoseFrame { Timestamp = i / 60.0, Valid = true } }, active, i / 60.0);
+                Assert.AreEqual(0f, head.SteeringTurnRate, 0.001f);
+                active.Use(saved, true, true);
+                Assert.AreEqual(-20f, active.Yaw0, "the camera keeps its neutral pose");
+            }
+            finally
+            {
+                if (had) UnityEngine.PlayerPrefs.SetString(key, before); else UnityEngine.PlayerPrefs.DeleteKey(key);
+            }
+        }
+
+        [TestCase(HandPose.Fist)]
+        [TestCase(HandPose.Point)]
+        [TestCase(HandPose.OpenPalm)]
+        [TestCase(HandPose.Pinch)]
+        [TestCase(HandPose.Victory)]
+        [TestCase(HandPose.ThumbsUp)]
+        [TestCase(HandPose.Horns)]
+        public void EveryKeyboardHandIsReadAsMeant(HandPose pose)
+        {
+            var hand = new HandPoseFrame();
+            KeyboardMouseSource.MakeHand(hand, pose, 1.0, true);
+            var read = HandPoseClassifier.Classify(hand, UnityEngine.Vector2Int.zero, false);
+            Assert.AreEqual(pose, read.Pose, read.RejectReason);
+            Assert.Greater(read.Confidence, 0.6f);
+        }
     }
 }

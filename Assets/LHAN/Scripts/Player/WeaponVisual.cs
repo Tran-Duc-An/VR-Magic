@@ -53,23 +53,11 @@ namespace LHAN.Player
             if (leftInstance != null) Destroy(leftInstance);
             rightInstance = null;
             leftInstance = null;
-            if (active != null)
-            {
-                Transform mainSlot = active.grip == "L" ? leftHandSlot : rightHandSlot;
-                Transform offSlot = active.grip == "L" ? rightHandSlot : leftHandSlot;
-                rightInstance = Spawn(active.heldPrefab, mainSlot, active.id);
-                if (active.dualWield && offSlot != null)
-                    leftInstance = Spawn(active.heldPrefab, offSlot, active.id + "_L");
-                if (secondary != null && offSlot != null)
-                {
-                    if (leftInstance != null) Destroy(leftInstance);
-                    leftInstance = Spawn(secondary.heldPrefab, offSlot, secondary.id + "_sec");
-                }
-            }
-            else if (secondary != null && leftHandSlot != null)
-            {
-                leftInstance = Spawn(secondary.heldPrefab, leftHandSlot, secondary.id);
-            }
+            // Only the active weapon is in hand; the second one shows in the HUD (human hands cannot hold both).
+            if (active == null) return;
+            bool left = active.grip == "L";
+            rightInstance = Spawn(active.heldPrefab, left ? leftHandSlot : rightHandSlot, active.id);
+            if (active.dualWield) leftInstance = Spawn(active.heldPrefab, left ? rightHandSlot : leftHandSlot, active.id + "_L");
         }
 
         private static GameObject Spawn(GameObject prefab, Transform slot, string name)

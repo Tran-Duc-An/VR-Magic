@@ -10,9 +10,8 @@ namespace LHAN.EditorTools
     public sealed class LHANImportPostprocessor : AssetPostprocessor
     {
         private const string ModelRoot = "Assets/LHAN/Imported/Models/";
-        private const string SproutRoot = "Assets/LHAN/Imported/Resources/LHAN/Sprout/";
         private const string IconRoot = "Assets/LHAN/Imported/Resources/LHAN/Icons/";
-        private const string WeaponIconRoot = "Assets/LHAN/Art/Icons/Weapons/";
+        private const string WeaponIconRoot = "Assets/LHAN/Resources/LHAN/WeaponIcons/";
         private const string MusicRoot = "Assets/LHAN/Imported/Resources/LHAN/Music/";
         private const string KnightAvatarPath = ModelRoot + "Characters/Knight.fbx";
 
@@ -75,13 +74,6 @@ namespace LHAN.EditorTools
                 return;
             }
 
-            if (assetPath.StartsWith(SproutRoot, StringComparison.OrdinalIgnoreCase))
-            {
-                ConfigureSprite(importer, 25f, FilterMode.Point, FindManifestItem(assetPath));
-                importer.wrapMode = TextureWrapMode.Clamp;
-                return;
-            }
-
             if (assetPath.StartsWith(IconRoot, StringComparison.OrdinalIgnoreCase))
             {
                 ConfigureSprite(importer, 64f, FilterMode.Bilinear, null);
@@ -114,6 +106,8 @@ namespace LHAN.EditorTools
 
         private Material OnAssignMaterialModel(Material material, Renderer renderer)
         {
+            // CharacterFactory maps its own materials.
+            if (!assetPath.StartsWith(ModelRoot, StringComparison.OrdinalIgnoreCase)) return null;
             ItchImporter.ImportItem item = FindManifestItem(assetPath);
             if (!string.IsNullOrWhiteSpace(item?.sharedMaterial))
             {

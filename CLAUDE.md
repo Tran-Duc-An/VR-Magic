@@ -22,10 +22,12 @@ Data flow: `Sources` → `HandTrackingHub` → `Gestures/GestureEngine` → `Spe
 - `Presentation/` HUD, hand + charge visualizers.
 - `LHAN/` offline 3D dungeon game — now lives entirely under `Assets/LHAN` (scene `Assets/LHAN/Scenes/LHAN.unity`,
   `Assets/LHAN/Editor/LHANSetup.cs`; scripts `Assets/LHAN/Scripts/CrankKnight`; UI `Assets/LHAN/Scripts/UI`;
-  art `Assets/LHAN/Art`; Sprout Lands UI pack `Assets/LHAN/Resources/SproutUI`). **English only, no Vietnamese**
+  art `Assets/LHAN/Art`; dark-fantasy UI kit `Assets/LHAN/Resources/LHAN/UI`, built by `UiPrefabBuilder`). **English only, no Vietnamese**
   in the game, HUD or debug windows. `CrankFeedClient` reads the CrankLink app feed (`http://localhost:8765/latest`, see `docs/CRANK_KNIGHT.md`);
   enemies implement `IDamageable` + `IAimTarget` (`SpellCaster.ResolveAim` and projectile homing use `AimTargets.All`;
   `SpellCaster.castOrigin` spawns spells at the player instead of the tracked hand).
+- LHAN menu bar + tool windows = `Assets/LHAN/Scripts/UI/Menu` (docs §6.8). Read game keys and mouse through `UiInputGate`, never `Keyboard.current` directly;
+  new keys need a `KeyGuide` entry. Separate macOS windows = plugin `Assets/LHAN/Native~/MacWindows` (rebuild → restart Unity).
 - Mac camera hand pose = native Apple Vision bridge `scripts/vision_hand/run.sh` (swiftc, same HSB1 UDP 5065 packet
   as `scripts/hand_bridge`), started by `HandBridgeLauncher`.
 - Mac camera face / head / eyes = same Vision bridge, second packet HSF1 on UDP 5066 (`VNDetectFaceLandmarksRequest`:

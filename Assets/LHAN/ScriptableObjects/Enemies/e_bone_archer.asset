@@ -13,15 +13,14 @@ MonoBehaviour:
   m_Name: e_bone_archer
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyDef
   id: e_bone_archer
-  displayName: Bone Archer
-  modelKey: Skeleton_Rogue
-  rightHandProp: Skeleton_Crossbow
+  displayName: Crossbowman
+  modelKey: e_bone_archer
+  rightHandProp: w_crossbow
   leftHandProp: 
-  attackDescription: "Bolt at 14 m/s; keeps 8\u201312 m distance; 0.6 s red-laser
-    telegraph."
+  attackDescription: Aims 0.85 s, bolt at 16 m/s, keeps 7-11 m.
   prefab: {fileID: 3736128203477829847, guid: 65a393b41f63c49ec8f9a4b77575e3d2, type: 3}
-  hp: 10
-  speed: 2.2
+  hp: 18
+  speed: 2.8
   aggroRange: 30
   scale: 1
   championHpMultiplier: 2.5
@@ -32,16 +31,26 @@ MonoBehaviour:
   budget: 2
   attack: 3
   damage: 1
-  telegraph: 0.6
-  recovery: 1.4
-  staggerThreshold: 5
+  telegraph: 0.85
+  recovery: 1.6
+  staggerThreshold: 12
   attackRange: 12
-  preferredMin: 8
-  preferredMax: 12
-  projectileSpeed: 14
+  preferredMin: 7
+  preferredMax: 11
+  projectileSpeed: 16
   projectileCount: 0
   spreadDegrees: 0
   hitbox: {x: 0.15, y: 0, z: 0}
+  melee: []
+  twoHanded: 0
+  canBlock: 0
+  elite: 0
+  walkSpeed: 1.5
+  sight: 16
+  hearing: 1
+  feintChance: 0.12
+  windupState: Aim
+  strikeState: Shoot
   dropGold: 60
   dropOrb: 30
   dropNone: 10

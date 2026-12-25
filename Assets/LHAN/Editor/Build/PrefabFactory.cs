@@ -17,8 +17,7 @@ namespace LHAN.EditorTools
         private const string PrefabRoot = "Assets/LHAN/Prefabs";
         private const string PlayerPrefabPath = PrefabRoot + "/Player/CrankKnight.prefab";
         private const string ModelRoot = "Assets/LHAN/Imported/Models/";
-        private const string KnightModelPath = ModelRoot + "Characters/Knight.fbx";
-
+        
         private static readonly Dictionary<string, string> PackFolders = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase)
         {
             { "Dungeon", "Dungeon" }, { "Adventurers", "Adventurers" }, { "Skeletons", "Skeletons" },
@@ -30,7 +29,7 @@ namespace LHAN.EditorTools
         public static void RebuildAll()
         {
             EnsureFolder(PrefabRoot);
-            AnimatorFactory.RebuildAll();
+            CharacterFactory.ImportAll();
             BuildPlayerPrefab();
             BuildEnemyPrefabs();
             BuildBossPrefabs();
@@ -56,7 +55,7 @@ namespace LHAN.EditorTools
 
             var character = go.AddComponent<CharacterController>();
             character.height = 1.8f;
-            character.radius = 0.35f;
+            character.radius = 0.30f;
             character.center = new Vector3(0f, 0.9f, 0f);
             character.stepOffset = 0.3f;
             character.slopeLimit = 35f;
@@ -93,56 +92,19 @@ namespace LHAN.EditorTools
             SetSerialized(heroSkill, "weaponRunner", weaponRunner);
             SetSerialized(heroSkill, "inventory", inventory);
 
-            // §4.3: player uses the imported KayKit Knight model.
+            // §4.3: the default hero's human body; ApplyHero swaps it at run time.
+            var fighter = go.AddComponent<FighterAnimator>();
+            go.AddComponent<PlayerDefense>();
             var visual = new GameObject("Visual").transform;
             visual.SetParent(go.transform, false);
-            GameObject knight = InstantiateModel(KnightModelPath, visual, "Knight");
-            Animator modelAnimator = null;
-            Transform rightShoulder = null, leftShoulder = null, rightUpperarm = null, leftUpperarm = null;
-            Transform rightLowerarm = null, leftLowerarm = null, rightWrist = null, leftWrist = null;
-            Transform rightHand = null, leftHand = null, rightHandSlot = null, leftHandSlot = null;
-            if (knight != null)
-            {
-                modelAnimator = knight.GetComponent<Animator>();
-                if (modelAnimator == null) modelAnimator = knight.AddComponent<Animator>();
-                modelAnimator.avatar = LoadKnightAvatar();
-                modelAnimator.runtimeAnimatorController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorFactory.PlayerControllerPath);
-                modelAnimator.applyRootMotion = false;
-                modelAnimator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-                rightUpperarm = FindDeep(knight.transform, "upperarm.r");
-                rightLowerarm = FindDeep(knight.transform, "lowerarm.r");
-                rightWrist = FindDeep(knight.transform, "wrist.r");
-                rightHand = FindDeep(knight.transform, "hand.r");
-                rightHandSlot = FindDeep(knight.transform, "handslot.r");
-                leftUpperarm = FindDeep(knight.transform, "upperarm.l");
-                leftLowerarm = FindDeep(knight.transform, "lowerarm.l");
-                leftWrist = FindDeep(knight.transform, "wrist.l");
-                leftHand = FindDeep(knight.transform, "hand.l");
-                leftHandSlot = FindDeep(knight.transform, "handslot.l");
-                rightShoulder = rightUpperarm;
-                leftShoulder = leftUpperarm;
-            }
-            Transform glowRight = CreateGlow(rightHandSlot, "HandGlowRight");
-            Transform glowLeft = CreateGlow(leftHandSlot, "HandGlowLeft");
+            var knight = CharacterFactory.Create("h_knight", visual, HumanAnimatorFactory.FighterPath);
+            Animator modelAnimator = knight != null ? knight.GetComponent<Animator>() : null;
+            Transform rightHandSlot = knight != null ? HeroRig.Find(knight.transform, HeroRig.RightSlot) : null;
+            Transform leftHandSlot = knight != null ? HeroRig.Find(knight.transform, HeroRig.LeftSlot) : null;
 
+            SetSerialized(fighter, "animator", modelAnimator);
             SetSerialized(armMirror, "animator", modelAnimator);
-            SetSerialized(armMirror, "rightShoulder", rightShoulder);
-            SetSerialized(armMirror, "leftShoulder", leftShoulder);
-            SetSerialized(armMirror, "rightUpperarm", rightUpperarm);
-            SetSerialized(armMirror, "rightLowerarm", rightLowerarm);
-            SetSerialized(armMirror, "rightWrist", rightWrist);
-            SetSerialized(armMirror, "rightHand", rightHand);
-            SetSerialized(armMirror, "leftUpperarm", leftUpperarm);
-            SetSerialized(armMirror, "leftLowerarm", leftLowerarm);
-            SetSerialized(armMirror, "leftWrist", leftWrist);
-            SetSerialized(armMirror, "leftHand", leftHand);
-            SetSerialized(armMirror, "rightHandSlot", rightHandSlot);
-            SetSerialized(armMirror, "leftHandSlot", leftHandSlot);
-            SetSerialized(armMirror, "handGlowRight", glowRight);
-            SetSerialized(armMirror, "handGlowLeft", glowLeft);
-
             SetSerialized(controller, "animator", modelAnimator);
-            SetSerialized(weaponRunner, "animator", modelAnimator);
             SetSerialized(weaponRunner, "firePoint", rightHandSlot);
             SetSerialized(spellCaster, "animator", modelAnimator);
             SetSerialized(spellCaster, "castPoint", rightHandSlot);
@@ -183,40 +145,33 @@ namespace LHAN.EditorTools
                 var attacks = root.AddComponent<EnemyAttacks>();
                 var brain = root.AddComponent<EnemyBrain>();
 
-                bool character = !string.IsNullOrEmpty(def.modelKey) && !def.modelKey.Contains("/");
-                string modelPath = ResolveModelPath(def.modelKey);
-                GameObject model = InstantiateModel(modelPath, root.transform, modelPath != null ? Path.GetFileNameWithoutExtension(modelPath) : "Model");
-                Animator animator = null;
-                if (model != null && character)
+                var fighter = root.AddComponent<FighterAnimator>();
+                fighter.TwoHanded = def.twoHanded;
+                var model = CharacterFactory.Create(def.modelKey, root.transform, HumanAnimatorFactory.FighterPath);
+                if (model == null) Debug.LogError("[LHAN] No human model for " + def.id);
+                Animator animator = model != null ? model.GetComponent<Animator>() : null;
+                SetSerialized(fighter, "animator", animator);
+                if (model != null)
                 {
-                    animator = AttachAnimator(model, AnimatorFactory.EnemyOverridePath(def.id));
-                    AttachProp(def.rightHandProp, model.transform, "handslot.r", "Skeletons");
-                    AttachProp(def.leftHandProp, model.transform, "handslot.l", "Skeletons");
+                    CharacterFactory.Hold(def.rightHandProp, model.transform, true, root.transform);
+                    CharacterFactory.Hold(def.leftHandProp, model.transform, false, root.transform);
                 }
-
-                if (character)
-                {
-                    var capsule = root.AddComponent<CapsuleCollider>();
-                    capsule.height = 1.8f;
-                    capsule.radius = 0.4f;
-                    capsule.center = new Vector3(0f, 0.9f, 0f);
-                }
-                else
-                {
-                    var box = root.AddComponent<BoxCollider>();
-                    box.size = new Vector3(0.9f, 1.0f, 0.9f);
-                    box.center = new Vector3(0f, 0.5f, 0f);
-                }
+                var capsule = root.AddComponent<CapsuleCollider>();
+                capsule.height = 1.8f;
+                capsule.radius = 0.32f;
+                capsule.center = new Vector3(0f, 0.9f, 0f);
+                LhanLayers.SetRecursive(root, LhanLayers.Enemy);
 
                 var aimPoint = new GameObject("AimPoint");
                 aimPoint.transform.SetParent(root.transform, false);
-                aimPoint.transform.localPosition = new Vector3(0f, 1.1f, 0f);
+                aimPoint.transform.localPosition = new Vector3(0f, 1.25f, 0f);
 
                 SetSerialized(brain, "aimPoint", aimPoint.transform);
                 SetSerialized(brain, "health", health);
                 SetSerialized(brain, "statuses", statuses);
                 SetSerialized(brain, "attacks", attacks);
                 SetSerialized(brain, "animator", animator);
+                SetSerialized(brain, "fighter", fighter);
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 UnityEngine.Object.DestroyImmediate(root);
@@ -237,19 +192,21 @@ namespace LHAN.EditorTools
                 var statuses = root.AddComponent<StatusEffects>();
                 BossBrain brain = def.id.Contains("hexley") ? (BossBrain)root.AddComponent<HexleyBrain>() : root.AddComponent<RattlebonesBrain>();
 
-                bool character = !string.IsNullOrEmpty(def.modelKey) && !def.modelKey.Contains("/");
-                string modelPath = ResolveModelPath(def.modelKey);
-                GameObject model = InstantiateModel(modelPath, root.transform, modelPath != null ? Path.GetFileNameWithoutExtension(modelPath) : "Model");
-                if (model != null && character)
+                var fighter = root.AddComponent<FighterAnimator>();
+                fighter.TwoHanded = def.twoHanded;
+                var model = CharacterFactory.Create(def.modelKey, root.transform, HumanAnimatorFactory.FighterPath);
+                if (model == null) Debug.LogError("[LHAN] No human model for " + def.id);
+                if (model != null)
                 {
-                    AttachAnimator(model, AnimatorFactory.EnemyOverridePath(def.id));
-                    AttachProp(def.rightHandProp, model.transform, "handslot.r", "Skeletons");
-                    AttachProp(def.leftHandProp, model.transform, "handslot.l", "Skeletons");
+                    SetSerialized(fighter, "animator", model.GetComponent<Animator>());
+                    CharacterFactory.Hold(def.rightHandProp, model.transform, true, root.transform);
+                    CharacterFactory.Hold(def.leftHandProp, model.transform, false, root.transform);
                 }
+                LhanLayers.SetRecursive(root, LhanLayers.Enemy);
 
                 var capsule = root.AddComponent<CapsuleCollider>();
                 capsule.height = 1.8f;
-                capsule.radius = 0.5f;
+                capsule.radius = 0.4f;
                 capsule.center = new Vector3(0f, 0.9f, 0f);
 
                 var aimPoint = new GameObject("AimPoint");
@@ -360,16 +317,12 @@ namespace LHAN.EditorTools
         private static void BuildNpcPrefabs()
         {
             EnsureFolder(PrefabRoot + "/NPC");
-            foreach (string character in new[] { "Barbarian", "Mage", "Ranger", "Rogue", "Rogue_Hooded" })
-            {
-                var root = new GameObject(character);
-                root.AddComponent<Npc>();
-                string modelPath = ModelRoot + "Characters/" + character + ".fbx";
-                GameObject model = InstantiateModel(modelPath, root.transform, character);
-                if (model != null) AttachAnimator(model, AnimatorFactory.NpcControllerPath);
-                PrefabUtility.SaveAsPrefabAsset(root, PrefabRoot + "/NPC/" + character + ".prefab");
-                UnityEngine.Object.DestroyImmediate(root);
-            }
+            // The hub shows the heroes themselves; the shopkeeper is the only separate person.
+            var keeper = new GameObject("Shopkeeper");
+            keeper.AddComponent<Npc>();
+            CharacterFactory.Create("n_shopkeeper", keeper.transform, HumanAnimatorFactory.NpcPath);
+            PrefabUtility.SaveAsPrefabAsset(keeper, PrefabRoot + "/NPC/Shopkeeper.prefab");
+            UnityEngine.Object.DestroyImmediate(keeper);
         }
 
         /// <summary>GDD §4.3: one model-only prefab per hero, swapped under the player's Visual and used in the Hub.</summary>
@@ -385,15 +338,23 @@ namespace LHAN.EditorTools
         private static void BuildHeroPrefabs()
         {
             EnsureFolder(PrefabRoot + "/Heroes");
+            // Extra skins are models only, exactly like the heroes' own.
+            foreach (SkinDef skin in LoadAllAssets<SkinDef>("Assets/LHAN/ScriptableObjects/Skins"))
+            {
+                var holder = new GameObject(skin.id);
+                if (CharacterFactory.Create(skin.id, holder.transform, HumanAnimatorFactory.FighterPath) == null)
+                    Debug.LogError("[LHAN] No human model for skin " + skin.id);
+                skin.modelPrefab = PrefabUtility.SaveAsPrefabAsset(holder, PrefabRoot + "/Heroes/" + skin.id + ".prefab");
+                EditorUtility.SetDirty(skin);
+                UnityEngine.Object.DestroyImmediate(holder);
+            }
             foreach (HeroDef hero in LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes"))
             {
-                string character = hero.id == "h_knight" ? "Knight" : char.ToUpperInvariant(hero.id[2]) + hero.id.Substring(3);
                 var root = new GameObject(hero.id);
-                string modelPath = ModelRoot + "Characters/" + character + ".fbx";
-                GameObject model = InstantiateModel(modelPath, root.transform, "Rig");
-                if (model != null) AttachAnimator(model, AnimatorFactory.PlayerControllerPath);
+                if (CharacterFactory.Create(hero.id, root.transform, HumanAnimatorFactory.FighterPath) == null)
+                    Debug.LogError("[LHAN] No human model for " + hero.id);
                 hero.modelPrefab = PrefabUtility.SaveAsPrefabAsset(root, PrefabRoot + "/Heroes/" + hero.id + ".prefab");
-                hero.hubController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorFactory.NpcControllerPath);
+                hero.hubController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(HumanAnimatorFactory.NpcPath);
                 EditorUtility.SetDirty(hero);
                 UnityEngine.Object.DestroyImmediate(root);
             }
@@ -520,12 +481,8 @@ namespace LHAN.EditorTools
                 library = ScriptableObject.CreateInstance<WorldPrefabs>();
                 AssetDatabase.CreateAsset(library, path);
             }
-            library.hubNpcs = new[]
-            {
-                LoadPrefab(PrefabRoot + "/NPC/Barbarian.prefab"), LoadPrefab(PrefabRoot + "/NPC/Mage.prefab"),
-                LoadPrefab(PrefabRoot + "/NPC/Ranger.prefab"), LoadPrefab(PrefabRoot + "/NPC/Rogue.prefab")
-            };
-            library.shopkeeper = LoadPrefab(PrefabRoot + "/NPC/Rogue_Hooded.prefab");
+            library.hubNpcs = new GameObject[0];
+            library.shopkeeper = LoadPrefab(PrefabRoot + "/NPC/Shopkeeper.prefab");
             library.chest = LoadPrefab(PrefabRoot + "/Interactables/Chest.prefab");
             library.goldChest = LoadPrefab(PrefabRoot + "/Interactables/GoldChest.prefab");
             library.portal = LoadPrefab(PrefabRoot + "/Interactables/Portal.prefab");
@@ -555,6 +512,7 @@ namespace LHAN.EditorTools
             catalog.bosses = LoadAllAssets<BossDef>("Assets/LHAN/ScriptableObjects/Bosses").ToArray();
             catalog.events = LoadAllAssets<SpecialEventDef>("Assets/LHAN/ScriptableObjects/Events").ToArray();
             catalog.heroes = LoadAllAssets<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes").ToArray();
+            catalog.skins = LoadAllAssets<SkinDef>("Assets/LHAN/ScriptableObjects/Skins").ToArray();
             catalog.skills = LoadAllAssets<HeroSkillDef>("Assets/LHAN/ScriptableObjects/Skills").ToArray();
             EditorUtility.SetDirty(catalog);
             DataCatalog.ResetCache();
@@ -624,7 +582,8 @@ namespace LHAN.EditorTools
         {
             if (string.IsNullOrWhiteSpace(token)) return null;
             string path;
-            if (token.Contains("/"))
+            if (token.StartsWith("Characters/w_")) path = CharacterFactory.WeaponFolder + token.Substring("Characters".Length) + ".fbx";
+            else if (token.Contains("/"))
             {
                 int slash = token.IndexOf('/');
                 string pack = NormalizePackName(token.Substring(0, slash));
@@ -653,55 +612,6 @@ namespace LHAN.EditorTools
             var animator = instance.GetComponent<Animator>();
             if (animator != null) animator.applyRootMotion = false;
             return instance;
-        }
-
-        private static void AttachProp(string prop, Transform modelRoot, string handSlotName, string defaultPack)
-        {
-            if (string.IsNullOrWhiteSpace(prop)) return;
-            Transform slot = FindDeep(modelRoot, handSlotName);
-            if (slot == null) return;
-            string token = prop.Contains("/") ? prop : defaultPack + "/" + prop;
-            string path = ResolveModelPath(token);
-            if (path == null) return;
-            InstantiateModel(path, slot, prop.Contains("/") ? prop.Substring(prop.IndexOf('/') + 1) : prop);
-        }
-
-        private static Animator AttachAnimator(GameObject model, string controllerPath)
-        {
-            var animator = model.GetComponent<Animator>();
-            if (animator == null) animator = model.AddComponent<Animator>();
-            animator.avatar = LoadKnightAvatar();
-            var overrideController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(controllerPath);
-            if (overrideController == null)
-                overrideController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorFactory.EnemyControllerPath);
-            if (overrideController == null)
-                overrideController = AssetDatabase.LoadAssetAtPath<RuntimeAnimatorController>(AnimatorFactory.NpcControllerPath);
-            animator.runtimeAnimatorController = overrideController;
-            animator.applyRootMotion = false;
-            animator.cullingMode = AnimatorCullingMode.AlwaysAnimate;
-            return animator;
-        }
-
-        private static Avatar LoadKnightAvatar()
-        {
-            foreach (UnityEngine.Object asset in AssetDatabase.LoadAllAssetsAtPath(KnightModelPath))
-                if (asset is Avatar avatar) return avatar;
-            return null;
-        }
-
-        private static Transform CreateGlow(Transform handSlot, string name)
-        {
-            if (handSlot == null) return null;
-            var glow = GameObject.CreatePrimitive(PrimitiveType.Sphere);
-            glow.name = name;
-            UnityEngine.Object.DestroyImmediate(glow.GetComponent<Collider>());
-            glow.transform.SetParent(handSlot, false);
-            glow.transform.localPosition = Vector3.zero;
-            glow.transform.localScale = Vector3.one * 0.12f;
-            var renderer = glow.GetComponent<Renderer>();
-            renderer.sharedMaterial = CreateOrUpdateMaterial("Assets/LHAN/Art/Materials/LHAN_HandGlow.mat", Color.white, 0f);
-            glow.SetActive(false);
-            return glow.transform;
         }
 
         private static Material CreateOrUpdateMaterial(string assetPath, Color color, float emission)

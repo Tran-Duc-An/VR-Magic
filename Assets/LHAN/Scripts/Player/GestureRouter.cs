@@ -42,6 +42,7 @@ namespace LHAN.Player
         private void OnActionFired(GestureAction action)
         {
             var state = RunManager.Instance != null ? RunManager.Instance.State : RunState.FloorPlay;
+            if (SceneFlow.Busy) return;
             if (state == RunState.Hub)
             {
                 // §3.10: tap to chat, pinch-hold to swap hero or use the start portal.
@@ -49,8 +50,8 @@ namespace LHAN.Player
                 else if (action == GestureAction.ConfirmHold) ConfirmInHub();
                 return;
             }
-            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state == RunState.Title ||
-                         state == RunState.AbilitySelect || state == RunState.Victory || state == RunState.Death;
+            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state.IsTitleMenu() ||
+                         state == RunState.AbilitySelect || state == RunState.Loadout || state == RunState.Victory || state == RunState.Death;
 
             if (isMenu) return;
             if (heroSkill != null && heroSkill.BlocksActions && action != GestureAction.Pause) return;
@@ -58,6 +59,7 @@ namespace LHAN.Player
             switch (action)
             {
                 case GestureAction.MeleeHoldStart:
+                    weaponRunner?.SetHeldType(FistType());
                     stateMachine?.BeginAttack();
                     weaponRunner?.BeginHold(false);
                     break;
@@ -102,6 +104,37 @@ namespace LHAN.Player
                     RunManager.Instance?.RequestPause();
                     break;
             }
+        }
+
+        /// <summary>
+        /// §2.3: where the fist is raised picks the swing. Above the eyes = overhead, below the chin line = thrust, between = slash.
+        /// J and the mouse button are always a slash; U, I and the wheel give the other two.
+        /// </summary>
+        private static AttackType FistType()
+        {
+            var hub = TrackingInputHub.Instance;
+            if (hub == null || hub.OwnerOf(TrackingChannels.Hands) is KeyboardMouseSource || !hub.Current.Head.Valid) return AttackType.Slash;
+            var hand = hub.Gestures.ActiveHand == Handedness.Right ? hub.Current.Right : hub.Current.Left;
+            return FistType(hand.Points[0].y, hub.Current.Head.FaceCenter.y, hub.Current.Head.FaceSize.y);
+        }
+
+        public static AttackType FistType(float wristY, float faceY, float faceHeight)
+        {
+            if (faceHeight <= 0.01f) return AttackType.Slash;
+            float faces = (wristY - faceY) / faceHeight;
+            return faces > 0.1f ? AttackType.Overhead : faces < -1.6f ? AttackType.Thrust : AttackType.Slash;
+        }
+
+        private void Update()
+        {
+            var mouse = UiInputGate.Mouse;
+            var keys = UiInputGate.Keyboard;
+            if (weaponRunner == null || SceneFlow.Busy) return;
+            var run = RunManager.Instance;
+            if (run != null && run.State != RunState.FloorPlay && run.State != RunState.RoomCombat && run.State != RunState.BossFight) return;
+            float wheel = mouse != null ? mouse.scroll.ReadValue().y : 0f;
+            if (wheel > 0.1f || keys != null && keys.uKey.wasPressedThisFrame) weaponRunner.SwingOnce(AttackType.Thrust);
+            else if (wheel < -0.1f || keys != null && keys.iKey.wasPressedThisFrame) weaponRunner.SwingOnce(AttackType.Overhead);
         }
 
         private void ConfirmInHub()

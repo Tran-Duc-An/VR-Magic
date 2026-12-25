@@ -24,7 +24,8 @@ namespace LHAN.Tests
             Assert.That(guidAfter, Is.Not.Empty);
             Assert.That(guidAfter, Is.EqualTo(guidBefore));
 
-            AssertTypedAssets<WeaponDef>("Weapons", 12);
+            AssertTypedAssets<WeaponDef>("Weapons", 15);
+            AssertTypedAssets<SkinDef>("Skins", 11);
             AssertTypedAssets<SpellDef>("Spells", 6);
             AssertTypedAssets<HeroSkillDef>("Skills", 10);
             AssertTypedAssets<ConsumableDef>("Consumables", 3);
@@ -42,7 +43,7 @@ namespace LHAN.Tests
             Assert.That(EditorApplication.ExecuteMenuItem(RebuildMenu), Is.True);
 
             WeaponDef hammer = AssetDatabase.LoadAssetAtPath<WeaponDef>(Root + "/Weapons/w_bonk_hammer.asset");
-            Assert.That(hammer.damage, Is.EqualTo(9));
+            Assert.That(hammer.damage, Is.EqualTo(18));
             Assert.That(hammer.alwaysStagger, Is.True);
 
             SpellDef chain = AssetDatabase.LoadAssetAtPath<SpellDef>(Root + "/Spells/s_chain_zap.asset");
@@ -58,8 +59,8 @@ namespace LHAN.Tests
             Assert.That(brute.dropGoldMultiplier, Is.EqualTo(3f));
 
             BossDef rattlebones = AssetDatabase.LoadAssetAtPath<BossDef>(Root + "/Bosses/b_rattlebones.asset");
-            Assert.That(rattlebones.hp, Is.EqualTo(520));
-            Assert.That(rattlebones.movesetJson, Does.Contain("Triple Chop"));
+            Assert.That(rattlebones.hp, Is.EqualTo(300));
+            Assert.That(rattlebones.movesetJson, Does.Contain("Chop + Cut"));
 
             BoonDef thickBones = AssetDatabase.LoadAssetAtPath<BoonDef>(Root + "/Boons/b_thick_bones.asset");
             Assert.That(thickBones.maxStacks, Is.EqualTo(3));
@@ -74,7 +75,7 @@ namespace LHAN.Tests
             Assert.That(chest.entries[0].weight, Is.EqualTo(45));
 
             FloorRecipe floor = AssetDatabase.LoadAssetAtPath<FloorRecipe>(Root + "/Floors/floor_1.asset");
-            Assert.That(floor.waveBudgets, Is.EqualTo(new[] { 6, 8 }));
+            Assert.That(floor.waveBudgets, Is.EqualTo(new[] { 4, 5 }));
             Assert.That(floor.enemyPool.Length, Is.EqualTo(4));
         }
 

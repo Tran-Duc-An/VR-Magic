@@ -85,6 +85,12 @@ namespace LHAN.Combat
             startGold = gold;
         }
 
+        /// <summary>Puts the weapon of this kind in hand (loadout preview).</summary>
+        public void Hold(WeaponKind kind)
+        {
+            if (activeWeapon != null && activeWeapon.kind != kind && secondaryWeapon != null && secondaryWeapon.kind == kind) SwapWeapons();
+        }
+
         /// <summary>FR-RUN-06: a new run starts with the starting loadout, no gold and no boon effects.</summary>
         public void ResetForNewRun()
         {

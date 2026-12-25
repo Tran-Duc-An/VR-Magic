@@ -8,19 +8,20 @@ namespace LHAN.Player
     [RequireComponent(typeof(Camera))]
     public sealed class ThirdPersonCameraRig : MonoBehaviour
     {
-        public const float FollowHeight = 1.5f;
+        public const float FollowHeight = 1.45f;
         public const float PositionSmoothTime = 0.08f;
         public const float YawSmoothTime = 0.18f;
         public const float PitchSmoothTime = 0.20f;
-        public const float NormalDistance = 7f;
-        public const float BossDistance = 8.5f;
-        public const float ShoulderOffset = 0.6f;
-        public const float BaseFov = 55f;
-        public const float SprintFov = 61f;
+        public const float NormalDistance = 4.4f;
+        public const float BossDistance = 5.2f;
+        public const float ShoulderOffset = 0.65f;
+        public const float BasePitch = 16f;
+        public const float BaseFov = 58f;
+        public const float SprintFov = 64f;
         public const float FovTransitionTime = 0.3f;
         public const float CollisionRadius = 0.3f;
         public const float CollisionBuffer = 0.2f;
-        public const float MinimumDistance = 2f;
+        public const float MinimumDistance = 1.4f;
         public const float CollisionRecoverySpeed = 4f;
         public const float NearClip = 0.1f;
         public const float FarClip = 120f;
@@ -46,6 +47,7 @@ namespace LHAN.Player
         [SerializeField] private Transform target;
         [SerializeField] private LayerMask collisionMask;
         [SerializeField] private bool bossRoom;
+        [SerializeField] private float farClip = FarClip;
 
         private Camera attachedCamera;
         private PlayerController player;
@@ -82,6 +84,17 @@ namespace LHAN.Player
         public bool BossRoom { get => bossRoom; set => bossRoom = value; }
         public float CurrentOrbitDistance => orbitDistance;
 
+        private Vector3 glanceAt;
+        private float glanceUntil = -1f;
+        public bool Glancing => Time.time < glanceUntil;
+
+        /// <summary>Looks at one big event for a moment, then back. Only the camera turns, never the player.</summary>
+        public void Glance(Vector3 point, float seconds)
+        {
+            glanceAt = point;
+            glanceUntil = Time.time + seconds;
+        }
+
         private void Awake()
         {
             attachedCamera = GetComponent<Camera>();
@@ -102,11 +115,30 @@ namespace LHAN.Player
             ConfigureCamera();
 
             float dt = Mathf.Max(0f, deltaTime);
+            if (RunManager.Instance != null && RunManager.Instance.State == RunState.Loadout)
+            {
+                // Fitting room: from the front, with the fighter in the free right half of the screen.
+                transform.position = target.position + target.forward * 3.4f + Vector3.up * 1.25f + target.right * 0.95f;
+                transform.rotation = Quaternion.LookRotation(-target.forward - Vector3.up * 0.06f, Vector3.up);
+                attachedCamera.fieldOfView = 45f;
+                FittingLight(true);
+                initialized = false;
+                return;
+            }
+            if (!initialized) attachedCamera.fieldOfView = BaseFov;
+            FittingLight(false);
             Vector3 targetPivot = target.position + Vector3.up * FollowHeight;
+            if (Glancing) targetPivot += Vector3.up * 1.7f; // over walls, gates and heads
             GetTrackingOffsets(out float gazeX, out float pitchRelative);
 
             float targetYaw = target.eulerAngles.y + 12f * gazeX;
-            float targetPitch = 26f + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f;
+            float targetPitch = BasePitch + Mathf.Clamp(pitchRelative, -15f, 15f) * 0.6f;
+            if (Glancing)
+            {
+                Vector3 to = glanceAt - targetPivot;
+                targetYaw = Mathf.Atan2(to.x, to.z) * Mathf.Rad2Deg;
+                targetPitch = Mathf.Clamp(-Mathf.Atan2(to.y, new Vector2(to.x, to.z).magnitude) * Mathf.Rad2Deg + 4f, -14f, 25f);
+            }
             bool useBossDistance = bossRoom ||
                 (RunManager.Instance != null &&
                  (RunManager.Instance.State == RunState.BossIntro || RunManager.Instance.State == RunState.BossFight));
@@ -126,9 +158,11 @@ namespace LHAN.Player
             }
             else
             {
-                pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity, PositionSmoothTime,
-                    Mathf.Infinity, dt);
-                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, YawSmoothTime,
+                // Keep up during a dodge so a back dash does not throw the hero into the lens.
+                bool dodging = player != null && player.State == PlayerState.Dodging;
+                pivot = Vector3.SmoothDamp(pivot, targetPivot, ref pivotVelocity,
+                    dodging ? 0.03f : PositionSmoothTime, Mathf.Infinity, dt);
+                yaw = Mathf.SmoothDampAngle(yaw, targetYaw, ref yawVelocity, Time.time < glanceUntil + 0.6f ? 0.28f : YawSmoothTime,
                     Mathf.Infinity, dt);
                 pitch = Mathf.SmoothDampAngle(pitch, targetPitch, ref pitchVelocity, PitchSmoothTime,
                     Mathf.Infinity, dt);
@@ -165,6 +199,24 @@ namespace LHAN.Player
             transform.position = cameraPosition;
             transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
             UpdateFov(dt);
+        }
+
+        private Light fittingLight;
+
+        private void FittingLight(bool on)
+        {
+            if (fittingLight == null)
+            {
+                if (!on) return;
+                fittingLight = new GameObject("FittingLight").AddComponent<Light>();
+                fittingLight.transform.SetParent(transform, false);
+                fittingLight.transform.localPosition = new Vector3(-1.2f, 0.9f, 0.4f);
+                fittingLight.type = LightType.Point;
+                fittingLight.color = new Color(1f, 0.93f, 0.82f);
+                fittingLight.range = 9f;
+                fittingLight.intensity = 14f;
+            }
+            if (fittingLight.enabled != on) fittingLight.enabled = on;
         }
 
         public void Shake(ShakePreset preset)
@@ -206,7 +258,7 @@ namespace LHAN.Player
             if (snapshot.Eyes.Valid && IsFresh(snapshot.Eyes.Timestamp, ageNow))
                 gazeX = Mathf.Clamp(hub.HeadGestures.GazeSmoothed.x, -1f, 1f);
             if (snapshot.Head.Valid && IsFresh(snapshot.Head.Timestamp, ageNow))
-                pitchRelative = snapshot.Head.PitchDeg - hub.Calibration.Pitch0;
+                pitchRelative = snapshot.Head.PitchDeg - hub.ActiveCalibration.Pitch0;
         }
 
         private void UpdateFov(float dt)
@@ -229,7 +281,7 @@ namespace LHAN.Player
         {
             if (attachedCamera == null || cameraConfigured) return;
             attachedCamera.nearClipPlane = NearClip;
-            attachedCamera.farClipPlane = FarClip;
+            attachedCamera.farClipPlane = farClip;
             attachedCamera.fieldOfView = BaseFov;
             if (collisionMask.value == 0)
             {

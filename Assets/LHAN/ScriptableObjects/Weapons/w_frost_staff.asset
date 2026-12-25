@@ -21,12 +21,12 @@ MonoBehaviour:
   heldPrefab: {fileID: 3126663876252341664, guid: 5a323ebd305c043aa893b02a69ef0a5b, type: 3}
   pickupPrefab: {fileID: 1318605798318247610, guid: d98a4a5c7b9fe4ecfb4aaffc3cf37d47, type: 3}
   iconPath: Assets/LHAN/Art/Icons/Weapons/w_frost_staff.png
-  modelKey: FantasyWeapons/staff_B
+  modelKey: Characters/w_frost_staff
   grip: R
   dualWield: 0
-  damage: 4
+  damage: 7
   projectilesPerShot: 1
-  rate: 3
+  rate: 1.3
   energyCost: 2
   range: 15
   shape: 3
@@ -48,7 +48,9 @@ MonoBehaviour:
   alwaysStagger: 0
   pierce: 0
   returns: 0
-  animClip: Ranged_Magic_Shoot
+  twoHanded: 0
+  attacks: []
+  animClip: Cast
   hitTime: 0.4
   fireSfx: 7
   hitSfx: 1

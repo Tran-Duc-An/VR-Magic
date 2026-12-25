@@ -1,3 +1,4 @@
+using LHAN.Tracking;
 using System;
 using System.Collections.Generic;
 using LHAN.Combat;
@@ -40,6 +41,10 @@ namespace LHAN.Core
         public HeroDef SelectedHero { get; private set; }
         public HeroSkillDef SelectedSkill { get; private set; }
         private HeroDef[] heroes;
+        private Loadout loadout;
+
+        /// <summary>Skin, melee and ranged weapon for the next run (GDD §2.24).</summary>
+        public Loadout Loadout => loadout ??= new Loadout(DataCatalog.FindAll<SkinDef>(), DataCatalog.FindAll<WeaponDef>());
         private int resumedFrame = -1, pausedFrame = -1;
 
         /// <summary>All heroes in §2.20 order.</summary>
@@ -66,18 +71,31 @@ namespace LHAN.Core
             string id = PlayerPrefs.GetString(SaveData.KeyHero, all[0].id);
             SelectedHero = Array.Find(all, hero => hero.id == id) ?? all[0];
             SelectedSkill = SelectedHero.SkillOrDefault(PlayerPrefs.GetString(SaveData.KeySkill, string.Empty));
+            Loadout.Load(SelectedHero);
+        }
+
+        /// <summary>True while Help ▸ How to Play is on: nothing it chooses, wins or loses is saved.</summary>
+        public bool Practice { get; private set; }
+
+        /// <summary>Leaving practice brings back the player's own hero, look and weapons.</summary>
+        public void SetPractice(bool on)
+        {
+            Practice = on;
+            if (on) return;
+            LoadSelection();
+            ApplyHeroToPlayer();
         }
 
         private void SaveSelection()
         {
-            if (SelectedHero == null) return;
+            if (SelectedHero == null || Practice) return;
             PlayerPrefs.SetString(SaveData.KeyHero, SelectedHero.id);
             PlayerPrefs.SetString(SaveData.KeySkill, SelectedSkill != null ? SelectedSkill.id : string.Empty);
-            PlayerPrefs.Save();
+            Loadout.Save();
         }
 
         private void ApplyHeroToPlayer()
-            => FindFirstObjectByType<LHAN.Player.PlayerController>()?.ApplyHero(SelectedHero, SelectedSkill);
+            => FindFirstObjectByType<LHAN.Player.PlayerController>()?.ApplyHero(SelectedHero, SelectedSkill, Loadout);
 
         /// <summary>Hub swap: the chosen hero becomes the player, ability resets to its first.</summary>
         public void SelectHero(HeroDef hero)
@@ -85,18 +103,108 @@ namespace LHAN.Core
             if (hero == null) return;
             SelectedHero = hero;
             SelectedSkill = hero.SkillOrDefault(null);
+            Loadout.UseDefaults(hero);
             SaveSelection();
             ApplyHeroToPlayer();
         }
 
+        /// <summary>True when the run has to move to another scene first (GDD §1.6 "Load" rows).</summary>
+        private static bool NeedsScene(SceneId id)
+            => SceneFlow.Instance != null && (SceneFlow.Instance.Context == null || SceneFlow.Instance.Context.id != id);
+
+        public void ShowTitle()
+        {
+            Context.War = null;
+            Time.timeScale = 1f;
+            SetState(RunState.Title);
+        }
+
+        /// <summary>Back to the title screen from anywhere; a run or battle in progress ends.</summary>
+        public void ReturnToTitle()
+        {
+            DestroyBoss();
+            if (NeedsScene(SceneId.Title)) SceneFlow.Instance.Load(SceneId.Title, ShowTitle);
+            else ShowTitle();
+        }
+
+        /// <summary>Play was pressed directly in a content scene.</summary>
+        public void AdoptScene(SceneId id)
+        {
+            if (id == SceneId.Title) ShowTitle();
+            else if (id == SceneId.Hub) EnterHub();
+            else if (id.IsWar()) StartWar(id);
+            else
+            {
+                ApplyHeroToPlayer();
+                StartRun(SceneFlow.EditorSeed);
+            }
+        }
+
         public void ConfirmTitle()
         {
-            if (State == RunState.Title) SetState(RunState.Hub);
+            if (State != RunState.Title) return;
+            RememberMode(0);
+            if (NeedsScene(SceneId.Hub)) SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
+            else SetState(RunState.Hub);
+        }
+
+        /// <summary>Hub portal: choose skin and weapons first. Time keeps running, so the fighter on show breathes.</summary>
+        public void OpenLoadout()
+        {
+            if (State != RunState.Hub) return;
+            if (SelectedHero == null) { StartRun(); return; }
+            var player = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            // Stand clear of the portal and face the camera (ThirdPersonCameraRig looks from the front in this state).
+            PlacePlayerAtSpawn();
+            player?.GetComponent<WeaponRunner>()?.ResetForNewRun();
+            SetState(RunState.Loadout);
+        }
+
+        /// <summary>Row 0 skin, 1 melee, 2 ranged. The player model changes at once.</summary>
+        public void StepLoadout(int row, int direction)
+        {
+            if (State != RunState.Loadout) return;
+            if (row == 0) Loadout.StepSkin(direction);
+            else if (row == 1) Loadout.StepMelee(direction);
+            else if (row == 2) Loadout.StepRanged(direction);
+            else return;
+            SaveSelection();
+            ApplyHeroToPlayer();
+            if (row > 0) FindFirstObjectByType<Inventory>()?.Hold(row == 1 ? WeaponKind.Melee : WeaponKind.Ranged);
+        }
+
+        /// <summary>Raised when the skin changes outside the loadout screen.</summary>
+        public event System.Action LoadoutChanged;
+        public bool CanChangeSkin => State == RunState.Hub || State == RunState.Loadout;
+
+        public void WearSkin(SkinDef skin)
+        {
+            if (!CanChangeSkin || skin == null) return;
+            Loadout.Wear(skin);
+            SaveSelection();
+            ApplyHeroToPlayer();
+            LoadoutChanged?.Invoke();
+        }
+
+        public void ConfirmLoadout()
+        {
+            if (State != RunState.Loadout) return;
+            SaveSelection();
+            ApplyHeroToPlayer();
+            OpenAbilitySelect();
+        }
+
+        public void CancelLoadout()
+        {
+            if (State != RunState.Loadout) return;
+            ApplyHeroToPlayer();
+            PlacePlayerAtSpawn();
+            SetState(RunState.Hub);
         }
 
         public void OpenAbilitySelect()
         {
-            if (State != RunState.Hub) return;
+            if (State != RunState.Hub && State != RunState.Loadout) return;
             // Without hero data there is nothing to choose.
             if (SelectedHero == null) { StartRun(); return; }
             Time.timeScale = 0f;
@@ -135,17 +243,50 @@ namespace LHAN.Core
 
         private void Start()
         {
+            LHAN.UI.GameMenuBar.Create(transform);
             if (audioManager == null) audioManager = FindFirstObjectByType<AudioManager>();
             if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
             LoadSelection();
+            // With the four-scene build, SceneFlow drives the first state.
+            if (SceneFlow.Instance != null) return;
             ApplyHeroToPlayer();
             EnterHub();
             // §1.6: the title screen shows once per app launch, over the Hub.
             SetState(RunState.Title);
         }
 
+        private TrackingInputHub trackingHub;
+
+        private void SubscribeTracking()
+        {
+            trackingHub = TrackingInputHub.Instance;
+            if (trackingHub == null) return;
+            trackingHub.HeadGestures.AutoPauseNoFace += OnNoFace;
+            trackingHub.SourceFailed += OnSourceFailed;
+        }
+
+        private void OnDisable()
+        {
+            if (trackingHub == null) return;
+            trackingHub.HeadGestures.AutoPauseNoFace -= OnNoFace;
+            trackingHub.SourceFailed -= OnSourceFailed;
+            trackingHub = null;
+        }
+
+        // NFR-REL-04
+        private void OnNoFace()
+        {
+            var before = State;
+            RequestPause();
+            if (before != State) Toasts.Show(Strings.AutoPauseNoFace);
+        }
+
+        // NFR-REL-05
+        private void OnSourceFailed(ITrackingSource source) => Toasts.Show(Strings.TrackingSourceLost);
+
         private void Update()
         {
+            if (trackingHub == null) SubscribeTracking();
             if (State == RunState.BossIntro)
             {
                 if (Time.time >= bossIntroUntil) BeginBossFight();
@@ -196,7 +337,20 @@ namespace LHAN.Core
 
         public void StartRun(int? seed = null)
         {
+            if (NeedsScene(SceneId.Dungeon))
+            {
+                SceneFlow.Instance.Load(SceneId.Dungeon, () =>
+                {
+                    dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+                    ApplyHeroToPlayer();
+                    StartRun(seed);
+                });
+                return;
+            }
             int runSeed = seed ?? RandomSeed();
+            // The garrison forgets the player between runs.
+            PlayerHabits.Current.Reset();
+            AttackDirector.Current.Clear();
             Context.NewRun(runSeed);
             Context.Stats.startTime = Time.unscaledTime;
             UsedEventIds.Clear();
@@ -234,23 +388,148 @@ namespace LHAN.Core
             audioManager?.HandleMusicEvent(MusicEvent.Resume);
         }
 
+        // Campaign battles (docs/CAMPAIGN_MODE.md §11). WarDirector runs the fight; this keeps the run state and the checkpoint.
+        private LHAN.Campaign.WarProgress warProgress = new LHAN.Campaign.WarProgress();
+        public LHAN.Campaign.WarProgress WarProgress => warProgress;
+        /// <summary>The battle chosen on the campaign map.</summary>
+        public LHAN.Campaign.WarDef SelectedWar { get; private set; }
+
+        private void RememberMode(int mode)
+        {
+            if (Practice) return;
+            PlayerPrefs.SetInt(LHAN.Campaign.CampaignSave.KeyLastMode, mode);
+            PlayerPrefs.Save();
+        }
+
+        public void OpenCampaign()
+        {
+            DestroyBoss();
+            RememberMode(1);
+            if (NeedsScene(SceneId.Title)) { SceneFlow.Instance.Load(SceneId.Title, OpenCampaign); return; }
+            Context.War = null;
+            Time.timeScale = 1f;
+            SetState(RunState.CampaignMap);
+        }
+
+        public void OpenBriefing(LHAN.Campaign.WarDef war)
+        {
+            if (State != RunState.CampaignMap || war == null) return;
+            SelectedWar = war;
+            SetState(RunState.WarBriefing);
+        }
+
+        /// <summary>A battle from its beginning.</summary>
+        public void StartWar(SceneId war)
+        {
+            warProgress = new LHAN.Campaign.WarProgress();
+            EnterWar(war);
+        }
+
+        private void EnterWar(SceneId war)
+        {
+            if (NeedsScene(war))
+            {
+                SceneFlow.Instance.Load(war, () => EnterWar(war));
+                return;
+            }
+            Time.timeScale = 1f;
+            PlayerHabits.Current.Reset();
+            AttackDirector.Current.Clear();
+            currentRoom = null;
+            Context.NewRun(RandomSeed());
+            Context.War = war;
+            Context.Boons = warProgress.Boons;
+            Context.Stats.startTime = Time.unscaledTime - warProgress.Seconds;
+            Context.Stats.kills = warProgress.Kills;
+            SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.FloorExplore, 1);
+            var director = FindFirstObjectByType<LHAN.Campaign.WarDirector>();
+            if (director != null) director.Begin(warProgress);
+            else Debug.LogError("[LHAN] " + war + " has no WarDirector.");
+        }
+
+        /// <summary>Time and defeated enemies count across retries.</summary>
+        private void KeepWarStats()
+        {
+            warProgress.Seconds = Time.unscaledTime - Context.Stats.startTime;
+            warProgress.Kills = Context.Stats.kills;
+        }
+
+        public void NotifyWarFight(bool fighting)
+        {
+            SetState(fighting ? RunState.RoomCombat : RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(fighting ? MusicEvent.CombatStarted : MusicEvent.RoomCleared, 1);
+        }
+
+        /// <summary>A checkpoint: pick one of three boons, without the ones that only help with gold.</summary>
+        public void OfferWarBoon(int checkpoint)
+        {
+            var pool = new List<BoonDef>();
+            foreach (var boon in DataCatalog.FindAll<BoonDef>())
+                if (boon != null && boon.id != "b_gold_rush" && boon.id != "b_magnet") pool.Add(boon);
+            pool.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
+            BoonChoices = BoonPool.DrawChoices(pool.ToArray(), Context.Boons, BoonPool.ChoiceCount,
+                Rng.For(Context.Seed, 1, RngStream.Ui, 300 + checkpoint), false);
+            BoonIsStarter = false;
+            Time.timeScale = 0f;
+            SetState(RunState.BoonChoice);
+            audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, 1);
+        }
+
+        public void EnterWarBoss(RoomRuntime room, BossDef boss)
+        {
+            DestroyBoss();
+            pendingBossRoom = room;
+            PendingBoss = boss;
+            bossIntroUntil = Time.time + 2.5f;
+            SetState(RunState.BossIntro);
+            audioManager?.HandleMusicEvent(MusicEvent.BossIntro, 1);
+        }
+
+        public void NotifyWarWon()
+        {
+            if (!(Context.War is SceneId war)) return;
+            KeepWarStats();
+            var save = LHAN.Campaign.CampaignSave.Load();
+            save.AddWin(war, warProgress.Seconds);
+            save.Store();
+            NotifyBossDefeated();
+        }
+
         public void RestartRun()
         {
             DestroyBoss();
-            dungeonBuilder?.Clear();
+            if (Context.War is SceneId war)
+            {
+                // After a win it starts again from the beginning; otherwise from the last checkpoint. A fresh scene puts everything back.
+                if (State == RunState.Victory) warProgress = new LHAN.Campaign.WarProgress();
+                else if (State != RunState.Death) KeepWarStats();
+                SceneFlow.Instance.Load(war, () => EnterWar(war));
+                return;
+            }
+            if (dungeonBuilder != null) dungeonBuilder.Clear();
             Time.timeScale = 1f;
             StartRun(RandomSeed());
         }
 
         public void BackToHub()
         {
+            // "Back" means the map in a battle and the hub in the dungeon.
+            if (Context.War != null) { OpenCampaign(); return; }
             DestroyBoss();
             EnterHub();
         }
 
         public void EnterHub()
         {
-            dungeonBuilder?.Clear();
+            Context.War = null;
+            if (NeedsScene(SceneId.Hub))
+            {
+                SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
+                return;
+            }
+            if (dungeonBuilder == null) dungeonBuilder = FindFirstObjectByType<DungeonBuilder>();
+            if (dungeonBuilder != null) dungeonBuilder.Clear();
             DestroyBoss();
             UsedEventIds.Clear();
             currentRoom = null;
@@ -265,8 +544,13 @@ namespace LHAN.Core
                 dungeonBuilder.Build(plan, currentRecipe);
                 DungeonPopulator.Populate(dungeonBuilder.Rooms, currentRecipe, Context.Seed, 0, UsedEventIds);
             }
-            // A dead or wounded hero is restored on the way back.
-            FindFirstObjectByType<LHAN.Player.PlayerController>()?.ResetForNewRun();
+            // A dead or wounded hero is restored on the way back; a freshly loaded one gets its model here.
+            var hubPlayer = FindFirstObjectByType<LHAN.Player.PlayerController>();
+            if (hubPlayer != null)
+            {
+                if (SelectedHero != null) hubPlayer.ApplyHero(SelectedHero, SelectedSkill, Loadout);
+                else hubPlayer.ResetForNewRun();
+            }
             PlacePlayerAtSpawn();
             Time.timeScale = 1f;
             SetState(RunState.Hub);
@@ -309,13 +593,6 @@ namespace LHAN.Core
                 musicOverrideRoom = room;
                 ShowEventFlavor(room);
             }
-            else if (room.Node.Type == RoomType.Boss)
-            {
-                // EnterBossIntro sets pendingBossRoom and PendingBoss; SpawnBoss needs both.
-                EnterBossIntro(room);
-                SetState(RunState.BossIntro);
-                audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
-            }
         }
 
         private static void ShowEventFlavor(RoomRuntime room)
@@ -356,6 +633,8 @@ namespace LHAN.Core
             pendingBossRoom = room;
             PendingBoss = PickBoss();
             bossIntroUntil = Time.time + 2.5f;
+            SetState(RunState.BossIntro);
+            audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex);
         }
 
         private BossDef PickBoss()
@@ -363,7 +642,7 @@ namespace LHAN.Core
             var all = DataCatalog.FindAll<BossDef>();
             var bosses = new List<BossDef>();
             foreach (var def in all)
-                if (def != null) bosses.Add(def);
+                if (def != null && !def.campaignOnly) bosses.Add(def);
             if (bosses.Count == 0) return null;
             bosses.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
             // §2.15: one boss per run, chosen with Rng.Stream.Layout (50 / 50).
@@ -466,6 +745,12 @@ namespace LHAN.Core
             }
             Time.timeScale = 1f;
             audioManager?.HandleMusicEvent(MusicEvent.BoonClosed, Context.FloorIndex);
+            if (Context.War != null)
+            {
+                SetState(RunState.FloorPlay);
+                LHAN.Campaign.WarDirector.Current?.BoonTaken(Context.Boons);
+                return;
+            }
             SetState(RunState.FloorLoading);
             BuildCurrentFloor();
         }
@@ -495,6 +780,12 @@ namespace LHAN.Core
         public void NotifyPlayerDied()
         {
             Context.Stats.endTime = Time.unscaledTime;
+            if (Context.War != null)
+            {
+                KeepWarStats();
+                warProgress.DefeatsHere++;
+                warProgress.Defeats++;
+            }
             SetState(RunState.Death);
             audioManager?.HandleMusicEvent(MusicEvent.Death, Context.FloorIndex);
         }
@@ -520,7 +811,7 @@ namespace LHAN.Core
             var plan = DungeonGraphGenerator.Generate(Context.Seed, Context.FloorIndex, recipe);
             Context.CurrentFloor = plan;
             Context.Stats.floorReached = Mathf.Max(Context.Stats.floorReached, Context.FloorIndex);
-            dungeonBuilder?.Build(plan, recipe);
+            if (dungeonBuilder != null) dungeonBuilder.Build(plan, recipe);
             if (dungeonBuilder != null)
             {
                 DungeonPopulator.Populate(dungeonBuilder.Rooms, recipe, Context.Seed, Context.FloorIndex, UsedEventIds);

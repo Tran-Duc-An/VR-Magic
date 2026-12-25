@@ -10,7 +10,7 @@ namespace LHAN.Player
     public enum PlayerState { Idle, Moving, Sprinting, Attacking, Charging, Casting, Dodging, Interacting, Hurt, Dead }
 
     [RequireComponent(typeof(CharacterController))]
-    public sealed class PlayerController : MonoBehaviour, IDamageable
+    public sealed class PlayerController : MonoBehaviour, IDamageable, WeaponRunner.PlayerControllerLink
     {
         public const float CrankEmaSeconds = 0.30f;
         public const float Accel = 9f;
@@ -69,6 +69,10 @@ namespace LHAN.Player
         private double crankStaleSince = -1;
         private Coroutine dodgeRoutine;
         private AimResolver aimResolver;
+        private FighterAnimator fighter;
+        private PlayerDefense defense;
+        private WeaponRunner weaponRunner;
+        private Coroutine pushRoutine;
 
         private void Awake()
         {
@@ -83,10 +87,41 @@ namespace LHAN.Player
                 health.Configure(Team.Player, 6, 4, 180);
             }
             dodgeReadyAt = new float[2];
+            fighter = GetComponent<FighterAnimator>();
+            if (fighter == null) fighter = gameObject.AddComponent<FighterAnimator>();
+            defense = GetComponent<PlayerDefense>();
+            if (defense == null) defense = gameObject.AddComponent<PlayerDefense>();
+            weaponRunner = GetComponent<WeaponRunner>();
+            weaponRunner?.Link(this, fighter);
             BuildVisual();
         }
 
         public HeroDef Hero { get; private set; }
+        public PlayerDefense Defense => defense;
+        public int DodgeCharges => vitals != null ? vitals.DodgeChargesAvailable : 2;
+        public bool Walking => speed > 0.6f;
+        public bool CanAttack => IsAlive && State != PlayerState.Dodging && (defense == null || !defense.Staggered && !defense.Blocking);
+        public void SpendStamina(float amount) => defense?.Spend(Mathf.Min(amount, defense.Stamina));
+
+        /// <summary>A short shove or lunge that respects walls.</summary>
+        public void Push(Vector3 direction, float distance)
+        {
+            direction.y = 0f;
+            if (direction.sqrMagnitude < 0.0001f || distance <= 0f || !isActiveAndEnabled) return;
+            if (pushRoutine != null) StopCoroutine(pushRoutine);
+            pushRoutine = StartCoroutine(PushRoutine(direction.normalized, distance));
+        }
+
+        private IEnumerator PushRoutine(Vector3 direction, float distance)
+        {
+            const float seconds = 0.14f;
+            for (float t = 0f; t < seconds; t += Time.deltaTime)
+            {
+                characterController.Move(direction * (distance * Mathf.Min(Time.deltaTime, seconds - t) / seconds));
+                yield return null;
+            }
+            pushRoutine = null;
+        }
 
         private void OnFrostDodge(Vector3 position) => StartCoroutine(FrostPuddle(position));
 
@@ -114,18 +149,27 @@ namespace LHAN.Player
         }
 
         /// <summary>GDD §2.20: take the hero's model, stats and loadout.</summary>
-        public void ApplyHero(HeroDef hero, HeroSkillDef skill)
+        public SkinDef Skin { get; private set; }
+
+        public void ApplyHero(HeroDef hero, HeroSkillDef skill, Loadout loadout = null)
         {
             if (hero == null) return;
-            bool newModel = Hero != hero;
+            var skin = loadout != null ? loadout.Skin : null;
+            var model = skin != null && skin.modelPrefab != null ? skin.modelPrefab : hero.modelPrefab;
+            bool newModel = model != shownModel;
+            shownModel = model;
+            Skin = skin;
             Hero = hero;
             if (vitals != null) vitals.SetBaseStats(hero.maxHp, hero.maxArmor, hero.maxEnergy);
             if (inventory != null)
-                inventory.SetStartLoadout(hero.activeWeapon, hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
+                inventory.SetStartLoadout(loadout != null ? loadout.Active(hero) : hero.activeWeapon,
+                    loadout != null ? loadout.Secondary(hero) : hero.secondaryWeapon, hero.spell, hero.maxArmor, hero.maxEnergy);
             if (heroSkill != null) heroSkill.SetSkill(skill != null ? skill : hero.SkillOrDefault(null));
-            if (newModel) SwapModel(hero.modelPrefab);
+            if (newModel) SwapModel(model);
             ResetForNewRun();
         }
+
+        private GameObject shownModel;
 
         private void SwapModel(GameObject prefab)
         {
@@ -145,8 +189,9 @@ namespace LHAN.Player
                 Destroy(child.gameObject);
             }
             animator = next;
-            var right = HeroRig.Find(model.transform, "handslot.r");
-            var left = HeroRig.Find(model.transform, "handslot.l");
+            fighter?.Bind(next);
+            var right = HeroRig.Find(model.transform, HeroRig.RightSlot);
+            var left = HeroRig.Find(model.transform, HeroRig.LeftSlot);
             GetComponent<WeaponRunner>()?.Bind(next, right);
             GetComponent<SpellCaster>()?.Bind(next, right);
             GetComponent<WeaponVisual>()?.Bind(right, left);
@@ -163,6 +208,7 @@ namespace LHAN.Player
                 hub.HeadGestures.SideDodge += OnSideDodge;
                 hub.HeadGestures.BackDodge += OnBackDodge;
                 hub.CrankDashRequested += OnCrankDash;
+                hub.BackDodgeRequested += OnBackDodge;
             }
             if (health != null)
             {
@@ -178,6 +224,7 @@ namespace LHAN.Player
                 hub.HeadGestures.SideDodge -= OnSideDodge;
                 hub.HeadGestures.BackDodge -= OnBackDodge;
                 hub.CrankDashRequested -= OnCrankDash;
+                hub.BackDodgeRequested -= OnBackDodge;
             }
             if (health != null)
             {
@@ -191,9 +238,10 @@ namespace LHAN.Player
             Transform existing = transform.Find("Visual");
             if (existing != null)
             {
-                // Model-backed prefab (PrefabFactory): use the imported Knight visual as-is.
+                // Model-backed prefab (CharacterFactory): use its visual as-is.
                 visual = existing;
                 if (animator == null) animator = GetComponentInChildren<Animator>();
+                fighter.Bind(animator);
                 if (existing.Find("Lantern") == null) AddLantern(existing);
                 return;
             }
@@ -231,13 +279,12 @@ namespace LHAN.Player
         {
             var lantern = new GameObject("Lantern");
             lantern.transform.SetParent(parent, false);
-            // The imported Knight model is about 2.6 m tall, so keep the lantern above the helmet.
-            lantern.transform.localPosition = new Vector3(0f, 3.2f, 0f);
+            lantern.transform.localPosition = new Vector3(0f, 2.5f, 0.3f);
             var light = lantern.AddComponent<Light>();
             light.type = LightType.Point;
             light.color = new Color(1f, 0.82f, 0.58f);
-            light.range = 10f;
-            light.intensity = 1.5f;
+            light.range = 12f;
+            light.intensity = 3f;
             light.shadows = LightShadows.None;
         }
 
@@ -246,9 +293,12 @@ namespace LHAN.Player
             if (State == PlayerState.Dead) return;
             float dt = Time.deltaTime;
             if (dt <= 0f) return;
-            if (RunManager.Instance != null && RunManager.Instance.State == RunState.Title)
+            if (RunManager.Instance != null && (RunManager.Instance.State.IsTitleMenu() || RunManager.Instance.State == RunState.Loadout))
             {
                 speed = 0f;
+                fighter.Relaxed = false;
+                fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
+                fighter.SetMove(Vector3.zero);
                 return;
             }
             ApplyGazeAim();
@@ -284,8 +334,11 @@ namespace LHAN.Player
                 if (realModel)
                 {
                     // Drive the imported animator's Speed blend (§4.4).
-                    if (animator != null) animator.SetFloat("Speed", effectiveSpeed);
-                    visual.localPosition = Vector3.zero;
+                    var run = RunManager.Instance;
+                    fighter.Relaxed = run != null && run.State == RunState.Hub;
+                    fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
+                    fighter.SetMove(new Vector3(0f, 0f, State == PlayerState.Dodging ? 0f : effectiveSpeed));
+                    visual.localPosition = new Vector3(0f, defense != null ? defense.JumpOffset : 0f, 0f);
                 }
                 else
                 {
@@ -313,7 +366,7 @@ namespace LHAN.Player
             if (aimResolver == null) aimResolver = GetComponent<AimResolver>();
             if (hub == null || aimResolver == null) return;
             var eyes = hub.Current.Eyes;
-            aimResolver.SetAim(0f, eyes.Valid ? eyes.Gaze - hub.Calibration.Gaze0 : Vector2.zero);
+            aimResolver.SetAim(0f, eyes.Valid ? eyes.Gaze - hub.ActiveCalibration.Gaze0 : Vector2.zero);
         }
 
         // Crank timestamps are wall-clock (TrackingInputHub.Now), which drifts from Time.time after any pause.
@@ -337,9 +390,12 @@ namespace LHAN.Player
             return lastValidRpm;
         }
 
+        /// <summary>Water or mud underfoot. 1 is firm ground.</summary>
+        public float TerrainMultiplier { get; set; } = 1f;
+
         private float SpeedMultiplier()
         {
-            float multiplier = 1f;
+            float multiplier = TerrainMultiplier;
             switch (State)
             {
                 case PlayerState.Dead: return 0f;
@@ -349,6 +405,8 @@ namespace LHAN.Player
             }
             if (inventory != null) multiplier *= inventory.MoveMultiplier;
             if (heroSkill != null) multiplier *= heroSkill.MoveMultiplier;
+            if (defense != null) multiplier *= defense.MoveMultiplier;
+            if (weaponRunner != null) multiplier *= weaponRunner.MoveMultiplier;
             return multiplier;
         }
 
@@ -371,18 +429,16 @@ namespace LHAN.Player
         private void OnDamaged(DamageInfo info)
         {
             cameraRig?.ShakePlayerHit();
-            if (animator != null) animator.SetTrigger("Hurt");
+            if (weaponRunner == null || !weaponRunner.Committed) fighter?.Play("Hurt", 0.35f, upperOnly: true);
         }
 
         private void OnDied()
         {
             State = PlayerState.Dead;
             speed = 0f;
-            if (animator != null)
-            {
-                animator.SetFloat("Speed", 0f);
-                animator.SetTrigger("Dead");
-            }
+            weaponRunner?.ResetForNewRun();
+            fighter?.SetMove(Vector3.zero);
+            fighter?.Die();
             RunManager.Instance?.NotifyPlayerDied();
         }
 
@@ -395,7 +451,8 @@ namespace LHAN.Player
             GetComponent<HeroSkill>()?.ResetForNewRun();
             GetComponent<PlayerStateMachine>()?.SetState(PlayerState.Idle);
             GetComponent<SpellCaster>()?.ResetForNewRun();
-            GetComponent<WeaponRunner>()?.EndHold();
+            GetComponent<WeaponRunner>()?.ResetForNewRun();
+            defense?.ResetForNewRun();
             // Boons from the previous run must not carry over: reset loadout, gold, boon effects first.
             if (inventory != null) inventory.ResetForNewRun();
             if (health != null)
@@ -423,11 +480,14 @@ namespace LHAN.Player
             {
                 // Leave the death pose.
                 if (animator.isActiveAndEnabled) animator.Rebind();
-                animator.ResetTrigger("Dead");
-                animator.ResetTrigger("Hurt");
-                animator.SetFloat("Speed", 0f);
+                fighter?.Revive();
             }
         }
+
+#if UNITY_EDITOR
+        /// <summary>Lets the playtest bot turn the player.</summary>
+        public void BotYaw(float value) => yaw = value;
+#endif
 
         public void Teleport(Vector3 position, float yawDeg)
         {
@@ -485,6 +545,8 @@ namespace LHAN.Player
         public bool TryDodge(DodgeDirection dir)
         {
             if (State == PlayerState.Dead || State == PlayerState.Dodging) return false;
+            if (defense != null && (defense.Staggered || defense.Airborne)) return false;
+            if (weaponRunner != null && weaponRunner.Committed) return false;
             if (vitals != null)
             {
                 if (!vitals.TrySpendDodgeCharge()) return false;
@@ -512,13 +574,11 @@ namespace LHAN.Player
                 default: direction = transform.forward; break;
             }
             if (dodgeRoutine != null) StopCoroutine(dodgeRoutine);
-            if (animator != null)
-            {
-                animator.SetInteger("DodgeDir", (int)dir);
-                animator.SetTrigger("Dodge");
-            }
+            weaponRunner?.CancelWindup();
+            fighter?.Play(dir == DodgeDirection.Left ? "Dash_L" : dir == DodgeDirection.Right ? "Dash_R"
+                : dir == DodgeDirection.Back ? "Dash_B" : "Dash_F", DodgeDuration + 0.15f, false, 0.03f);
             dodgeRoutine = StartCoroutine(DodgeRoutine(direction));
-            health?.GrantInvulnerability(0.30f); // FR-CMB-03
+            health?.GrantDashProtection(0.30f); // FR-CMB-03: arrows and blasts only
             inventory?.NotifyDodge(transform.position);
             FindFirstObjectByType<AudioManager>()?.Play(SfxId.Dodge, transform.position);
             return true;
@@ -532,7 +592,9 @@ namespace LHAN.Player
             {
                 float dt = Mathf.Min(Time.deltaTime, DodgeDuration - elapsed);
                 elapsed += dt;
-                if (dt > 0f) characterController.Move(direction * (DodgeDistance / DodgeDuration) * dt);
+                // Ease out: same distance, but it starts fast and settles instead of stopping dead.
+                float before = 1f - (elapsed - dt) / DodgeDuration, after = 1f - elapsed / DodgeDuration;
+                if (dt > 0f) characterController.Move(direction * (DodgeDistance * (before * before - after * after)));
                 yield return null;
             }
             if (State == PlayerState.Dodging) State = speed > 0.2f ? PlayerState.Moving : PlayerState.Idle;
