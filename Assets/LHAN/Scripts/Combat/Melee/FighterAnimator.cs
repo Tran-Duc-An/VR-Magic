@@ -25,6 +25,8 @@ namespace LHAN.Combat
         private float baseUntil, upperUntil, upperWeight;
         private bool dead, upperWanted;
         private Vector2 move;
+        private float actionSpeed = 1f, upperSpeed = 1f, heldUntil;
+        private Flinch flinch;
 
         public Animator Animator => animator;
         public bool Busy => Time.time < baseUntil;
@@ -56,6 +58,9 @@ namespace LHAN.Combat
             animator.SetFloat(MoveX, pace.Blend.x);
             animator.SetFloat(MoveZ, pace.Blend.y);
             animator.SetFloat(MoveRate, pace.Rate);
+            bool held = Time.time < heldUntil;
+            animator.SetFloat(ActionSpeed, held ? 0f : actionSpeed);
+            animator.SetFloat(UpperSpeed, held ? 0f : upperSpeed);
             // The relaxed clips only go forward.
             bool calm = Relaxed && (move.sqrMagnitude < 0.04f || legs.z > Mathf.Abs(legs.x));
             if (!dead && Time.time >= baseUntil)
@@ -84,16 +89,31 @@ namespace LHAN.Combat
             float speed = length > 0f && seconds > 0f ? length / seconds : 1f;
             if (upperOnly)
             {
-                animator.SetFloat(UpperSpeed, speed);
+                animator.SetFloat(UpperSpeed, upperSpeed = speed);
                 Fade(state, fade, Upper);
                 upperUntil = Time.time + seconds;
                 return;
             }
-            animator.SetFloat(ActionSpeed, speed);
+            animator.SetFloat(ActionSpeed, actionSpeed = speed);
             Fade(state, fade, Base);
             baseState = state;
             baseUntil = Time.time + (holdLast ? 3600f : seconds);
             upperUntil = 0f;
+        }
+
+        /// <summary>Freezes the action for a moment, as when a blade is stopped.</summary>
+        public void Hold(float seconds)
+        {
+            heldUntil = Time.time + seconds;
+            baseUntil += Time.time < baseUntil ? seconds : 0f;
+            upperUntil += Time.time < upperUntil ? seconds : 0f;
+        }
+
+        /// <summary>Bends the body the way it was struck, on top of what it plays.</summary>
+        public void Flinch(in DamageInfo info, float strength = 1f)
+        {
+            if (flinch == null && !TryGetComponent(out flinch)) flinch = gameObject.AddComponent<Flinch>();
+            flinch.Hit(animator, info.Direction, info.Swing, strength * (info.Source == Team.Player ? Mathf.Clamp(info.Amount / 12f, 0.7f, 1.5f) : 1f));
         }
 
         /// <summary>Handed variants: Block, BlockHit, Duck.</summary>

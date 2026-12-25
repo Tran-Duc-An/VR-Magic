@@ -244,6 +244,116 @@ namespace LHAN.Tests
         }
 
         [Test]
+        public void EveryMeleeWeaponCombosAndHeavierOnesTakeLonger()
+        {
+            var weapons = AssetDatabase.FindAssets("t:WeaponDef", new[] { "Assets/LHAN/ScriptableObjects/Weapons" })
+                .Select(g => AssetDatabase.LoadAssetAtPath<WeaponDef>(AssetDatabase.GUIDToAssetPath(g))).Where(w => w.kind == WeaponKind.Melee).ToArray();
+            Assert.That(weapons.Length, Is.EqualTo(8));
+            var sword = weapons.First(w => w.id == "w_rusty_sword").Attack(AttackType.Slash);
+            Assert.That(MeleeRules.ComboStamina(sword), Is.EqualTo(MeleeRules.ComboCost).Within(0.01f));
+            foreach (var weapon in weapons)
+                foreach (var a in weapon.attacks)
+                {
+                    string which = weapon.id + " " + a.type;
+                    Assert.That(a.combo, Is.InRange(0.1f, a.windup), which + ": a combo is never slower than a fresh swing");
+                    Assert.That(a.recovery, Is.GreaterThan(a.strike), which + ": a miss leaves you open");
+                    Assert.That(a.strike, Is.InRange(0.25f, 0.6f), which);
+                    if (a.type != AttackType.Slash) continue;
+                    // Damage per second in a combo stays near the sword's: a weapon is a style, not a rank.
+                    float share = a.damage / (a.combo + a.strike) / (sword.damage / (sword.combo + sword.strike));
+                    Assert.That(share, Is.InRange(0.75f, 1.45f), which);
+                }
+        }
+
+        // ---- riposte and counter
+        private static HitOutcome Answer(AttackType blow, AttackType answer, bool countering, bool warded, float facing = 180f, float stamina = 0f)
+            => MeleeRules.Resolve(blow, true, Reach, Vector3.zero, Vector3.forward, new Stance
+            {
+                Position = InFront, Forward = Quaternion.Euler(0f, facing, 0f) * Vector3.forward, Stamina = stamina,
+                Countering = countering, CounterType = answer, Warded = warded
+            });
+
+        [Test]
+        public void ACounterNeedsTheSameAttackAndTheRightSide()
+        {
+            foreach (var blow in new[] { AttackType.Slash, AttackType.Overhead, AttackType.Thrust })
+                foreach (var answer in new[] { AttackType.Slash, AttackType.Overhead, AttackType.Thrust })
+                    Assert.That(Answer(blow, answer, true, false), Is.EqualTo(blow == answer ? HitOutcome.Countered : HitOutcome.Hit), blow + " against " + answer);
+            Assert.That(Answer(AttackType.Slash, AttackType.Slash, true, false, facing: 0f), Is.EqualTo(HitOutcome.Hit), "not in the back");
+            Assert.That(Answer(AttackType.Slash, AttackType.Slash, false, true), Is.EqualTo(HitOutcome.Blocked), "guarded without stamina");
+            Assert.That(Answer(AttackType.Slash, AttackType.Slash, false, true, facing: 0f), Is.EqualTo(HitOutcome.Hit), "guarded in front only");
+        }
+
+        [Test]
+        public void ARiposteFollowsAStoppedBlowAndOnlyForAMoment()
+        {
+            var parry = new Parry();
+            Assert.That(parry.Attack(AttackType.Slash, false, 1f), Is.False, "nothing to answer");
+            Assert.That(parry.Stopped(HitOutcome.Blocked, true, 2f), Is.False, "a plain block is paid for");
+            Assert.That(parry.CanRiposte(2.4f), Is.True);
+            Assert.That(parry.CanRiposte(2.6f), Is.False);
+            Assert.That(parry.Attack(AttackType.Slash, true, 2.3f), Is.True);
+            Assert.That(parry.Warded(2.7f), Is.True);
+            Assert.That(parry.Warded(2.9f), Is.False);
+            Assert.That(parry.Attack(AttackType.Slash, false, 2.4f), Is.False, "one riposte for each block");
+            Assert.That(parry.Stopped(HitOutcome.Blocked, false, 2.5f), Is.True, "a second attacker is held off for free");
+        }
+
+        [Test]
+        public void ACounterHasAWindowAndAMistakeIsForgivenAtTheLastMoment()
+        {
+            var parry = new Parry();
+            parry.Attack(AttackType.Overhead, false, 1f);
+            Assert.That(parry.Countering(1f), Is.False, "only out of a block");
+            parry.Attack(AttackType.Overhead, true, 2f);
+            Assert.That(parry.Countering(2.3f), Is.True);
+            Assert.That(parry.Countering(2.4f), Is.False);
+            Assert.That(parry.StillUp(2.05f), Is.True);
+            Assert.That(parry.StillUp(2.15f), Is.False);
+            Assert.That(parry.Stopped(HitOutcome.Countered, false, 2.3f), Is.True, "costs nothing");
+            Assert.That(parry.Warded(2.7f), Is.True);
+        }
+
+        // ---- the blades of others
+        [Test]
+        public void AnEnemyBladeLandsWhenItGetsThereAndNotAfterwards()
+        {
+            float First(AttackType type, Vector3 target)
+            {
+                for (int i = 0; i < 100; i++)
+                    if (MeleeRules.Meets(type, i / 100f, (i + 1) / 100f, Reach, Vector3.zero, Vector3.forward, target)) return i / 100f;
+                return -1f;
+            }
+            foreach (AttackType type in System.Enum.GetValues(typeof(AttackType)))
+                Assert.That(First(type, InFront), Is.InRange(0.15f, 0.4f), type.ToString());
+            Assert.That(First(AttackType.Slash, Quaternion.Euler(0f, 60f, 0f) * InFront), Is.LessThan(First(AttackType.Slash, Quaternion.Euler(0f, -60f, 0f) * InFront)));
+            foreach (AttackType type in System.Enum.GetValues(typeof(AttackType)))
+                Assert.That(MeleeRules.Meets(type, 0.62f, 0.7f, Reach, Vector3.zero, Vector3.forward, InFront), Is.False, type + ": the blade is down");
+        }
+
+        // ---- being struck
+        [Test]
+        public void ABodyBendsTheWayItWasStruck()
+        {
+            // The attacker stands to the south and looks north; the struck one faces him.
+            Vector3 north = Vector3.forward, south = Vector3.back;
+            Vector3 Swing(AttackType type) => MeleeRules.SwingDirection(type, north);
+            Assert.That(Swing(AttackType.Slash).x, Is.EqualTo(-1f).Within(0.001f), "right to left, like the clip");
+            Flinch.Read(north, Swing(AttackType.Slash), south, out var push, out float turn);
+            Assert.That(push.x, Is.LessThan(-0.5f), "carried along with the blade");
+            Assert.That(Mathf.Abs(turn), Is.EqualTo(1f).Within(0.01f));
+            // The side that was hit, the south one, moves west with the blade.
+            Assert.That((Quaternion.AngleAxis(turn * 10f, Vector3.up) * south).x, Is.LessThan(0f));
+            Flinch.Read(north, Swing(AttackType.Overhead), south, out push, out turn);
+            Assert.That(push, Is.EqualTo(south), "folds over");
+            Assert.That(turn, Is.EqualTo(0f));
+            Flinch.Read(north, Swing(AttackType.Thrust), south, out push, out turn);
+            Assert.That(push.z, Is.EqualTo(1f).Within(0.001f), "pushed back");
+            Assert.That(Flinch.Shape(Flinch.PeakSeconds), Is.EqualTo(1f).Within(0.001f));
+            Assert.That(Flinch.Shape(0.4f), Is.LessThan(0.06f));
+        }
+
+        [Test]
         public void ADashStopsArrowsButNotBlades()
         {
             var go = new GameObject("Dash");

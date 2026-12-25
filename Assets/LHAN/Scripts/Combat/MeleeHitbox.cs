@@ -13,6 +13,8 @@ namespace LHAN.Combat
         private int touched;
         /// <summary>Fighters hurt by this swing. Blocks do not count.</summary>
         public int Landed { get; private set; }
+        /// <summary>Fighters who stopped this swing with a shield or a blade.</summary>
+        public int Stopped { get; private set; }
         private readonly Collider[] overlaps = new Collider[64];
         public event System.Action<IDamageable, Vector3> TargetHit;
 
@@ -25,7 +27,7 @@ namespace LHAN.Combat
         public void BeginSwing()
         {
             met.Clear();
-            touched = Landed = 0;
+            touched = Landed = Stopped = 0;
         }
 
         /// <summary>
@@ -60,13 +62,14 @@ namespace LHAN.Combat
                 if (outcome == HitOutcome.Miss) continue;
                 touched++;
                 defender?.OnMeleeResolved(outcome, attack, position);
-                if (outcome == HitOutcome.Blocked) continue;
+                if (outcome == HitOutcome.Blocked || outcome == HitOutcome.Countered) { Stopped++; continue; }
                 Landed++;
                 Vector3 point = col.ClosestPoint(position + Vector3.up);
                 Vector3 direction = body.transform.position - position;
                 direction.y = 0f;
                 var info = new DamageInfo(Mathf.Max(0, damage), team, DamageKind.Melee, point,
-                    direction.sqrMagnitude > 0.001f ? direction.normalized : forward, attack.knockback, crit);
+                    direction.sqrMagnitude > 0.001f ? direction.normalized : forward, attack.knockback, crit,
+                    MeleeRules.SwingDirection(attack.type, forward));
                 target.ApplyDamage(info);
                 if (weapon != null && weapon.alwaysStagger && body.TryGetComponent(out EnemyBrain brain)) brain.ForceStagger();
                 TargetHit?.Invoke(target, point);

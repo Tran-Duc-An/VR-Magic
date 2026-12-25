@@ -16,9 +16,11 @@ namespace LHAN.Combat
         public readonly Vector3 Direction;
         public readonly float Knockback;
         public readonly bool Crit;
+        /// <summary>Which way the blade was going; zero if there was none.</summary>
+        public readonly Vector3 Swing;
 
         public DamageInfo(int amount, Team source, DamageKind kind, Vector3 point, Vector3 direction,
-            float knockback, bool crit)
+            float knockback, bool crit, Vector3 swing = default)
         {
             Amount = Mathf.Max(0, amount);
             Source = source;
@@ -27,10 +29,11 @@ namespace LHAN.Combat
             Direction = direction;
             Knockback = Mathf.Max(0f, knockback);
             Crit = crit;
+            Swing = swing;
         }
 
         public DamageInfo WithAmount(int amount)
-            => new DamageInfo(amount, Source, Kind, Point, Direction, Knockback, Crit);
+            => new DamageInfo(amount, Source, Kind, Point, Direction, Knockback, Crit, Swing);
     }
 
     public interface IDamageable

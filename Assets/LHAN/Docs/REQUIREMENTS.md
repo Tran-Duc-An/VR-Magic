@@ -107,6 +107,9 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-CMB-23 | Fights shall reward reading and positioning: standing still or only blocking shall lose the first room, and right answers shall clear it unhurt. | Must | Owner's note, 2026-12-23 | FightBot (editor): still, block, melee, skilled |
 | FR-CMB-24 | The game shall contain no magic: no staffs, wands, spells, elements, mana or energy, and no magic users among heroes, enemies and bosses. | Must | GDD intro | DataAssetFactoryTests; NoMagicTests |
 | FR-CMB-25 | Each ranged shot shall cost stamina, and shall not fire without enough. Attacking shall draw the melee or ranged weapon it needs. | Must | §2.3, §2.10 | LoadoutTests; NoMagicTests |
+| FR-CMB-26 | An attack within 0.5 s after a blocked blow shall be a riposte: quicker, and guarded from the front for 0.5 s at no stamina. | Should | §2.22 | MeleeRulesTests; FightBot: riposte |
+| FR-CMB-27 | The same attack type as the incoming blow, started out of a block up to 0.35 s before it lands, shall stop the blow for no stamina. | Should | §2.22 | MeleeRulesTests; FightBot: counter |
+| FR-CMB-28 | Every blow shall land when the blade in the animation reaches the body, for the player, soldiers and bosses. | Must | §2.21 | MeleeRulesTests |
 
 ### 3.4 Dungeon
 

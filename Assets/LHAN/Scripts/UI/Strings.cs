@@ -28,6 +28,7 @@ namespace LHAN.UI
         public const string DoorsLocked = "Doors barred. Steel out.";
         public const string FloorLabel = "Floor {0} · {2}";
         public const string TrackingSourceLost = "Tracking stopped. Keys and mouse still work.";
+        public const string Riposte = "Riposte!", Counter = "Counter!";
         public const string LowStamina = "Out of breath! Rest, or use your blade.";
         public const string SkillReady = "Skill ready!";
         public const string TitlePrompt = "Pinch and hold, or press Enter";

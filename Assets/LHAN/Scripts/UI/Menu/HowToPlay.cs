@@ -413,7 +413,7 @@ namespace LHAN.UI
             Say("HOLD L", "The room is empty, so here are your other moves. Hold L, or the right mouse button, to draw your ranged weapon and shoot. Each shot costs yellow stamina.");
             yield return Wait(3f);
             yield return Tap(K.L, 1.6f, 1.5f);
-            Say("HOLD K", "Hold K or C to block. It stops every kind of blow from the front, but each one costs yellow stamina.");
+            Say("HOLD K", "Hold K or C to block. It stops every kind of blow from the front, but each one costs yellow stamina. Attack right after a block for a quick, guarded riposte.");
             yield return Wait(1f);
             yield return Tap(K.K, 2.5f, 1f);
             Say("1   2   3", "Hold 1 to swap weapons, 2 to drink your potion, 3 for the hero skill. Save the last two for a hard fight.");

@@ -24,6 +24,10 @@ namespace LHAN.Player
         private WeaponRunner weapon;
         private TrackingInputHub hub;
         private float regenAt, duckUntil, jumpStarted = -10f, staggeredUntil;
+        private readonly Parry parry = new Parry();
+        /// <summary>The held guard was given up for an attack and comes back after it.</summary>
+        private bool guardSpent;
+        private bool bodyGuard;
         private bool blockHeld, blockShown, duckShown, exhaustedLock;
 
 #if UNITY_EDITOR
@@ -46,12 +50,30 @@ namespace LHAN.Player
             }
         }
 
+        public bool CanRiposte => parry.CanRiposte(Time.time);
+        /// <summary>
+        /// Keys may attack out of a block at any time. Hands held up before a camera twitch, so there only a blow that was just
+        /// stopped opens the way.
+        /// </summary>
+        public bool CanAttackFromGuard => !Staggered && (!Blocking || !bodyGuard || CanRiposte);
+
+        /// <summary>A swing starts. Returns true for a riposte.</summary>
+        public bool StartSwing(AttackType type)
+        {
+            bool blocking = Blocking, riposte = parry.Attack(type, blocking, Time.time);
+            if (riposte) CombatEvents.RaisePlayerParried(false, transform.position);
+            if (blockHeld) guardSpent = true;
+            Blocking = blockShown = false;
+            return riposte;
+        }
+
         public float MoveMultiplier => Staggered ? 0.2f : Ducking ? 0.45f : Blocking ? 0.55f : 1f;
 
         public Stance CurrentStance => new Stance
         {
             Position = transform.position, Forward = transform.forward, Ducking = Ducking, Airborne = Clear,
-            Blocking = Blocking, Stamina = Stamina
+            Blocking = Blocking || parry.StillUp(Time.time), Stamina = Stamina,
+            Warded = parry.Warded(Time.time), Countering = parry.Countering(Time.time), CounterType = parry.CounterType
         };
 
         private void Awake()
@@ -104,7 +126,8 @@ namespace LHAN.Player
                     wantBlock = keys.cKey.isPressed || keys.kKey.isPressed;
                 }
                 wantBlock |= mouse != null && mouse.middleButton.isPressed;
-                wantBlock |= hub != null && hub.Defense.BlockHeld;
+                bodyGuard = !wantBlock && hub != null && hub.Defense.BlockHeld;
+                wantBlock |= bodyGuard;
             }
 #if UNITY_EDITOR
             wantBlock |= BotBlock;
@@ -116,7 +139,8 @@ namespace LHAN.Player
         public bool SetBlock(bool wanted)
         {
             blockHeld = wanted;
-            bool can = wanted && !exhaustedLock && !Staggered && !Airborne && controller != null && controller.IsAlive
+            if (!wanted || weapon == null || weapon.Phase == WeaponRunner.SwingPhase.None) guardSpent = false;
+            bool can = wanted && !guardSpent && !exhaustedLock && !Staggered && !Airborne && controller != null && controller.IsAlive
                 && controller.State != PlayerState.Dodging && (weapon == null || !weapon.Committed);
             Blocking = can;
             if (Blocking && !blockShown)
@@ -161,14 +185,22 @@ namespace LHAN.Player
             Stamina = MaxStamina;
             duckUntil = staggeredUntil = regenAt = 0f;
             jumpStarted = -10f;
-            Blocking = blockShown = duckShown = exhaustedLock = false;
+            Blocking = blockShown = duckShown = exhaustedLock = guardSpent = false;
+            parry.Clear();
         }
 
         public void OnMeleeResolved(HitOutcome outcome, in MeleeAttack attack, Vector3 attackerPosition)
         {
-            if (outcome == HitOutcome.Blocked)
+            if (outcome == HitOutcome.Blocked || outcome == HitOutcome.Countered)
             {
+                // Stopped by the attack that is already on its way: that attack goes on.
+                if (parry.Stopped(outcome, Blocking, Time.time))
+                {
+                    if (outcome == HitOutcome.Countered) CombatEvents.RaisePlayerParried(true, transform.position);
+                    return;
+                }
                 Spend(attack.BlockCost);
+                if (!Blocking) return;
                 fighter?.PlayHanded("BlockHit", 0.35f, upperOnly: true);
                 blockShown = false;
                 controller?.Push(transform.position - attackerPosition, attack.heavy ? 0.9f : 0.35f);
@@ -186,6 +218,7 @@ namespace LHAN.Player
         {
             staggeredUntil = Time.time + seconds;
             Blocking = blockShown = false;
+            parry.Clear();
             weapon?.CancelWindup();
             fighter?.Play("Stagger", seconds);
         }

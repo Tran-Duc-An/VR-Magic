@@ -6,14 +6,14 @@ namespace LHAN.Combat
     /// <summary>GDD §2.21. Each type has one clear pose and one set of right answers.</summary>
     public enum AttackType { Slash, Overhead, Thrust, Sweep }
 
-    public enum HitOutcome { Miss, Hit, Blocked, GuardBroken }
+    public enum HitOutcome { Miss, Hit, Blocked, GuardBroken, Countered }
 
     [Serializable]
     public struct MeleeAttack
     {
         public AttackType type;
         public bool heavy;
-        /// <summary>Seconds. The player's blade hurts all through the strike; an enemy's blow lands in the middle of it.</summary>
+        /// <summary>Seconds. The blade hurts when it gets to a body during the strike, whoever swings it.</summary>
         public float windup, strike, recovery;
         /// <summary>Seconds of wind-up before the next swing after a clean hit, instead of recovery and a full wind-up. 0 = no combo.</summary>
         public float combo;
@@ -37,6 +37,11 @@ namespace LHAN.Combat
         public Vector3 Forward;
         public bool Ducking, Airborne, Blocking;
         public float Stamina;
+        /// <summary>The front is guarded for free (a riposte or a counter just now).</summary>
+        public bool Warded;
+        /// <summary>Attacking out of a block with this type: it stops a blow of the same type.</summary>
+        public bool Countering;
+        public AttackType CounterType;
     }
 
     /// <summary>The one place that decides what a melee blow does. Pure, so every answer can be tested.</summary>
@@ -53,6 +58,10 @@ namespace LHAN.Combat
 
         /// <summary>Stamina for a swing that skips the recovery.</summary>
         public const float ComboCost = 15f;
+        /// <summary>Seconds of the Rusty Sword's combo. Longer ones cost more, shorter ones less.</summary>
+        private const float ComboSeconds = 0.65f;
+        /// <summary>Share of the strike after which a soldier's or boss's blade is down and hurts nobody any more.</summary>
+        public const float BladeSpent = 0.6f;
         /// <summary>Share of the player's turning that is left while a weapon swings, and the most it can be during the strike.</summary>
         public const float OneHandedTurn = 0.6f, TwoHandedTurn = 0.525f, MostStrikeTurn = 180f;
 
@@ -63,6 +72,20 @@ namespace LHAN.Combat
         private static readonly float[] ThrustOut = { 0f, 0.4f, 0.51f, 0.79f, 0.92f, 0.98f, 1f, 1f };
         /// <summary>Share of the strike after which an overhead blade has come down to the target.</summary>
         public const float OverheadLands = 0.3f;
+
+        public static float ComboStamina(in MeleeAttack attack) => ComboCost * (attack.combo + attack.strike) / ComboSeconds;
+
+        /// <summary>Which way the blade travels, for the body it meets.</summary>
+        public static Vector3 SwingDirection(AttackType type, Vector3 forward)
+            => type == AttackType.Overhead ? Vector3.down : type == AttackType.Thrust ? forward : Vector3.Cross(forward, Vector3.up).normalized;
+
+        /// <summary>
+        /// Does a soldier's or boss's blade get to its target between two moments of the strike (0-1)? The same path as the
+        /// player's blade. Once the blade is down, walking into it does nothing.
+        /// </summary>
+        public static bool Meets(AttackType type, float from, float to, float reach, Vector3 attacker, Vector3 forward, Vector3 target)
+            => from < BladeSpent && Reaches(type, reach, attacker, forward, target)
+                && BladeTouches(type, from, Mathf.Min(to, BladeSpent), 0f, false, reach, attacker, forward, target);
 
         public static float BlockCost(bool heavy) => heavy ? HeavyBlockCost : LightBlockCost;
 
@@ -138,11 +161,13 @@ namespace LHAN.Combat
             if (!Reaches(type, reach, attacker, attackForward, target.Position)) return HitOutcome.Miss;
             if (type == AttackType.Slash && target.Ducking) return HitOutcome.Miss;   // passes overhead
             if (type == AttackType.Sweep && target.Airborne) return HitOutcome.Miss;  // passes under the feet
-            if (!target.Blocking) return HitOutcome.Hit;
+            bool counter = target.Countering && target.CounterType == type;
+            if (!target.Blocking && !target.Warded && !counter) return HitOutcome.Hit;
             Vector3 toAttacker = attacker - target.Position;
             toAttacker.y = 0f;
             if (toAttacker.sqrMagnitude > 0.01f && Vector3.Angle(target.Forward, toAttacker) > BlockHalfAngle) return HitOutcome.Hit;
-            return target.Stamina >= BlockCost(heavy) ? HitOutcome.Blocked : HitOutcome.GuardBroken;
+            if (counter) return HitOutcome.Countered;
+            return target.Warded || target.Stamina >= BlockCost(heavy) ? HitOutcome.Blocked : HitOutcome.GuardBroken;
         }
     }
 
@@ -166,6 +191,10 @@ namespace LHAN.Combat
         /// <summary>How the player answered an enemy attack.</summary>
         public static event Action<AttackType, PlayerAnswer> PlayerAnswered;
 
+        /// <summary>The player answered a blow with an attack: true for a counter, false for a riposte. Where the player stands.</summary>
+        public static event Action<bool, Vector3> PlayerParried;
+
+        public static void RaisePlayerParried(bool counter, Vector3 at) => PlayerParried?.Invoke(counter, at);
         public static void RaisePlayerWindup(AttackType type) => PlayerWindup?.Invoke(type);
         public static void RaisePlayerWhiffed() => PlayerWhiffed?.Invoke();
         public static void RaiseNoise(Vector3 at, float radius) => Noise?.Invoke(at, radius);

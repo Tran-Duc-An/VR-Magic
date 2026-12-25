@@ -522,15 +522,18 @@ body leans up to 9° into starts, stops and bends. Standing still, the feet stay
 Changed in v1.3. Every melee weapon has three swings; each is wind-up / strike / recovery, reach from the body centre, damage. The player's
 blade hurts all through the strike: each body is judged once, at the moment the blade in the animation gets to it (`MeleeRules.BladeTouches`), so a slash
 goes from right to left and turning into it lands sooner. The Rusty Sword follows the timings of Chivalry 2 (`docs/CHIVALRY_COMBAT_RESEARCH.md`):
-quick to start, long in the swing, long to recover from a miss. The other weapons still have our own numbers, set by play. Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
+quick to start, long in the swing, long to recover from a miss. The others follow their nearest Chivalry 2 weapon the same way, with 0.10 s added
+to the wind-up: Dao = Falchion, Spear = Spear, Halberd = Halberd, Truong Dao = Greatsword, Greataxe and Bonk Hammer = Maul and War Axe. Our own: the
+daggers are faster than any, and two-handed combos wait longer (0.25–0.45 s) so that heavy blades do not out-damage everything. A combo costs 15
+stamina for the Rusty Sword and more or less for longer or shorter ones (`ComboStamina`). Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
 
 | id | Name | Kind | Swings, or shot | Stamina per shot | Rarity | Price | Flavor |
 |---|---|---|---|---|---|---|---|
 | `w_rusty_sword` | Rusty Sword | Melee, one hand | Slash 0.25/0.425/0.75 s, 2 m, 9 · Overhead 0.25/0.4/0.75 s, 2 m, 12 · Thrust 0.325/0.3/0.75 s, 2.4 m, 9 · Combo 0.225 s | 0 | Starter | — | Smells like old victories. |
-| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.28/0.2/0.3 s, 1.5 m, 5 · Overhead 0.32/0.2/0.34 s, 1.5 m, 6 · Thrust 0.26/0.2/0.32 s, 1.8 m, 5 | 0 | Common | 25 | Stabby, then stabbier. |
-| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.72/0.3/0.75 s, 2.2 m, 18 · Overhead 0.8/0.3/0.85 s, 2.2 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 12 | 0 | Rare | 45 | Problems? Bonk. Solved. |
-| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.65/0.3/0.7 s, 2.8 m, 13 · Overhead 0.7/0.3/0.75 s, 2.8 m, 17 heavy · Thrust 0.55/0.28/0.6 s, 3.4 m, 13 | 0 | Rare | 45 | Long stick. Long reach. Long story. |
-| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.75/0.32/0.8 s, 2.4 m, 18 · Overhead 0.82/0.32/0.85 s, 2.4 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 11 | 0 | Epic | 70 | Personal space enforcer. |
+| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.25/0.3/0.45 s, 1.5 m, 5 · Overhead 0.25/0.3/0.45 s, 1.5 m, 6 · Thrust 0.25/0.25/0.45 s, 1.8 m, 5 · Combo 0.15 s | 0 | Common | 25 | Stabby, then stabbier. |
+| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.475/0.55/1.15 s, 2.2 m, 18 · Overhead 0.85/0.55/1.3 s, 2.2 m, 24 heavy · Thrust 0.45/0.375/0.9 s, 2.1 m, 12 · Combo 0.45/0.35 s | 0 | Rare | 45 | Problems? Bonk. Solved. |
+| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.45/0.6/1.05 s, 2.8 m, 13 · Overhead 0.7/0.55/1.2 s, 2.8 m, 17 heavy · Thrust 0.5/0.37/1 s, 3.4 m, 13 · Combo 0.25 s | 0 | Rare | 45 | Long stick. Long reach. Long story. |
+| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.475/0.55/1.15 s, 2.4 m, 18 · Overhead 0.725/0.55/1.25 s, 2.4 m, 24 heavy · Thrust 0.45/0.4/1 s, 2.1 m, 11 · Combo 0.4/0.3 s | 0 | Epic | 70 | Personal space enforcer. |
 | `w_crossbow` | Pocket Crossbow | Ranged | 10 dmg, 0.8/s, 18 m, 30 m/s | 14 | Common | 25 | Point. Click. Ouch. |
 | `w_longbow` | Long-ish Bow | Ranged | 15 dmg, 0.7/s, 22 m, 34 m/s, pierces 1 | 16 | Rare | 45 | Arrows sold separately (not really). |
 | `w_throw_axes` | Boomer Axes | Ranged | 12 dmg, 0.7/s, 14 m, 16 m/s, returns | 14 | Common | 25 | They always come back. Like exes. |
@@ -716,6 +719,10 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 | **Thrust** | Lane ±0.40 m, longest reach, lunges | hit | hit | **safe** | safe only if far | costs stamina |
 | **Sweep** (low) | Arc ±80° | hit | **safe** | hit | **safe** | costs stamina |
 
+- The blow counts at the moment the blade gets there, for everyone (`BladeTouches`, `Meets`): a slash passes the front about 0.3 into its strike. A
+  soldier's blade is spent at 0.6 of the strike; walking into it after that does nothing.
+- A struck body bends with the blade (`Flinch`): shoulders twist with a slash, an overhead folds it over, a thrust pushes it back. The camera gives a
+  0.2 s jolt the same way (`KickSwing`), and a blade that is stopped stands still for 0.06 s. Time itself never stops.
 - A dash protects against arrows and blasts for 0.30 s. **Against a blade it gives no immunity**: only being somewhere else helps.
 - After taking damage the player cannot be hurt again for 0.5 s.
 - Poses tell the types apart at a glance: overhead = weapon above the head, slash = drawn back at the shoulder, thrust = point forward with the hand
@@ -732,6 +739,16 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 
 Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
 the guard: full damage and 0.8 s stagger. Move speed: blocking ×0.55, ducking ×0.45, wind-up ×0.75, strike ×0.6, recovery ×0.8.
+
+**Riposte and counter** (`Parry`). The guard need not be let go first: an attack drops it, and it comes back after the swing if still held.
+
+| Answer | When | Effect |
+|---|---|---|
+| **Riposte** | Attack within 0.5 s after a blocked blow | Starts as fast as a combo; the front is guarded for free for 0.5 s; a miss costs no stamina |
+| **Counter** | Out of a held block, the **same** attack type as the blow, up to 0.35 s before it lands. Not against sweeps | The blow is stopped for no stamina, the attacker is open 0.3 s longer than after a block, the front is guarded for 0.5 s |
+| Wrong type | | Within 0.10 s of the blow it still counts as a block; any earlier, the blow hits |
+
+With the hands before a camera only the riposte works out of a held block, because raised hands twitch.
 
 **Choosing the swing.** Mouse: left button = slash, wheel up = thrust, wheel down = overhead. Fist: raised above the eyes = overhead, low in front of the
 belly (1.6 face heights under the face) = thrust, anywhere between = slash. The choice is made when the fist closes.

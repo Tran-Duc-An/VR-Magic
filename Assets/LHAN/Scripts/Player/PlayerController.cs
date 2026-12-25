@@ -105,6 +105,9 @@ namespace LHAN.Player
         public PlayerDefense Defense => defense;
         public int DodgeCharges => vitals != null ? vitals.DodgeChargesAvailable : 2;
         public bool Walking => speed > 0.6f;
+        public bool CanAttackFromGuard => IsAlive && State != PlayerState.Dodging && defense != null && defense.CanAttackFromGuard;
+        public bool StartSwing(AttackType type) => defense != null && defense.StartSwing(type);
+        public void OnBladeMet(AttackType type, bool heavy, bool stopped) => cameraRig?.KickSwing(type, heavy, stopped);
         public bool CanAttack => IsAlive && State != PlayerState.Dodging && (defense == null || !defense.Staggered && !defense.Blocking);
 
         public void SpendStamina(float amount) => defense?.Spend(Mathf.Min(amount, defense.Stamina));
@@ -445,6 +448,7 @@ namespace LHAN.Player
         private void OnDamaged(DamageInfo info)
         {
             cameraRig?.ShakePlayerHit();
+            fighter?.Flinch(info);
             if (weaponRunner == null || !weaponRunner.Committed) fighter?.Play("Hurt", 0.35f, upperOnly: true);
         }
 

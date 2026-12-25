@@ -32,7 +32,7 @@ namespace LHAN.Combat
         private Transform playerTransform;
         private IDamageable playerDamageable;
         private IMeleeDefender playerDefender;
-        private float stateUntil, stateLength, guard = MaxGuard, nextThink, sightAt;
+        private float strikeDone, stateUntil, stateLength, guard = MaxGuard, nextThink, sightAt;
         private float recentDamage, damageWindowEnd;
         private int championBonus, startingAllies, attackIndex;
         private bool champion, deathSent, feinting, landed, sight;
@@ -258,6 +258,7 @@ namespace LHAN.Combat
                 Enter(State.Recover, Mathf.Max(0.1f, Def.recovery));
                 return;
             }
+            strikeDone = 0f;
             Enter(State.Strike, Swing.strike);
             fighter?.Strike(Swing.type, Swing.strike);
         }
@@ -267,39 +268,48 @@ namespace LHAN.Combat
             var swing = Swing;
             float done = 1f - (stateUntil - Time.time) / stateLength;
             if (done < 0.6f && swing.lunge > 0f) Slide(transform.forward * (swing.lunge * Time.deltaTime / (stateLength * 0.6f)));
-            if (!landed && done >= 0.5f) { landed = true; Land(swing); }
+            if (!landed && playerTransform != null)
+            {
+                // The blow counts when the blade gets there, as for the player.
+                bool met = MeleeRules.Meets(swing.type, strikeDone, done, swing.reach, transform.position, transform.forward, playerTransform.position);
+                if (met || done >= MeleeRules.BladeSpent || over) { landed = true; Land(swing, met); }
+                if (Current != State.Strike) return; // stopped
+            }
+            strikeDone = done;
             if (!over) return;
             Enter(State.Recover, swing.recovery);
             fighter?.Recover(swing.type, swing.recovery);
         }
 
-        private void Land(in MeleeAttack swing)
+        private void Land(in MeleeAttack swing, bool met)
         {
             if (playerTransform == null || playerDamageable == null || !playerDamageable.IsAlive) return;
             var stance = playerDefender != null ? playerDefender.CurrentStance
                 : new Stance { Position = playerTransform.position, Forward = playerTransform.forward };
-            var outcome = MeleeRules.Resolve(swing.type, swing.heavy, swing.reach, transform.position, transform.forward, stance);
+            var outcome = met ? MeleeRules.Resolve(swing.type, swing.heavy, swing.reach, transform.position, transform.forward, stance) : HitOutcome.Miss;
             NoteAnswer(swing, outcome, stance);
             playerDefender?.OnMeleeResolved(outcome, swing, transform.position);
-            if (outcome == HitOutcome.Blocked)
+            if (outcome == HitOutcome.Blocked || outcome == HitOutcome.Countered)
             {
-                // A good block opens the attacker up.
-                Enter(State.Recover, swing.recovery + 0.4f);
-                fighter?.Play("Stagger", swing.recovery + 0.4f);
+                // A good block opens the attacker up, a counter even more.
+                float open = swing.recovery + (outcome == HitOutcome.Countered ? 0.7f : 0.4f);
+                Enter(State.Recover, open);
+                fighter?.Play("Stagger", open);
                 return;
             }
             if (outcome == HitOutcome.Miss) return;
             Vector3 push = playerTransform.position - transform.position;
             push.y = 0f;
             playerDamageable.ApplyDamage(new DamageInfo(swing.damage + championBonus, LHAN.Combat.Team.Enemy, DamageKind.Melee,
-                playerTransform.position + Vector3.up, push.normalized, swing.knockback, false));
+                playerTransform.position + Vector3.up, push.normalized, swing.knockback, false,
+                MeleeRules.SwingDirection(swing.type, transform.forward)));
         }
 
         /// <summary>What the group remembers: only the visible result, never a key press.</summary>
         private void NoteAnswer(in MeleeAttack swing, HitOutcome outcome, in Stance stance)
         {
             PlayerAnswer answer;
-            if (outcome == HitOutcome.Blocked) answer = PlayerAnswer.Block;
+            if (outcome == HitOutcome.Blocked || outcome == HitOutcome.Countered) answer = PlayerAnswer.Block;
             else if (outcome != HitOutcome.Miss) answer = PlayerAnswer.Hit;
             else if (stance.Ducking && swing.type == AttackType.Slash) answer = PlayerAnswer.Duck;
             else if (stance.Airborne && swing.type == AttackType.Sweep) answer = PlayerAnswer.Jump;
@@ -353,6 +363,7 @@ namespace LHAN.Combat
             // Being hit tells you where the attacker is.
             if (playerTransform != null) mind?.HearNoise(playerTransform.position, 100f, transform.position, now);
             health.ApplyDamage(info);
+            fighter?.Flinch(info);
             if (info.Knockback > 0f && info.Direction.sqrMagnitude > 0.001f && isActiveAndEnabled)
             {
                 if (knockbackRoutine != null) StopCoroutine(knockbackRoutine);
