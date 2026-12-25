@@ -23,7 +23,7 @@ namespace LHAN.Player
         public const float DodgeRechargeSeconds = 2f;
         public const float CrankDecayPerSecond = 60f;
         /// <summary>W A S D, in m/s. Slower sideways and backwards, so you cannot outrun a fight without turning your back.</summary>
-        public const float WalkSpeed = 3.65f, RunSpeed = 5.95f, StrafeFactor = 0.85f, BackFactor = 0.7f, KeyAccel = 24f, KeyBrake = 30f;
+        public const float WalkSpeed = 3.2f, RunSpeed = 5.3f, StrafeFactor = 0.775f, BackFactor = 0.575f;
 
         [SerializeField] private float yaw;
         [SerializeField] private float speed;
@@ -63,7 +63,9 @@ namespace LHAN.Player
         private TrackingInputHub hub;
         private float[] dodgeReadyAt;
         private float sprintTimer, pedalSpeed;
-        private Vector2 keyMove;
+        private readonly Momentum momentum = new Momentum();
+        private Footwork footwork;
+        private float slowdown = 1f;
         private double lastCrankTimestamp = double.NegativeInfinity;
         private float lastValidRpm;
         private double crankStaleSince = -1;
@@ -89,6 +91,9 @@ namespace LHAN.Player
             dodgeReadyAt = new float[2];
             fighter = GetComponent<FighterAnimator>();
             if (fighter == null) fighter = gameObject.AddComponent<FighterAnimator>();
+            footwork = GetComponent<Footwork>();
+            if (footwork == null) footwork = gameObject.AddComponent<Footwork>();
+            fighter.LongSteps = true;
             defense = GetComponent<PlayerDefense>();
             if (defense == null) defense = gameObject.AddComponent<PlayerDefense>();
             weaponRunner = GetComponent<WeaponRunner>();
@@ -100,6 +105,9 @@ namespace LHAN.Player
         public PlayerDefense Defense => defense;
         public int DodgeCharges => vitals != null ? vitals.DodgeChargesAvailable : 2;
         public bool Walking => speed > 0.6f;
+        public bool CanAttackFromGuard => IsAlive && State != PlayerState.Dodging && defense != null && defense.CanAttackFromGuard;
+        public bool StartSwing(AttackType type) => defense != null && defense.StartSwing(type);
+        public void OnBladeMet(AttackType type, bool heavy, bool stopped) => cameraRig?.KickSwing(type, heavy, stopped);
         public bool CanAttack => IsAlive && State != PlayerState.Dodging && (defense == null || !defense.Staggered && !defense.Blocking);
 
         public void SpendStamina(float amount) => defense?.Spend(Mathf.Min(amount, defense.Stamina));
@@ -273,6 +281,7 @@ namespace LHAN.Player
                 fighter.Relaxed = false;
                 fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
                 fighter.SetMove(Vector3.zero);
+                footwork.Move(Vector3.zero);
                 return;
             }
             ApplyGazeAim();
@@ -286,7 +295,9 @@ namespace LHAN.Player
             rpm = Mathf.Lerp(rpm, rawRpm, 1f - Mathf.Exp(-dt / CrankEmaSeconds));
 
             float turnRate = hub != null ? hub.HeadGestures.SteeringTurnRate : 0f;
-            yaw = Mathf.Repeat(yaw + Mathf.Clamp(turnRate, -MaxTurnRate, MaxTurnRate) * dt + MouseLook.TakeTurn(), 360f);
+            float turn = Mathf.Clamp(turnRate, -MaxTurnRate, MaxTurnRate) * dt + MouseLook.TakeTurn();
+            if (weaponRunner != null) turn = weaponRunner.LimitTurn(turn, dt);
+            yaw = Mathf.Repeat(yaw + turn, 360f);
             transform.rotation = Quaternion.Euler(0f, yaw, 0f);
 
             float target = CrankLocomotion.SpeedAtRpm(rpm);
@@ -294,19 +305,29 @@ namespace LHAN.Player
             pedalSpeed = Mathf.MoveTowards(pedalSpeed, target, toward * dt);
             var keys = hub != null ? hub.Keys : null;
             Vector2 wanted = keys != null ? KeyVelocity(keys.Move, keys.Run) : Vector2.zero;
-            keyMove = Vector2.MoveTowards(keyMove, wanted, (wanted == Vector2.zero ? KeyBrake : KeyAccel) * dt);
+            bool running = keys != null && keys.Run && keys.Move.y > 0f;
             // The crank pushes forward; the keys add to it, but both together are never faster than the crank's top speed.
-            Vector2 local = Vector2.ClampMagnitude(keyMove + Vector2.up * pedalSpeed, Mathf.Max(RunSpeed, pedalSpeed));
-            speed = local.magnitude;
-            float effectiveSpeed = speed * SpeedMultiplier();
-            Vector2 effective = local * SpeedMultiplier();
+            Quaternion facing = Quaternion.Euler(0f, yaw, 0f);
+            Vector3 velocity = momentum.Step(facing * new Vector3(wanted.x, 0f, wanted.y), running, facing * Vector3.forward * pedalSpeed,
+                Mathf.Max(RunSpeed, pedalSpeed), dt);
+            // A blow or a raised guard slows the walk down over a few frames instead of at once.
+            slowdown = Mathf.MoveTowards(slowdown, SpeedMultiplier(), dt * 6f);
+            velocity *= slowdown;
 
             if (State != PlayerState.Dodging)
             {
-                Vector3 move = Quaternion.Euler(0f, yaw, 0f) * new Vector3(effective.x, 0f, effective.y) * dt;
+                Vector3 move = velocity * dt, before = transform.position;
                 if (!characterController.isGrounded) move.y = Gravity * dt;
                 characterController.Move(move);
+                Vector3 moved = (transform.position - before) / dt;
+                moved.y = 0f;
+                if (slowdown > 0.05f) momentum.Blocked(moved / slowdown);
+                velocity = momentum.Velocity * slowdown;
             }
+            speed = momentum.Velocity.magnitude;
+            float effectiveSpeed = velocity.magnitude;
+            if (State == PlayerState.Dodging) velocity = Vector3.zero;
+            footwork.Move(velocity);
 
             if (visual != null)
             {
@@ -318,7 +339,7 @@ namespace LHAN.Player
                     var run = RunManager.Instance;
                     fighter.Relaxed = run != null && run.State == RunState.Hub;
                     fighter.TwoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
-                    fighter.SetMove(State == PlayerState.Dodging ? Vector3.zero : new Vector3(effective.x, 0f, effective.y));
+                    fighter.SetMove(Quaternion.Inverse(facing) * velocity, 60f);
                     visual.localPosition = new Vector3(0f, defense != null ? defense.JumpOffset : 0f, 0f);
                 }
                 else
@@ -328,7 +349,7 @@ namespace LHAN.Player
                 }
             }
 
-            bool running = keys != null && keys.Run && keys.Move.y > 0f;
+            running &= speed > WalkSpeed;
             if (rpm >= 100f || running) sprintTimer += dt;
             else if (rpm < 95f) sprintTimer = 0f;
             if (State == PlayerState.Idle || State == PlayerState.Moving || State == PlayerState.Sprinting)
@@ -409,7 +430,7 @@ namespace LHAN.Player
         private void Halt()
         {
             speed = pedalSpeed = 0f;
-            keyMove = Vector2.zero;
+            momentum.Clear();
         }
 
         public static float LocomotionSpeed(float rpmValue)
@@ -427,6 +448,7 @@ namespace LHAN.Player
         private void OnDamaged(DamageInfo info)
         {
             cameraRig?.ShakePlayerHit();
+            fighter?.Flinch(info);
             if (weaponRunner == null || !weaponRunner.Committed) fighter?.Play("Hurt", 0.35f, upperOnly: true);
         }
 

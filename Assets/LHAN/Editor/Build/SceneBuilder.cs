@@ -119,36 +119,13 @@ namespace LHAN.EditorTools
             var scene = NewContentScene(SceneId.Title, out Transform content);
             BuildLighting(content);
             var camera = BuildCamera(content, "Main Camera");
-            camera.transform.SetPositionAndRotation(new Vector3(0f, 2.6f, -6.5f), Quaternion.Euler(10f, 0f, 0f));
-
-            var backdrop = new GameObject("Backdrop").transform;
-            backdrop.SetParent(content, false);
-            var floor = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            floor.name = "Floor";
-            floor.transform.SetParent(backdrop, false);
-            floor.transform.localScale = Vector3.one * 3f;
-            var heroes = new[] { "h_rogue", "h_knight", "h_barbarian", "h_ranger" };
-            for (int i = 0; i < heroes.Length; i++)
-            {
-                var hero = AssetDatabase.LoadAssetAtPath<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes/" + heroes[i] + ".asset");
-                if (hero == null || hero.modelPrefab == null) continue;
-                var model = (GameObject)PrefabUtility.InstantiatePrefab(hero.modelPrefab, backdrop);
-                model.transform.SetPositionAndRotation(new Vector3(2.6f + (i - 1.5f) * 1.25f, 0f, Mathf.Abs(i - 1.5f) * 0.45f),
-                    Quaternion.Euler(0f, 180f, 0f));
-                var animator = model.GetComponentInChildren<Animator>();
-                if (animator != null) animator.runtimeAnimatorController = hero.hubController;
-            }
-            var lamp = new GameObject("Lamp").AddComponent<Light>();
-            lamp.transform.SetParent(backdrop, false);
-            lamp.transform.position = new Vector3(2.4f, 3f, -2.4f);
-            lamp.type = LightType.Point;
-            lamp.color = new Color(1f, 0.75f, 0.45f);
-            lamp.range = 12f;
-            lamp.intensity = 6f;
+            camera.fieldOfView = 50f;
+            var stage = new GameObject("Courtyard", typeof(DungeonBuilder), typeof(TitleStage));
+            stage.transform.SetParent(content, false);
 
             BuildSceneUi(content, "HUD", "WorldOverlay", "Toasts", "Fader", "EventSystem",
-                "Screens/UiPoseNavigator", "Screens/HubScreen", "Screens/BoonChoiceScreen", "Screens/PauseMenu",
-                "Screens/RunEndScreen");
+                "Screens/UiPoseNavigator", "Screens/HubScreen", "Screens/BoonChoiceScreen");
+            Daylight.Show(Daylight.Courtyard);
             EditorSceneManager.SaveScene(scene, PathOf("Title"));
         }
 
@@ -160,8 +137,9 @@ namespace LHAN.EditorTools
             var hubRoot = new GameObject("HubRoot", typeof(DungeonBuilder));
             hubRoot.transform.SetParent(content, false);
             BuildSceneUi(content, "Toasts", "Fader", "EventSystem", "Screens/UiPoseNavigator",
-                "Screens/BoonChoiceScreen", "Screens/PauseMenu", "Screens/RunEndScreen", "HUD/HUD_Vitals",
+                "Screens/BoonChoiceScreen", "HUD/HUD_Vitals",
                 "HUD/HUD_Gold", "HUD/HUD_FloorLabel", "HUD/HUD_Minimap", "HUD/HUD_Loadout", "HUD/HUD_BossBar");
+            Daylight.Show(Daylight.Courtyard);
             EditorSceneManager.SaveScene(scene, PathOf("Hub"));
         }
 
@@ -176,6 +154,7 @@ namespace LHAN.EditorTools
             var ui = BuildSceneUi(content, "Fader", "EventSystem", "Screens/UiPoseNavigator", "Screens/HubScreen");
             var toasts = ui != null ? ui.transform.Find("Toasts") : null;
             if (toasts != null) Object.DestroyImmediate(toasts.GetComponent<Toasts>());
+            Daylight.Show(Daylight.Floor(1));
             EditorSceneManager.SaveScene(scene, PathOf("Dungeon"));
         }
 
@@ -199,7 +178,7 @@ namespace LHAN.EditorTools
             RenderSettings.ambientSkyColor = new Color(0x3A / 255f, 0x40 / 255f, 0x50 / 255f);
             RenderSettings.ambientEquatorColor = new Color(0x2C / 255f, 0x2E / 255f, 0x34 / 255f);
             RenderSettings.ambientGroundColor = new Color(0x1C / 255f, 0x1A / 255f, 0x18 / 255f);
-            return scene;
+            return scene; // Daylight replaces all of this while it is on
         }
 
         internal static void BuildLighting(Transform content)

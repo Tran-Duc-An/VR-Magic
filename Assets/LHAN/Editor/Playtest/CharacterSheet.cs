@@ -11,6 +11,55 @@ namespace LHAN.EditorTools
     /// <summary>Renders prefabs in given animator states to one PNG, to check rigs, sockets and materials by eye.</summary>
     public static class CharacterSheet
     {
+        /// <summary>
+        /// Plays the movement that leads to a pose, with the cloth following frame by frame as in the game. Dropping the cloth onto a
+        /// finished pose puts it on the wrong side of a raised thigh.
+        /// </summary>
+        public static void MoveInto(GameObject body, Animator animator, string state, float at)
+        {
+            const float dt = 1f / 60f;
+            var cloths = body.GetComponentsInChildren<LHAN.Player.ClothChains>();
+            int guard = Animator.StringToHash("Guard_1H");
+            if (cloths.Length == 0 || !animator.HasState(0, guard) || !animator.HasState(0, Animator.StringToHash(state)))
+            {
+                animator.Play(state, 0, at);
+                animator.Update(0.0001f);
+                foreach (var cloth in cloths) cloth.HangFor(60);
+                return;
+            }
+            bool walks = state.StartsWith("Guard");
+            float x = animator.GetFloat("MoveX"), z = animator.GetFloat("MoveZ");
+            animator.SetFloat("MoveX", 0f);
+            animator.SetFloat("MoveZ", 0f);
+            animator.Play(guard, 0, 0f);
+            animator.Update(0f);
+            foreach (var cloth in cloths) cloth.HangFor(20);
+            float length;
+            if (walks)
+            {
+                animator.SetFloat("MoveX", x);
+                animator.SetFloat("MoveZ", z);
+                animator.Update(0f);
+                length = Mathf.Max(0.1f, animator.GetCurrentAnimatorStateInfo(0).length);
+                int steps = Mathf.CeilToInt(Mathf.Max(1f, at) * length / dt) + (at >= 1f ? 0 : Mathf.CeilToInt(at * length / dt));
+                for (int i = steps; i >= 0; i--)
+                {
+                    animator.Play(state, 0, Mathf.Repeat(at - i * dt / length, 1f));
+                    animator.Update(0f);
+                    foreach (var cloth in cloths) cloth.Advance(dt);
+                }
+                return;
+            }
+            animator.CrossFadeInFixedTime(state, 0.08f, 0, 0f);
+            animator.Update(0f);
+            length = Mathf.Max(0.1f, animator.IsInTransition(0) ? animator.GetNextAnimatorStateInfo(0).length : animator.GetCurrentAnimatorStateInfo(0).length);
+            for (float time = 0f; time < at * length; time += dt)
+            {
+                animator.Update(dt);
+                foreach (var cloth in cloths) cloth.Advance(dt);
+            }
+        }
+
         /// <summary>Each pose is "state@normalisedTime" or "Guard_1H@0.2:0:3.6" with MoveX and MoveZ.</summary>
         public static string Render(string[] prefabs, string[] poses, string file, int cell = 220, float yaw = 205f, float size = 1.25f, float pitch = 8f)
         {
@@ -56,10 +105,8 @@ namespace LHAN.EditorTools
                             animator.SetFloat("MoveX", Number(numbers[1]));
                             animator.SetFloat("MoveZ", Number(numbers[2]));
                         }
-                        animator.Play(state, 0, Number(numbers[0]));
-                        animator.Update(0.0001f);
+                        MoveInto(instance, animator, state, Number(numbers[0]));
                         foreach (var mount in instance.GetComponentsInChildren<ShieldMount>()) mount.Place();
-                        foreach (var cloth in instance.GetComponentsInChildren<LHAN.Player.ClothChains>()) cloth.HangFor(90);
                         var baked = Bake(instance, scene);
                         camera.Render();
                         foreach (var copy in baked) { Object.DestroyImmediate(copy.GetComponent<MeshFilter>().sharedMesh); Object.DestroyImmediate(copy); }
@@ -131,9 +178,7 @@ namespace LHAN.EditorTools
                             animator.SetFloat("MoveX", Number(numbers[1]));
                             animator.SetFloat("MoveZ", Number(numbers[2]));
                         }
-                        animator.Play(parts[0], 0, Number(numbers[0]));
-                        animator.Update(0.0001f);
-                        foreach (var cloth in instance.GetComponentsInChildren<LHAN.Player.ClothChains>()) cloth.HangFor(60);
+                        MoveInto(instance, animator, parts[0], Number(numbers[0]));
                         var baked = Bake(instance, scene);
                         foreach (var copy in baked)
                         {

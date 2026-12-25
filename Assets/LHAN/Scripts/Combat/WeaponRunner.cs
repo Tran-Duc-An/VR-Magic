@@ -60,7 +60,12 @@ namespace LHAN.Combat
         private FighterAnimator fighter;
         private PlayerControllerLink link;
         private Coroutine swing;
-        private AttackType nextType = AttackType.Slash;
+        private AttackType nextType = AttackType.Slash, queuedType;
+        private float queuedAt = float.NegativeInfinity, pressedAt = float.NegativeInfinity;
+        /// <summary>How long a blade that is stopped stands still. Only the swing waits, not the game.</summary>
+        public const float StopSeconds = 0.06f;
+        /// <summary>An attack pressed this long before the next swing can start is remembered.</summary>
+        public const float QueueSeconds = 0.4f;
 
         public enum SwingPhase { None, Windup, Strike, Recover }
         public SwingPhase Phase { get; private set; }
@@ -71,11 +76,25 @@ namespace LHAN.Combat
         /// <summary>Stamina lost by a swing that touches nobody.</summary>
         public const float WhiffCost = 8f;
 
+        /// <summary>Turning is heavier while the weapon swings: the wind-up and the strike take part of it away.</summary>
+        public float LimitTurn(float degrees, float seconds)
+        {
+            if (Phase != SwingPhase.Windup && Phase != SwingPhase.Strike) return degrees;
+            bool twoHanded = inventory != null && inventory.ActiveWeapon != null && inventory.ActiveWeapon.twoHanded;
+            return MeleeRules.SwingTurn(degrees, seconds, twoHanded, Phase == SwingPhase.Strike);
+        }
+
         /// <summary>How the player moves, supplied by the player controller so combat code stays free of input.</summary>
         public interface PlayerControllerLink
         {
             bool Walking { get; }
             bool CanAttack { get; }
+            /// <summary>A fresh press may turn a held block into an attack.</summary>
+            bool CanAttackFromGuard { get; }
+            /// <summary>A swing starts, and any guard is let go. True if it answers a blow that was just stopped.</summary>
+            bool StartSwing(AttackType type);
+            /// <summary>The blade met its first body, or something that stopped it.</summary>
+            void OnBladeMet(AttackType type, bool heavy, bool stopped);
             void Push(Vector3 direction, float distance);
             void SpendStamina(float amount);
             /// <summary>False, and nothing spent, when there is not enough.</summary>
@@ -93,7 +112,23 @@ namespace LHAN.Combat
         {
             var weapon = inventory != null ? inventory.ActiveWeapon : null;
             if (weapon == null || weapon.kind != WeaponKind.Melee) return;
+            pressedAt = Time.time;
             if (swing == null) swing = StartCoroutine(SwingRoutine(weapon, type));
+            else Queue(type);
+        }
+
+        private void Queue(AttackType type)
+        {
+            queuedType = type;
+            queuedAt = Time.time;
+        }
+
+        /// <summary>Does the player want another swing now: a press just before, or the attack still held?</summary>
+        private bool WantsAnother(out AttackType type)
+        {
+            bool queued = Time.time - queuedAt <= QueueSeconds;
+            type = queued ? queuedType : nextType;
+            return queued || held && !rangedHold;
         }
 
         /// <summary>Sets the type a held attack repeats.</summary>
@@ -105,6 +140,7 @@ namespace LHAN.Combat
             if (Phase == SwingPhase.Strike || swing == null) return;
             StopCoroutine(swing);
             swing = null;
+            queuedAt = float.NegativeInfinity;
             Phase = SwingPhase.None;
             fighter?.Release();
         }
@@ -113,66 +149,103 @@ namespace LHAN.Combat
         {
             if (swing != null) StopCoroutine(swing);
             swing = null;
+            queuedAt = float.NegativeInfinity;
             Phase = SwingPhase.None;
             held = false;
         }
 
         private System.Collections.IEnumerator SwingRoutine(WeaponDef weapon, AttackType type)
         {
+            float combo = 0f; // seconds of wind-up when this swing follows straight on from a hit
             while (true)
             {
-                while (link != null && !link.CanAttack) yield return null;
+                while (link != null && !link.CanAttack && !(link.CanAttackFromGuard && Time.time - pressedAt <= QueueSeconds)) yield return null;
+                pressedAt = float.NegativeInfinity;
                 var attack = weapon.Attack(type);
                 float pace = 1f / Mathf.Max(0.25f, RateMultiplier);
+                bool riposte = link != null && link.StartSwing(type);
+                float windup = (combo > 0f ? combo : riposte && attack.combo > 0f ? Mathf.Min(attack.combo, attack.windup) : attack.windup) * pace;
+                combo = 0f;
+                queuedAt = float.NegativeInfinity;
                 Phase = SwingPhase.Windup;
                 PlayerHabits.Current.NoteSwing(type);
                 CombatEvents.RaisePlayerWindup(type);
-                fighter?.Windup(type, attack.windup * pace, link != null && link.Walking);
-                yield return new WaitForSeconds(attack.windup * pace);
+                fighter?.Windup(type, windup, link != null && link.Walking);
+                yield return new WaitForSeconds(windup);
 
                 Phase = SwingPhase.Strike;
                 AudioManager.Instance?.Play(weapon.fireSfx, transform.position);
                 CombatEvents.RaiseNoise(transform.position, 9f);
                 fighter?.Strike(type, attack.strike * pace, link != null && link.Walking);
                 if (attack.lunge > 0f) link?.Push(transform.forward, attack.lunge);
-                yield return new WaitForSeconds(attack.strike * pace * 0.5f);
-                int hits = Land(weapon, attack);
-                yield return new WaitForSeconds(attack.strike * pace * 0.5f);
+                int damage = RollDamage(attack, out bool crit);
+                int hits = 0, landed = 0, stopped = 0;
+                float wait = 0f;
+                hitbox.BeginSwing();
+                float yaw = transform.eulerAngles.y;
+                for (float done = 0f; done < 1f;)
+                {
+                    yield return null;
+                    if (wait > 0f) { wait -= Time.deltaTime; yaw = transform.eulerAngles.y; continue; }
+                    float before = done, facing = transform.eulerAngles.y;
+                    done = Mathf.Min(1f, done + Time.deltaTime / Mathf.Max(0.01f, attack.strike * pace));
+                    hits = hitbox.Sweep(weapon, attack, Team.Player, damage, crit, before, done, Mathf.DeltaAngle(yaw, facing));
+                    yaw = facing;
+                    if (hitbox.Stopped > stopped)
+                    {
+                        wait = StopSeconds;
+                        fighter?.Hold(StopSeconds);
+                        link?.OnBladeMet(type, attack.heavy, true);
+                    }
+                    else if (landed == 0 && hitbox.Landed > 0) link?.OnBladeMet(type, attack.heavy, false);
+                    stopped = hitbox.Stopped;
+                    landed = hitbox.Landed;
+                }
+
+                // A clean hit flows into the next swing, if there is breath for it.
+                bool again = WantsAnother(out var next);
+                var ready = inventory != null ? inventory.ActiveWeapon : null;
+                if (again && attack.combo > 0f && hitbox.Landed > 0 && ready == weapon && (link == null || link.CanAttack && link.TrySpendStamina(MeleeRules.ComboStamina(attack))))
+                {
+                    combo = attack.combo;
+                    type = next;
+                    continue;
+                }
 
                 Phase = SwingPhase.Recover;
                 if (hits == 0)
                 {
-                    link?.SpendStamina(WhiffCost);
+                    if (!riposte) link?.SpendStamina(WhiffCost);
                     CombatEvents.RaisePlayerWhiffed();
                 }
-                // Chaining swings is quicker than starting again; a miss always pays the full recovery.
-                bool chain = held && !rangedHold && hits != 0;
+                // Weapons without a combo recover a little sooner when they keep swinging; a miss always pays the full recovery.
+                bool chain = attack.combo <= 0f && again && hits != 0;
                 float recovery = attack.recovery * pace * (chain ? 0.7f : 1f);
                 fighter?.Recover(type, recovery, link != null && link.Walking);
                 yield return new WaitForSeconds(recovery);
                 Phase = SwingPhase.None;
                 weapon = inventory != null ? inventory.ActiveWeapon : null;
-                if (!held || rangedHold || weapon == null || weapon.kind != WeaponKind.Melee) break;
-                type = nextType;
+                if (!WantsAnother(out type) || weapon == null || weapon.kind != WeaponKind.Melee) break;
             }
             swing = null;
         }
 
-        /// <summary>Returns fighters touched: hits and blocks both count, because the blade met something.</summary>
-        private int Land(WeaponDef weapon, MeleeAttack attack)
+        /// <summary>One roll per swing, shared by everyone the blade meets.</summary>
+        private int RollDamage(in MeleeAttack attack, out bool crit)
         {
             if (hitbox == null) hitbox = gameObject.AddComponent<MeleeHitbox>();
-            bool crit = critRandom.NextDouble() < (inventory != null ? inventory.CritChance : 0.05f);
+            crit = critRandom.NextDouble() < (inventory != null ? inventory.CritChance : 0.05f);
             int damage = attack.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Melee) : 0);
             if (crit) damage *= 2;
-            damage *= ConsumeAttackMultiplier();
-            return hitbox.Swing(weapon, attack, Team.Player, damage, crit);
+            return damage * ConsumeAttackMultiplier();
         }
 
         public void BeginHold(bool ranged)
         {
             held = true;
             rangedHold = ranged;
+            if (!ranged) pressedAt = Time.time;
+            if (swing != null && !ranged) Queue(nextType);
             if (swing == null && inventory != null) inventory.Hold(ranged ? WeaponKind.Ranged : WeaponKind.Melee); // draws the one the blow needs
             FireIfReady(true);
         }

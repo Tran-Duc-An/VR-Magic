@@ -1,10 +1,13 @@
 # RELIC RUN — Game Design & Systems Architecture (LHAN)
 
-Version 1.4 · 2026-12-24 (1.4: no magic; 1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1; 1.3: dark-fantasy UI, no sound, human characters, readable melee, thinking enemies, skins) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
+Version 1.5 · 2026-12-25 (1.5: new flow, menus and transitions, daylight, natural body shapes; 1.4: no magic; 1.1: title, hero select and ability select; 1.2: one scene split into four, §5.1; 1.3: dark-fantasy UI, no sound, human characters, readable melee, thinking enemies, skins) · Owner: LHAN · Engine: Unity 6000.3, URP 17.3, macOS (Apple Silicon), Editor + standalone macOS build.
 
 This document is the **single source of truth** for the LHAN game. Implementation agents build from it ticket by ticket
 (§8). Every number, state, string, layout and file path here is final. If a value is wrong in play-testing, change it
 **here first**, then in the matching ScriptableObject asset, in the same commit.
+
+**Screens and flow (since 1.5):** `docs/UX_FLOW.md` is normative for menus, transitions, guidance and the ways between screens. Where a layout sketch
+below differs from it, `UX_FLOW.md` wins.
 
 **No magic (since 1.4).** People fight with steel, wood and their legs. There are no staffs, wands, spells, elements (fire, frost, lightning), mana or energy,
 and no wizards among heroes, enemies or bosses. Do not add any. Blades, bows, axes, powder kegs, potions and hero skills stay.
@@ -52,22 +55,17 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 |---|---|---|
 | `HubTitle` | RELIC RUN (title screen) | 12 |
 | `HubSubtitle` | A Crank Knight Situation (title screen) | 28 |
-| `TitlePrompt` | Pinch and hold to begin | 40 |
 | `HeroSelectTitle` | Pick a Hero | 16 |
-| `HeroPrompt` | Hold pinch: play as {0} | 32 |
-| `AbilityTitle` | Pick an Ability | 16 |
-| `AbilityHint` | Look or point at a card, pinch and hold | 44 |
-| `AbilityBack` | Change Hero | 12 |
-| `HubPrompt` | Pinch and hold to start pedalling | 40 |
+| `HeroPrompt` | Hold F or pinch: play as {0} | 32 |
+| `HubPrompt` | F or pinch: get ready | 40 |
 | `HubCalibrate` | Look at the relic and sit still... | 40 |
 | `HubCalibrated` | Calibrated. Your face is lovely. | 40 |
 | `HubNoCrank` | No crank found. Keys W / Shift work too. | 44 |
 | `HubNoCamera` | No camera feed. Using keyboard hands. | 44 |
 | `HubBestRun` | Best run: {0} | 24 |
 | `HubWins` | Relics returned: {0} | 24 |
-| `PauseTitle` | Catching Breath | 20 |
+| `PauseTitle` | Paused | 20 |
 | `PauseResume` | Resume | 12 |
-| `PauseRecalibrate` | Recalibrate | 12 |
 | `PauseRestart` | Restart Run | 12 |
 | `PauseQuit` | Choose Hero | 12 |
 | `AutoPauseNoFace` | Where did you go? Paused. | 32 |
@@ -75,14 +73,14 @@ All strings are `public const string`. IDs are the constant names. Max lengths a
 | `TrackingLostHand` | Hand lost - show me your hand | 32 |
 | `BuffTitle` | Pick a Boon | 16 |
 | `BuffHint` | Look or point at a card, pinch and hold | 44 |
-| `PortalPrompt` | Pinch to jump in | 24 |
-| `ChestPrompt` | Pinch to open | 24 |
-| `PickupPrompt` | Pinch: take {0} | 32 |
-| `ShopPrompt` | Hold pinch: buy {0} ({1}g) | 36 |
+| `PortalPrompt` | F or pinch: open the gate | 24 |
+| `ChestPrompt` | F or pinch: open | 24 |
+| `PickupPrompt` | F or pinch: take {0} | 32 |
+| `ShopPrompt` | Hold F or pinch: buy {0} ({1}g) | 36 |
 | `ShopBroke` | Not enough gold, legend. | 28 |
 | `RoomCleared` | Room cleared! | 16 |
 | `DoorsLocked` | Doors locked. Skeletons incoming. | 36 |
-| `FloorLabel` | {0}-{1} · {2} | 32 |
+| `FloorLabel` | Floor {0} · {2} | 32 |
 | `SkillReady` | Skill ready! | 16 |
 
 **Floor names** (`FloorName1..3`): `Bone Lobby`, `The Rattling Halls`, `Relic Penthouse`.
@@ -122,30 +120,31 @@ Weapon, skill, buff, event and hero lines are in their tables (§2.10–§2.18, 
 ### 1.3 Run flow (start to end)
 
 ```
-Title screen (app launch only)
- └─ Hub = hero select (calibrate, walk up to a hero to play as them, start portal)
-     └─ Ability select: pick 1 of the hero's 2 skills
-         └─ Starter Boon: pick 1 of 3
-             └─ Floor 1 "Bone Lobby"       : Spawn → Combat ×2 (+0–2 optional) / Chest / Special (!) → Portal
-                 └─ Boon: pick 1 of 3
-                     └─ Floor 2 "The Rattling Halls": Spawn → Combat ×2 (+1–2 optional) / Shop / Special (!) → Portal
-                         └─ Boon: pick 1 of 3
+Title (live courtyard): Dungeon Run | Campaign | How to Play | Settings | Quit
+ └─ Dungeon Run: Courtyard = hero select (walk up to a hero to play as them, walk to the gate)
+     └─ Get Ready: look, melee, ranged and 1 of the hero's 2 skills, on one screen
+         └─ Loading card → Floor 1 is built → Starter Boon: pick 1 of 3 in front of it
+             └─ Floor 1 "Bone Lobby"       : Spawn → Combat ×2 (+0–2 optional) / Chest / Special (!) → Gate
+                 └─ Curtain → Boon: pick 1 of 3
+                     └─ Floor 2 "The Rattling Halls": Spawn → Combat ×2 (+1–2 optional) / Shop / Special (!) → Gate
+                         └─ Curtain → Boon: pick 1 of 3
                              └─ Floor 3 "Relic Penthouse": Spawn → Combat ×3 (+0–1 optional) / Shop / Special (!) → Boss
-                                 └─ Victory screen → Hub (default) or Instant Restart
-Death at any point → Death screen → Hub (default) or Instant Restart
+                                 └─ Victory screen → Courtyard (default), Run it back or Main Menu
+Death at any point → Death screen → Courtyard (default), Run it back or Main Menu
 ```
 
-- The loop is Hub → ability → run → end screen → Hub. The title screen is not shown again until the app is relaunched.
+- The Campaign (`docs/CAMPAIGN_MODE.md`) starts from the same title screen: map → briefing → battle → end screen → map.
+- The title can be reached again from every pause and end screen.
 - Total boons per run: 3 (starter + after F1 + after F2).
 - **Choose Hero** is the default button on the Run End screen and returns to the Hub, with the last hero still selected.
-- Instant restart (**Run it back**): from Run End screen, pinch-hold 0.8 s → new run with a new seed and the **same hero and ability**, starting at the Floor 1 **Starter Boon** with no Hub, under 1.0 s of loading (no scene load: the run restarts inside `Dungeon.unity`, §5.1).
+- Instant restart (**Run it back**): from Run End screen, pinch-hold 0.8 s → new run with a new seed and the **same hero and ability**, starting at the Floor 1 **Starter Boon** with no Hub, behind a curtain of about 1.6 s (no scene load: the run restarts inside `Dungeon.unity`, §5.1).
 - No meta-progression. All 4 heroes and all 8 abilities are available from the first launch. The Hub shows best time and win count only, and the game remembers the last hero and ability (`PlayerPrefs`, §5.11).
 
 ### 1.4 Run duration & pacing targets
 
 | Segment | Target time | Rule that enforces it |
 |---|---|---|
-| Hub → first boon | 0:20 keeping the same hero, 0:40 changing hero | Calibration 2.0 s; start portal 8 m from spawn; last hero and ability are preselected. |
+| Hub → first boon | 0:20 keeping the same hero, 0:40 changing hero | Calibration 2.0 s; the gate stands straight ahead of the spawn; last hero, gear and skill are preselected. |
 | Floor 1 | 2:00 | 2–4 combat rooms × 2 waves; room 28 m. |
 | Floor 2 | 2:30 | 3–4 combat rooms × 3 waves. |
 | Floor 3 incl. boss | 3:00 | 3–4 combat rooms × 3 waves + boss ≈ 1:30. |
@@ -164,7 +163,7 @@ Pacing rules:
 | Combat rooms never require movement to progress waves; the player can fight standing still. | — | Enemies come to the player (§2.14). |
 | Max continuous combat per room | ≤ 60 s typical; wave timer forces next wave at 20 s so rooms never stall. | `WaveDirector` |
 | Rest beat between rooms | Cleared rooms: no enemies; doors open. | `RunManager` |
-| Boon and ability screens | Game time frozen; crank input ignored. Natural leg rest of 5–15 s. | `RunManager` (`BoonChoice`, `AbilitySelect`) |
+| Boon screen | Game time frozen; crank input ignored. Natural leg rest of 5–15 s. | `RunManager` (`BoonChoice`) |
 | Gesture rest | Melee and ranged are **hold** gestures (Fist, Point) — no repeated flicking. Any hand can be the active hand (§2.3); the other arm rests. | `GestureRouter` |
 | Fatigue nudge | If average cadence over last 60 s < 25 RPM during combat, show toast "Legs tired? Keys work too." once per run. | `HudToasts` |
 | Session cap reminder | After 3 consecutive runs (≈25 min) show "Great session. Stretch your legs!" on the Run End screen. | `RunEndScreen` |
@@ -179,14 +178,18 @@ stateDiagram-v2
     Hub --> Calibrating: first face frame OR menu Recalibrate
     Calibrating --> Hub: 2.0 s stable capture
     Hub --> Hub: hero picked (swap in place)
-    Hub --> AbilitySelect: start portal entered (pinch-hold 0.8 s)
-    AbilitySelect --> BoonChoice: ability picked (new run), Dungeon scene loaded
-    AbilitySelect --> Hub: Change Hero
-    BoonChoice --> FloorLoading: boon picked
-    FloorLoading --> FloorPlay: generation + spawn done
+    Title --> CampaignMap: Campaign
+    CampaignMap --> WarBriefing: battle picked
+    WarBriefing --> FloorPlay: battle scene loaded
+    Hub --> Loadout: gate opened (F or pinch)
+    Loadout --> FloorLoading: Start the Run, Dungeon scene loaded
+    Loadout --> Hub: Esc
+    FloorLoading --> BoonChoice: generation + spawn done
+    BoonChoice --> FloorPlay: boon picked
+    Hub --> Paused: pause input
     FloorPlay --> RoomCombat: player enters uncleared combat room
     RoomCombat --> FloorPlay: last wave cleared
-    FloorPlay --> BoonChoice: portal used (floor 1 or 2)
+    FloorPlay --> FloorLoading: gate used (floor 1 or 2), behind the curtain
     FloorPlay --> BossIntro: boss room entered (floor 3)
     BossIntro --> BossFight: 2.5 s title card
     BossFight --> Victory: boss HP = 0
@@ -198,10 +201,13 @@ stateDiagram-v2
     Paused --> FloorPlay: resume (returns to previous state)
     Victory --> Hub: Choose Hero (default), Hub scene loaded
     Death --> Hub: Choose Hero (default), Hub scene loaded
-    Victory --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
-    Death --> BoonChoice: Run it back (new seed, floor 1, same hero and ability)
-    Paused --> BoonChoice: Restart Run (confirmed)
-    Paused --> Hub: Choose Hero, Hub scene loaded
+    Victory --> FloorLoading: Run it back (new seed, floor 1, same hero and ability)
+    Death --> FloorLoading: Run it back (new seed, floor 1, same hero and ability)
+    Paused --> FloorLoading: Restart Run (confirmed)
+    Paused --> Hub: Choose Hero (confirmed), Hub scene loaded
+    Paused --> Title: Main Menu (confirmed)
+    Victory --> Title: Main Menu
+    Death --> Title: Main Menu
 ```
 
 Transition table (normative). **Load X** means `SceneFlow.Load(X)` (§5.1): the state changes only when the new scene is ready, and input is ignored until then. Rows without it stay in the same scene.
@@ -212,25 +218,25 @@ Transition table (normative). **Load X** means `SceneFlow.Load(X)` (§5.1): the 
 | Title | Hub | Pinch-hold 0.8 s, Enter, or click | **Load Hub**: build the Hub area (§3.10), apply the last hero, show the Hub UI. Music continues without a restart. |
 | Hub | Calibrating | First valid `HeadPoseFrame`, or Pause ▸ Recalibrate | Show `HubCalibrate`; capture 2.0 s of head yaw/pitch/roll and gaze; store as neutral. Fails (variance yaw > 4°) → restart capture. |
 | Hub | Hub | Pinch-hold 0.8 s within 2.0 m of a hero | `RunManager.SelectHero(hero)`: the player takes that hero's model, stats and loadout, the previous hero takes the freed spot, and the hero is saved. The ability resets to the new hero's first one. |
-| Hub | AbilitySelect | Player in start portal trigger + pinch-hold 0.8 s | `Time.timeScale = 0`; show the selected hero's two skills, last used one preselected. |
-| AbilitySelect | Hub | "Change Hero" confirmed, or Esc | `Time.timeScale = 1`; player is placed at the Hub spawn. |
-| AbilitySelect | BoonChoice | Ability card confirmed | Save the ability; **Load Dungeon**; `RunContext.NewRun(seed)`; reset the player to the hero's start stats and loadout; floor = 1; boon kind = Starter. |
-| BoonChoice | FloorLoading | Boon card confirmed | Apply boon; `Time.timeScale` back to 1. |
-| FloorLoading | FloorPlay | `DungeonBuilder.Build(floorPlan)` complete | Teleport player to Spawn room centre facing the only door; play floor explore music. |
+| Hub | Loadout | Player at the gate + F or pinch | Show Get Ready (§6.6): the fighter seen from the front, last choices preselected. |
+| Loadout | Hub | Esc | The player stands in the Hub again. |
+| Loadout | FloorLoading | Start the Run | Save the choice; **Load Dungeon**; `RunContext.NewRun(seed)`; reset the player to the hero's start stats and loadout; floor = 1; boon kind = Starter. |
+| FloorLoading | BoonChoice | `DungeonBuilder.Build(floorPlan)` complete | Teleport player to Spawn room centre facing the only door; `Time.timeScale = 0`; show three boons in front of the floor. |
+| BoonChoice | FloorPlay | Boon card confirmed | Apply boon; `Time.timeScale` back to 1; on floor 1 the run clock starts; show the floor's name; play floor explore music. |
 | FloorPlay | RoomCombat | Player 2.5 m inside an uncleared Combat/Champion room | Lock doors, `WaveDirector.Begin(room)`, crossfade to combat music 0.75 s. |
 | RoomCombat | FloorPlay | `WaveDirector` reports all waves dead | Unlock doors, room cleared bonus (§2.19), `RoomCleared` toast, crossfade explore 2.0 s. |
-| FloorPlay | BoonChoice | Portal used on floor 1 or 2 | floor++; boon kind = Floor. |
+| FloorPlay | FloorLoading | Gate used on floor 1 or 2 | `SceneFlow.Curtain`: floor++, build it; boon kind = Floor. |
 | FloorPlay | BossIntro | Player 3.0 m inside boss room | Lock doors, boss `Skeletons_Awaken_Floor_Long` anim, title card 2.5 s, music hard-switch. |
 | BossIntro | BossFight | 2.5 s elapsed | Boss AI starts phase 1, boss HP bar shown. |
-| BossFight | Victory | Boss HP reaches 0 | Boss death anim 2.0 s, then Run End (victory). Save stats. |
-| any combat state | Death | Player HP reaches 0 | Player `Death_A` anim 1.5 s, slow-mo 0.3× for 1.0 s, then Run End (death). Save stats. |
-| FloorPlay/RoomCombat/BossFight | Paused | Esc / P key, both-palms 1.0 s, or no face for 3.0 s | `Time.timeScale = 0`, show Pause menu. |
+| BossFight | Victory | Boss HP reaches 0 | 1.8 s at 40 % speed, then Run End (victory). Save stats. |
+| any combat state | Death | Player HP reaches 0 | 1.5 s at 40 % speed, then Run End (death). Save stats. |
+| Hub/FloorPlay/RoomCombat/BossFight | Paused | Esc / P key, both-palms 1.0 s, or no face for 3.0 s | `Time.timeScale = 0`, show Pause menu. |
 | Paused | previous | Resume | `Time.timeScale = 1` after a 0.5 s "3-2-1" fade (unscaled). |
 | Victory/Death | Hub | "Choose Hero" (default button) | **Load Hub** (this removes the whole dungeon), with the last hero selected and at full health. |
-| Victory/Death/Paused | BoonChoice | "Run it back", or Pause ▸ Restart Run after its confirmation | No scene load. `DungeonBuilder.Clear()`, return all pooled objects, `RunContext.NewRun(newSeed)`, reset the player to the hero's start stats and loadout. Hero and ability are kept. |
-| Paused | Hub | "Choose Hero" button | Same as Victory/Death → Hub. The run is lost and no stats are saved. |
+| Victory/Death/Paused | FloorLoading | "Run it back", or Pause ▸ Restart Run after its confirmation | No scene load, behind the curtain. `DungeonBuilder.Clear()`, return all pooled objects, `RunContext.NewRun(newSeed)`, reset the player to the hero's start stats and loadout. Hero and ability are kept. |
+| Paused | Hub | "Choose Hero" button, after its question | Same as Victory/Death → Hub. The run is lost and no stats are saved. |
 
-`RunState` enum: `Boot, Title, Hub, Calibrating, AbilitySelect, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death`.
+`RunState` enum: `Boot, Title, Hub, Calibrating, AbilitySelect, BoonChoice, FloorLoading, FloorPlay, RoomCombat, BossIntro, BossFight, Paused, Victory, Death, …`. Values are only ever added at the end; `AbilitySelect` is no longer used.
 
 ### 1.7 Player state machine (`LHAN.Player.PlayerStateMachine`)
 
@@ -345,7 +351,7 @@ Rules, evaluated in this priority order (first match wins); `score` = the rule's
 Global action rules:
 1. Only one hand-driven action category runs at a time (attack, interact, swap, potion, skill). A new stable pose ends the previous category.
 2. During `Dodging` (0.25 s) no attack fires; held Fist/Point resume after the dodge without re-gesturing.
-3. During `Title`, `AbilitySelect`, `BoonChoice`, `Paused`, `Victory`, `Death` the router sends poses to the UI (§6.7) instead of combat. During `Hub` only pinch works, and it goes to the world (heroes, start portal).
+3. During `Title`, `Loadout`, `BoonChoice`, `Paused`, `Victory`, `Death` the router sends poses to the UI (§6.7) instead of combat. During `Hub` only pinch works, and it goes to the world (heroes, start portal).
 
 ### 2.4 Tracking loss fallback (normative)
 
@@ -406,8 +412,8 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 
 | Key | Simulates |
 |---|---|
-| W / A / S / D | Walk forward, left, back, right, relative to where the knight faces: 3.65 m/s, sideways ×0.85, back ×0.7. Not a simulated crank; a real crank adds forward speed |
-| Shift with W | Run, 5.95 m/s. Not sideways or backwards |
+| W / A / S / D | Walk forward, left, back, right, relative to where the knight faces: 3.2 m/s, sideways ×0.775, back ×0.575. Not a simulated crank; a real crank adds forward speed |
+| Shift with W | Run: starts at 3.8 m/s and builds up to 5.3 m/s in 1.6 s. Not sideways or backwards |
 | Mouse movement | Turns the knight and tilts the camera (`MouseLook`), 0.1° per count × *Game ▸ Mouse Speed* |
 | Option (left Alt) | Frees the mouse pointer for the menu bar and windows. Option again, or a click in the game, catches it. Menus, pauses and windows with controls free it by themselves |
 | Z | Dash the way you walk; back when standing still |
@@ -423,7 +429,7 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 | ← / → / ↑ / ↓ (or A / D for cards and buttons) | Move the selection on any screen |
 | Enter | Confirm the selection at once (no hold) |
 | Mouse Left (click, on a screen) | Select and confirm the clicked card or button |
-| Esc / P | Pause; Esc on Ability select = Change Hero |
+| Esc / P | Pause; Esc on Get Ready = back to the courtyard |
 | 0 | Recalibrate |
 | F1 | Help overlay listing every key (Big Sur rule: every key is listed) |
 
@@ -433,14 +439,15 @@ All three dashes consume a dash charge (§2.7). Without a charge, the trigger is
 |---|---|
 | Title | Enter, or click |
 | Hub: change hero (optional) | WASD and the mouse to walk up to a hero, hold F 0.8 s |
-| Hub: start | WASD and the mouse into the start portal, hold F 0.8 s |
+| Hub: start | WASD and the mouse to the gate, F |
 | Arm yourself | Up / Down row, Left / Right change, Enter on Continue |
-| Ability select, boon choice | ← / → then Enter, or click a card |
+| Get Ready | ↑ / ↓ pick a row, ← / → change it, Enter starts |
+| Boon choice | ← / → then Enter, or click a card |
 | Floors and boss | WASD move, Shift run, mouse turn, Q / E / Z dash, X duck, Space jump, K or C block, J / U / I or Left / wheel melee, L or Right ranged, F interact, 1 swap, 2 potion, 3 skill |
 | Run End | Enter = Choose Hero (back to the Hub); → then Enter = Run it back |
 
 - Keys work in every tracking profile at any time, with no mode switch.
-- Calibration is skipped when there is no face, and never blocks the start portal.
+- Calibration is skipped when there is no face, and never blocks the gate.
 - A missing camera or crank shows `HubNoCamera` / `HubNoCrank` once and never pauses the game.
 
 Keyboard input uses the Input System (`Keyboard.current`, `Mouse.current`), never `UnityEngine.Input`.
@@ -487,7 +494,17 @@ Sprinting: rpm ≥ 100 for ≥ 0.6 s → state Sprinting (anim Running_B, camera
 
 Normative sample table (±0.05 m/s); interpolate linearly between points: 0→0 · 20→0.77 · 40→1.90 · 60→3.06 · 75→3.95 · 90→4.80 · 105→5.65 · 120→6.50.
 
-Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving along `knightForward × speed`, gravity −20 m/s². Animator float `Speed` = speed (blend: 0 Idle_A, 1.6 Walking_A, 4.0 Running_A, 6.0 Running_B).
+Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving along `knightForward × speed`, gravity −20 m/s².
+
+**Weight** (`Momentum`): the velocity belongs to the world, so turning the knight does not turn a run. It moves toward what the keys and
+the crank ask for at 17 m/s² (walk speed in about 0.2 s), stops at 20 m/s², reverses at 27 m/s², and grips only 11 m/s² at full run, so a
+sharp bend goes wide and costs speed. Lost speed, from a bend or a wall, also costs the built-up run. The crank's own 9 / 10 / 7 m/s² is
+slower than this and passes through unchanged. State multipliers fade in over about 0.1 s.
+
+**Legs** (`Stride`, `Footwork`): the clips play at the speed of the ground, up to ×1.25 quicker forwards and ×1.6 sideways. For the player
+only, `Footwork` then moves the bones, never the hit rules: planted toes stay on their spot, hips turn up to 45° into diagonal steps, and the
+body leans up to 9° into starts, stops and bends. Standing still, the feet stay down while the chest turns at once; when a foot is 55° or
+0.24 m behind, the feet follow one at a time (0.15–0.26 s a step). It lets go during jumps, dodges, ducks, whole-body attacks and death.
 
 ### 2.9 Damage model
 
@@ -502,22 +519,29 @@ Movement uses `CharacterController` (slope 35°, step 0.3 m, skin 0.05) moving a
 
 ### 2.10 Weapons catalog (`WeaponDef` assets in `Assets/LHAN/ScriptableObjects/Weapons/`)
 
-Changed in v1.3. Every melee weapon has three swings; each is wind-up / strike / recovery, reach from the body centre, damage. The blow lands
-halfway through the strike. Timings aim at the pace of Chivalry 2 (about one sword blow per second; heavy weapons near two seconds); they are our
-own numbers, set by play, not copied values. Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
+Changed in v1.3. Every melee weapon has three swings; each is wind-up / strike / recovery, reach from the body centre, damage. The player's
+blade hurts all through the strike: each body is judged once, at the moment the blade in the animation gets to it (`MeleeRules.BladeTouches`), so a slash
+goes from right to left and turning into it lands sooner. The Rusty Sword follows the timings of Chivalry 2 (`docs/CHIVALRY_COMBAT_RESEARCH.md`):
+quick to start, long in the swing, long to recover from a miss. The others follow their nearest Chivalry 2 weapon the same way, with 0.10 s added
+to the wind-up: Dao = Falchion, Spear = Spear, Halberd = Halberd, Truong Dao = Greatsword, Greataxe and Bonk Hammer = Maul and War Axe. Our own: the
+daggers are faster than any, and two-handed combos wait longer (0.25–0.45 s) so that heavy blades do not out-damage everything. A combo costs 15
+stamina for the Rusty Sword and more or less for longer or shorter ones (`ComboStamina`). Meshes: `Art/Characters/Weapons/<id>.fbx`; icons: `Resources/LHAN/WeaponIcons/<id>.png`.
 
 | id | Name | Kind | Swings, or shot | Stamina per shot | Rarity | Price | Flavor |
 |---|---|---|---|---|---|---|---|
-| `w_rusty_sword` | Rusty Sword | Melee, one hand | Slash 0.45/0.25/0.45 s, 2 m, 9 · Overhead 0.52/0.25/0.52 s, 2 m, 12 · Thrust 0.42/0.25/0.48 s, 2.4 m, 9 | 0 | Starter | — | Smells like old victories. |
-| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.28/0.2/0.3 s, 1.5 m, 5 · Overhead 0.32/0.2/0.34 s, 1.5 m, 6 · Thrust 0.26/0.2/0.32 s, 1.8 m, 5 | 0 | Common | 25 | Stabby, then stabbier. |
-| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.72/0.3/0.75 s, 2.2 m, 18 · Overhead 0.8/0.3/0.85 s, 2.2 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 12 | 0 | Rare | 45 | Problems? Bonk. Solved. |
-| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.65/0.3/0.7 s, 2.8 m, 13 · Overhead 0.7/0.3/0.75 s, 2.8 m, 17 heavy · Thrust 0.55/0.28/0.6 s, 3.4 m, 13 | 0 | Rare | 45 | Long stick. Long reach. Long story. |
-| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.75/0.32/0.8 s, 2.4 m, 18 · Overhead 0.82/0.32/0.85 s, 2.4 m, 24 heavy · Thrust 0.6/0.28/0.65 s, 2.1 m, 11 | 0 | Epic | 70 | Personal space enforcer. |
+| `w_rusty_sword` | Rusty Sword | Melee, one hand | Slash 0.25/0.425/0.75 s, 2 m, 9 · Overhead 0.25/0.4/0.75 s, 2 m, 12 · Thrust 0.325/0.3/0.75 s, 2.4 m, 9 · Combo 0.225 s | 0 | Starter | — | Smells like old victories. |
+| `w_twin_daggers` | Twin Daggers | Melee, one hand | Slash 0.25/0.3/0.45 s, 1.5 m, 5 · Overhead 0.25/0.3/0.45 s, 1.5 m, 6 · Thrust 0.25/0.25/0.45 s, 1.8 m, 5 · Combo 0.15 s | 0 | Common | 25 | Stabby, then stabbier. |
+| `w_bonk_hammer` | Big Bonk Hammer | Melee, two hands | Slash 0.475/0.55/1.15 s, 2.2 m, 18 · Overhead 0.85/0.55/1.3 s, 2.2 m, 24 heavy · Thrust 0.45/0.375/0.9 s, 2.1 m, 12 · Combo 0.45/0.35 s | 0 | Rare | 45 | Problems? Bonk. Solved. |
+| `w_halberd` | Hall Monitor | Melee, two hands | Slash 0.45/0.6/1.05 s, 2.8 m, 13 · Overhead 0.7/0.55/1.2 s, 2.8 m, 17 heavy · Thrust 0.5/0.37/1 s, 3.4 m, 13 · Combo 0.25 s | 0 | Rare | 45 | Long stick. Long reach. Long story. |
+| `w_greataxe` | Greataxe | Melee, two hands | Slash 0.475/0.55/1.15 s, 2.4 m, 18 · Overhead 0.725/0.55/1.25 s, 2.4 m, 24 heavy · Thrust 0.45/0.4/1 s, 2.1 m, 11 · Combo 0.4/0.3 s | 0 | Epic | 70 | Personal space enforcer. |
 | `w_crossbow` | Pocket Crossbow | Ranged | 10 dmg, 0.8/s, 18 m, 30 m/s | 14 | Common | 25 | Point. Click. Ouch. |
 | `w_longbow` | Long-ish Bow | Ranged | 15 dmg, 0.7/s, 22 m, 34 m/s, pierces 1 | 16 | Rare | 45 | Arrows sold separately (not really). |
 | `w_throw_axes` | Boomer Axes | Ranged | 12 dmg, 0.7/s, 14 m, 16 m/s, returns | 14 | Common | 25 | They always come back. Like exes. |
 
-Holding the attack repeats it. After a hit or a block the recovery is 30 % shorter; a miss pays the full recovery and 8 stamina. A block, dash or
+Holding the attack repeats it, and a press up to 0.4 s early is remembered. **Combo** (Rusty Sword): after a clean hit the next swing skips the recovery and
+starts after 0.225 s, for 15 stamina; a miss, a block or too little stamina means the full recovery. Weapons without a combo recover 30 % sooner after a hit
+or a block. A miss also costs 8 stamina. While a weapon swings, turning is heavier: 60 % is left with one hand, 52.5 % with two, and never more than 180° per
+second during the strike. A block, dash or
 stagger cancels a wind-up, never a strike. The Greataxe slash hits all around. Projectile rules: max lifetime = range / speed;
 destroyed on `Wall`/`Cover`; pooled (`ProjectilePool`, 64 per prefab). A melee blow touches at most 6 targets.
 
@@ -695,6 +719,10 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 | **Thrust** | Lane ±0.40 m, longest reach, lunges | hit | hit | **safe** | safe only if far | costs stamina |
 | **Sweep** (low) | Arc ±80° | hit | **safe** | hit | **safe** | costs stamina |
 
+- The blow counts at the moment the blade gets there, for everyone (`BladeTouches`, `Meets`): a slash passes the front about 0.3 into its strike. A
+  soldier's blade is spent at 0.6 of the strike; walking into it after that does nothing.
+- A struck body bends with the blade (`Flinch`): shoulders twist with a slash, an overhead folds it over, a thrust pushes it back. The arms lag behind the fold. The camera gives a
+  0.2 s jolt the same way (`KickSwing`), and a blade that is stopped stands still for 0.06 s. Time itself never stops.
 - A dash protects against arrows and blasts for 0.30 s. **Against a blade it gives no immunity**: only being somewhere else helps.
 - After taking damage the player cannot be hurt again for 0.5 s.
 - Poses tell the types apart at a glance: overhead = weapon above the head, slash = drawn back at the shoulder, thrust = point forward with the hand
@@ -711,6 +739,16 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 
 Stamina: 100, the yellow bar. It comes back at 20 per second, 0.9 s after the last use and not while blocking. A blow the stamina cannot pay for breaks
 the guard: full damage and 0.8 s stagger. Move speed: blocking ×0.55, ducking ×0.45, wind-up ×0.75, strike ×0.6, recovery ×0.8.
+
+**Riposte and counter** (`Parry`). The guard need not be let go first: an attack drops it, and it comes back after the swing if still held.
+
+| Answer | When | Effect |
+|---|---|---|
+| **Riposte** | Attack within 0.5 s after a blocked blow | Starts as fast as a combo; the front is guarded for free for 0.5 s; a miss costs no stamina |
+| **Counter** | Out of a held block, the **same** attack type as the blow, up to 0.35 s before it lands. Not against sweeps | The blow is stopped for no stamina, the attacker is open 0.3 s longer than after a block, the front is guarded for 0.5 s |
+| Wrong type | | Within 0.10 s of the blow it still counts as a block; any earlier, the blow hits |
+
+With the hands before a camera only the riposte works out of a held block, because raised hands twitch.
 
 **Choosing the swing.** Mouse: left button = slash, wheel up = thrust, wheel down = overhead. Fist: raised above the eyes = overhead, low in front of the
 belly (1.6 face heights under the face) = thrust, anywhere between = slash. The choice is made when the fist closes.
@@ -735,7 +773,7 @@ own reaction time (0.25–0.40 s), never reads input, and every blow keeps its v
 
 ### 2.24 Skins and starting weapons (`LHAN.Core.Loadout`, `SkinDef`)
 
-After the start portal and before ability select the player arms: **any skin**, **one melee weapon** and **one ranged weapon**. Every skin and weapon is
+At the gate, on the Get Ready screen, the player arms: **any skin**, **one melee weapon** and **one ranged weapon**. Every skin and weapon is
 open from the first launch and fits every hero. A skin changes only the model. Choosing another hero in the Hub resets all three to that hero's own
 (§2.20). The choice is saved (`LHAN.Skin.v1`, `LHAN.Melee.v1`, `LHAN.Ranged.v1`); an id that no longer exists falls back to the hero's own. Heroes whose
 first weapon is ranged (Ranger) start with the ranged one in hand.
@@ -960,14 +998,14 @@ L . . . + . . . L
 Hub (`HUB1`, 7×7, not part of floors):
 ```
 L . . . . . L
+. . . O . . .
+. . N . N . .
 . N . . . N .
-. . . . . . .
 . . . @ . . .
 . . . . . . .
-. N . O . N .
 L . . . . . L
 ```
-`@` = player spawn, facing north. `O` = start portal (same build as PO1 `@`) at tile (3,5), 8 m south of the spawn; the player turns around (head yaw) and pedals in: a natural tutorial for steering + crank. `N` = the four heroes not being played (§3.10).
+`@` = player spawn, facing north. `O` = the gate, straight ahead of the spawn, so the way into a run is the first thing you see. `N` = the four heroes not being played (§3.10).
 
 ### 3.7 Transform rules
 
@@ -987,7 +1025,14 @@ L . . . . . L
 
 **Flow field** (`RoomFlowField`): when a combat room is entered, bake a 1 m grid over the interior: blocked cells = overlap with `Cover` or `Wall` colliders (Physics.CheckBox 0.45 m half-extents). BFS distance field from the player cell, rebuilt every 0.25 s (≤ 36 × 36 = 1 296 cells, BFS < 0.2 ms). Enemies move toward the lowest neighbour (8-neighbourhood), blended with separation. No NavMesh package is used.
 
-### 3.9 Atmosphere & rendering (Dark Souls mood)
+### 3.9 Atmosphere & rendering
+
+**Daylight stage (now).** Every place is sunny and well lit, so mistakes are easy to see. `DaylightDef` (`Resources/LHAN/Daylight.asset`) holds one look per place
+(sun, sky, ambient, fog, volume) and the switch `everywhere`; `Daylight.Show(id)` applies it. The courtyard and floors use their own look, battles use `battle` while
+`everywhere` is on. Volume profile: `Settings/LHAN_Volume_Day.asset`.
+
+The dark mood below is the later target and is not applied now.
+
 
 | Setting | Value |
 |---|---|
@@ -1007,15 +1052,15 @@ Pipeline asset rule: the project's URP assets in `Assets/Settings/` are **never 
 - Lives in its own scene, `Hub.unity` (§5.1).
 - Built from `HUB1` with the F1 materials and banners `banner_shield_red`.
 - The player is always one of the 4 heroes (§2.20): the last one played, or the Crank Knight on first launch. The other 3 stand on the `N` tiles (`Idle_A`/`Idle_B`, facing the centre), in §2.20 table order.
-- Within 2.0 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
+- Within 2.6 m of a hero, the hero card (§6.6) and `HeroPrompt` appear:
   - **Pinch-hold 0.8 s** = play as that hero. The two swap: the player's model, stats and loadout change on the spot, and the previous hero appears on that `N` tile. Plays `UiConfirm`; the new hero plays `Cheering` once.
   - **Pinch tap** = speech bubble (`panel_parchment_clean`) with one random line:
     - Crank Knight: "I was here first. Technically." / "Pedals are just stairs that gave up."
     - Barbarian: "Pedal harder. Then pedal more." / "I bench-pressed a skeleton once."
     - Ranger: "Tilt your head to dodge. Like a pigeon." / "Look at what you want to hit. Eyes are aim."
     - Rogue: "Shops take gold. Skeletons drop gold. Circle of life." / "Thumbs up drinks a potion. Very positive."
-- Start portal at `O`. Entering it: `HubPrompt` + pinch-hold 0.8 s → Ability select. A player happy with their hero can go straight there.
-- Hub shows a stone plaque (Halloween / `plaque_candles`) with best time and win count (world-space TMP text).
+- The gate at `O` (`ExitGate.prefab`, the same gate that ends floors 1 and 2): F or a pinch opens Get Ready. A player happy with their hero can go straight there.
+- Dressed by `DungeonPopulator.DressCourtyard`: trees, benches and stores along the walls. The title screen shows the same courtyard (`TitleStage`).
 
 ---
 
@@ -1065,7 +1110,7 @@ Rules:
 | 8 | `kaykit-skeletons/KayKit_Skeletons_1.1_FREE.zip` | All enemies and bosses (4 characters) + enemy weapons/shields. | 4 characters + 7 props + texture |
 | 9 | `fantasy-weapons-bits/KayKit_FantasyWeaponsBits_1.0_FREE.zip` | Player weapons (§2.10). | 7 files + texture |
 | 10 | `resource-bits/KayKit_ResourceBits_1.0_FREE.zip` | `Gold_Nuggets` as gold-chest burst decor, `Stone_Chunks_Small` as rubble debris on boss slam. | 2 files + texture |
-| 11 | `kaykit-forest/KayKit_Forest_Nature_Pack_1.0_FREE.zip` | Not used: outdoor nature style clashes with the dungeon. | No |
+| 11 | `kaykit-forest/KayKit_Forest_Nature_Pack_1.0_FREE.zip` | Trees, bushes, rocks and grass around the courtyard and the floors (`Imported/Models/Forest`), since the game is in daylight. | Yes |
 | 12 | `kaykit-adventurers/KayKit_Adventurers_2.0_FREE.zip` | Playable heroes (Knight, Barbarian, Ranger, Rogue), shopkeeper (Rogue_Hooded), player weapons. | 6 characters + 8 props + textures |
 | 13 | `kaykit-dungeon-pack/KayKit_Dungeon_Pack_1.1_FREE.zip` | Every room tile, wall, door, prop, chest, coin, torch, banner. | 43 files + texture |
 | 14 | `kaykit-character-animations/KayKit_Character_Animations_1.1.zip` | All `Rig_Medium` clip FBX (8 sets). `Rig_Large` sets not used (no Large characters in the free packs). Mannequins not used. | 8 files |
@@ -1082,7 +1127,9 @@ Humanoid avatar. KayKit characters and skeletons are no longer used by any game 
 
 | Step | Where |
 |---|---|
-| Sources (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy, hair | `itch-assets/` (git-ignored) |
+| Body, face, eyes, hair (CC0, MakeHuman): MPFB 2.0.18 data and the MakeHuman system assets | `itch-assets/makehuman/` (git-ignored) |
+| Skeleton and the peasant and ranger outfit pieces (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy | `itch-assets/` (git-ignored) |
+| Recipes: the four base bodies in our T-pose, and their skin, eye and hair textures | `ArtSource/Characters/make_body.py` -> `Bodies/*.blend`, `make_skins.py` |
 | Recipes: outfit parts + armour, robes and hats grown or lathed from the body | `ArtSource/Characters/charlib.py`, `make_characters.py`, `make_vietnam.py` |
 | Weapons and shields (original) | `ArtSource/Characters/make_weapons.py` |
 | Material patterns: cloth, leather, metal, mail, scale, lamellar, fur, wicker, wood (original) | `ArtSource/Characters/make_patterns.py` |
@@ -1105,7 +1152,7 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 | `table_long_broken`, `table_medium`, `table_small`, `shelves`, `sword_shield` | Cover, events, shop pedestals. |
 | `chest`, `chest_gold`, `coin`, `coin_stack_small` | Loot. |
 | `bottle_A_labeled_brown`, `bottle_B_green`, `bottle_C_brown` | Potion pickups. |
-| `stairs` | Hub decor (behind the start portal). |
+| `stairs` | Hub decor. |
 | `floor_tile_grate_open` | Healing Puddle event floor. |
 
 **Adventurers** (`Characters/fbx/` → `Imported/Models/Characters/`; `Assets/fbx(unity)/` → `Imported/Models/Adventurers/`), atlases `knight_texture.png`, `barbarian_texture.png`, `mage_texture.png`, `ranger_texture.png`, `rogue_texture.png`:
@@ -1135,8 +1182,20 @@ Source root inside each zip is the `fbx(unity)` folder where it exists (pre-scal
 **Clothes.** `ClothRigBuilder` (editor) finishes every character when its prefab is built: it sorts the separate pieces of the model from the skin outwards around the
 torso and each limb, moves each layer 6 mm clear of the one beneath, drops inner faces nobody can see, and skins skirts, sashes and capes to rings of cloth bones.
 `ClothChains` moves those bones with gravity and lag, and keeps them outside the legs and above the floor. All layers of a skirt share the bones, so they cannot cross.
+The material in a piece's name decides how it moves: plate (`P_metal_…`) is fixed to one bone and never bends, scale, lamellar, mail and leather are stiffer and heavier, and only
+cloth flows. Shoulder caps are the exception: they bend with the shoulder. The solver cuts every frame into equal steps, so cloth stays still at any frame rate (`ClothTests`).
+A skirt ring may open to 1.6 times its width, as slits and spare cloth allow; a ring that cannot open climbs to the waist on a run. No strip folds back on itself (soft for cloth, stiff for plates), and thigh and shin each push only the cloth on their own side of the knee.
+`ArtSource/Characters/tailor.py` fits collars, belts and skirts to the measured body. `OutfitLab.Go` (Unity batch mode) measures bare skin, holes and shake for every character.
 Ready-made outfit pieces (Ranger, Rogue) already fit each other and are left where they are. Under every domestic outfit lies a thin lining where the body was cut away, and a flat ring closes the top of each skirt, so no gap shows an empty shell. `CharacterSheet.Holes` measures this and `ClothTests` fails above 0.6 percent. The `LHAN/Build` commands are disabled during Play.
 The finished meshes are in `Art/Characters/ClothMeshes`. *LHAN ▸ Build ▸ Rebuild Prefabs* makes them again.
+
+**Body shape.** The bodies are realistic adults from the MakeHuman data, not stylised ones. `make_body.py` makes four: `M` (fit man, 1.80 m), `B` (big man: barbarian, Bone
+Brute), `V` (the same man with a Vietnamese face, all domestic skins) and `F` (woman, 1.72 m). Change height, muscle, weight or face in its `LOOK` table. Each body is posed to
+the T-pose of our skeleton, so all animations still work. `charlib.py` moves the ready-made outfit pieces from their old body to the new one and grows all other clothes from the
+new skin. A plate worn on both legs must be two separate pieces: a joined one follows a single thigh (`cuisses`).
+
+To rebuild after a change: `make_body.py`, `make_characters.py` and `make_vietnam.py` in Blender, copy the FBX files to `Art/Characters/Models`, then *Rebuild Prefabs*, then
+the campaign commanders, then `ClothTests`.
 
 ### 4.4 Animation mapping (Humanoid, one controller for every fighter)
 
@@ -1145,7 +1204,7 @@ gives it, so what the player sees is what the rules use.
 
 | Layer | State | Clip | Source |
 |---|---|---|---|
-| Base | `Guard_1H`, `Guard_2H`: 2D blend on `MoveX`, `MoveZ` (m/s) | Guard, Step_F/B/L/R at 1.4, Jog at 3.6, Sprint at 6.2 | Own; Jog and Sprint: UAL |
+| Base | `Guard_1H`, `Guard_2H`: 2D blend on `MoveX`, `MoveZ` (m/s) | Guard, Step_F/B/L/R at 1.46, Jog at 6.3, Sprint at 9.4, the measured speed of each clip. `MoveRate` sets the pace (`Stride`) | Own; Jog and Sprint: UAL |
 | Base | `Relaxed` (Hub): 1D blend | Idle, Walk, Jog, Sprint | UAL |
 | Both | `<Slash, Overhead, Thrust, Sweep>_<1H, 2H>_<Windup, Strike, Recover>` | One 60-frame clip per attack and grip, cut at frames 24 and 36 | Own |
 | Both | Block, BlockHit, Duck (1H, 2H), Dash_L/R/B/F, Jump, Stagger, Bow | same | Own |
@@ -1305,7 +1364,7 @@ Assets/LHAN/
 │  ├─ Dungeon/     DungeonGraphGenerator, FloorPlan, RoomBuilder, CorridorBuilder, DoorController, WaveDirector,
 │  │               RoomFlowField, RoomRuntime, Interactables/ (Chest, Portal, ShopPedestal, EventObject, Npc)
 │  ├─ UI/          Strings, UiTheme, HudController, Minimap, CrankGauge, HandPoseChip, BoonChoiceScreen, PauseMenu,
-│  │               RunEndScreen, TitleScreen, HubScreen, AbilitySelectScreen, Toasts, Prompt, DamageNumbers, WorldReticle, UiPoseNavigator
+│  │               RunEndScreen, TitleScreen, HubScreen, LoadoutScreen, SettingsScreen, ConfirmDialog, LoadingCard, Objective, ControlTips, Toasts, Prompt, DamageNumbers, WorldReticle, UiPoseNavigator
 │  └─ Audio/       AudioManager, MusicDirector, ProcSfx, SfxRecipe, SfxId
 ├─ Editor/                         asmdef LHAN.Editor (Editor only, refs LHAN.Runtime)
 │  ├─ Import/      ItchImporter, ImportManifest.json, LHANImportPostprocessor
@@ -1333,14 +1392,14 @@ Required packages (verified in P0.2, not added by this project): `com.unity.inpu
 
 #### Scenes
 
-The game is split into four scenes. **Never put the whole game in one scene**: each scene owns only what it needs, can be
+The game is split into four scenes, plus one per battle (`docs/CAMPAIGN_MODE.md`). **Never put the whole game in one scene**: each scene owns only what it needs, can be
 opened and tested alone, and is removed completely when the player leaves it.
 
 | Scene | Build index | Loaded | Owns | Run states |
 |---|---|---|---|---|
 | `Boot.unity` | 0 | At launch, never unloaded | Services, tracking, audio, fader, toasts | `Boot` |
-| `Title.unity` | 1 | Once per launch | Title screen and its backdrop | `Title` |
-| `Hub.unity` | 2 | Each visit to hero select | Hub room, heroes, start portal, ability select | `Hub`, `Calibrating`, `AbilitySelect` |
+| `Title.unity` | 1 | At launch and for Main Menu | Title screen over the live courtyard, campaign map, briefing | `Title`, `CampaignMap`, `WarBriefing` |
+| `Hub.unity` | 2 | Each visit to hero select | Courtyard, heroes, gate, Get Ready, pause | `Hub`, `Calibrating`, `Loadout` |
 | `Dungeon.unity` | 3 | Each time a run starts from the Hub | Floors, enemies, boss, pools, HUD, boon, pause and run end screens | `BoonChoice` to `Death` |
 
 The three floors and the boss room share `Dungeon.unity`. They are generated from a seed and differ only by `FloorRecipe`, so
@@ -1359,7 +1418,7 @@ Title
 └─ Content                   (saved inactive)
    ├─ Lighting               (Directional Light, Global Volume → LHAN_Volume)
    ├─ Main Camera            (fixed view, URP)
-   ├─ Backdrop               (static HUB1 dressing, no gameplay scripts)
+   ├─ Courtyard              (DungeonBuilder + TitleStage: HUB1 and the four heroes, built at runtime)
    └─ UI                     (Canvas: TitleScreen)
 
 Hub
@@ -1369,7 +1428,7 @@ Hub
    ├─ CameraRig              (ThirdPersonCameraRig) → YawPivot → PitchPivot → Main Camera (URP)
    ├─ Player                 (CrankKnight.prefab instance)
    ├─ HubRoot                (DungeonBuilder; HUB1 built at runtime, §3.10)
-   └─ UI                     (Canvas: HubScreen, AbilitySelectScreen, HandPoseChip, CrankGauge, WorldOverlay)
+   └─ UI                     (Canvas: HubScreen, LoadoutScreen, HandPoseChip, CrankGauge, WorldOverlay)
 
 Dungeon
 ├─ SceneContext              (id = Dungeon; references to Player, CameraRig, DungeonBuilder, WaveDirector)
@@ -1385,13 +1444,13 @@ Dungeon
 **Scene change** (`SceneFlow.Load`, the only code allowed to load or unload a scene):
 
 1. Ignore the call and return `false` if a load is already running. Block all game and UI input until step 6.
-2. Fade to black, 0.2 s unscaled.
+2. Close the curtain, 0.25 s unscaled; into the dungeon or a battle with a loading card (`docs/UX_FLOW.md` §4).
 3. Unload the current content scene, then `Resources.UnloadUnusedAssets`. At most one content scene is ever loaded.
 4. Load the new scene with `LoadSceneAsync(…, LoadSceneMode.Additive)` and make it the active scene, so its fog and ambient settings apply and new objects are created in it.
 5. Set `Time.timeScale = 1`, activate the scene's `Content`, then call `onReady`. `RunManager` applies the hero and changes `RunState` here, never earlier.
-6. Fade in, 0.2 s unscaled.
+6. Open the curtain, 0.25 s unscaled, and not before the card has stood for 1.1 s.
 
-A scene change takes under 1.5 s, both fades included. Run it back, Restart Run and moving between floors stay inside
+A plain scene change takes under 1.5 s, one with a loading card about 2 s. Run it back, Restart Run and moving between floors stay inside
 `Dungeon.unity` and load no scene.
 
 **Rules**
@@ -1450,9 +1509,10 @@ namespace LHAN.Core
         public RunContext Context { get; } = new RunContext();
         public void LeaveTitle();                    // Title → Hub
         public void SelectHero(HeroDef hero);        // Hub only; applies and saves the hero, resets Skill to hero.skills[0]
-        public void OpenAbilitySelect();             // Hub → AbilitySelect (start portal)
-        public void CancelAbilitySelect();           // AbilitySelect → Hub
-        public void SelectSkill(HeroSkillDef skill); // AbilitySelect; saves the skill, then StartRun()
+        public void OpenLoadout();                   // Hub → Loadout (the gate)
+        public void CancelLoadout();                 // Loadout → Hub
+        public void StepLoadout(int row, int direction); // look, melee, ranged, hero skill
+        public void ConfirmLoadout();                // saves the choice, then StartRun()
         public void StartRun(int? seed = null);   // seed null → Environment.TickCount
         public void RequestPause(); public void Resume(); public void RestartRun(); public void BackToHub();
         public void NotifyRoomEntered(RoomRuntime room); public void NotifyRoomCleared(RoomRuntime room);
@@ -2027,9 +2087,9 @@ Changed in v1.3. The **look** follows Chivalry 2: dark iron and brass, a round h
 |---|---|---|---|
 | Vitals | `HUD_Vitals.prefab` | `crest_<hero>`, `bar_worn_*`, `pip_shield` | Round crest of the hero. Health bar with `6 / 6`, stamina bar. One shield pip per armour point (up to 8, then a number). After a hit the lost part stays visible, then drains. |
 | Gold | `HUD_Gold.prefab` | `panel_tooltip`, `disc` | Coin and amount. |
-| Floor label | `HUD_FloorLabel.prefab` | `header_ribbon_gold` | `Strings.FloorLabel`; the room name replaces it for 1.5 s on entry. Hidden in menus and boss fights. |
+| Floor label | `HUD_FloorLabel.prefab` | `header_ribbon_gold` | `Strings.FloorLabel`; the objective line stands below it (`docs/UX_FLOW.md` §5); the room name replaces it for 1.5 s on entry. Hidden in menus and boss fights. |
 | Minimap | `HUD_Minimap.prefab` | `minimap_square_frame` | Rooms on a 56-unit pitch, corridors 8-unit brass lines. Revealed = visited or next to a visited room. Centred on the current room. |
-| Crank gauge | `HUD_CrankGauge.prefab` | `panel_tooltip`, `ring` | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. |
+| Crank gauge | `HUD_CrankGauge.prefab` | `panel_tooltip`, `ring` | Semicircle 0–140 RPM, needle smoothed 0.1 s; sprint zone 100–140 tinted #FF9500; text `72 RPM · 4.1 m/s`; "NO CRANK" (#C93400) when crank stale; 2 dodge pips (●/○) below, recharge fill. Without a crank only the dodge pips show. |
 | Hand chip | `HUD_HandChip.prefab` | `panel_tooltip` | Pose name (28 px), live 21-point skeleton (UI line mesh, 2-unit lines, joints 6-unit dots, colour by pose §5.6), tracking dot green (conf ≥ 0.7) / orange (lost 0.25–1 s or conf < 0.7) / red (lost > 1 s); radial hold ring (`Image` Radial360, #FF9500) for any hold threshold (Victory 0.3 s, ThumbsUp 0.5 s, Horns 0.4 s, Pinch-hold 0.8 s). Active-hand label "R" / "L". |
 | Loadout | `HUD_Loadout.prefab` | `disc` + `minimap_circle_frame` | Big round button = active weapon, with its name below. Around it: secondary weapon (key 1), hero skill, potion with count. A dark wedge covers the skill while it cools down. |
 | Boss bar | `HUD_BossBar.prefab` | `boss_bar_frame`, `bar_worn_boss` | Name above, white marks at 60 % and 25 %, phase below. |
@@ -2042,21 +2102,9 @@ No HUD element may overlap another at 1280×720, 1920×1080, 2560×1440 and 3840
 
 ### 6.4 Pause menu (working style)
 
-```
-           ┌──────────── panel_stone_ornate, 760×680, centred ────────────┐
-           │  Catching Breath                                   (56 px)   │
-           │  [ Resume        ]   btn_primary 480×72                        │
-           │  [ Recalibrate   ]                                             │
-           │  [ Restart Run   ]   (both ask: "This run is lost." —            │
-           │  [ Choose Hero   ]    safe default = Cancel; Big Sur §11)      │
-           │  ─────────────                                                │
-           │  (volume rows come back with the sound stage, §5.10)          │
-           │  Hand   [Right | Left]  toggle_off/on                          │
-           │  Input  [Live rig ▾]    Live rig / Video sim / Keyboard        │
-           │  Seed 184467 · F1 help                         (28 px, #6E6E73)│
-           └──────────────────────────────────────────────────────────────┘
-```
-Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand height selects rows (§6.7); pinch-hold confirms; keyboard arrows + Enter; mouse.
+Rows, start row and questions: `docs/UX_FLOW.md` §3. Panel `panel_stone_ornate` 760×900 (580 high in the courtyard), rows 520×84 on a 98 pitch; the place and
+run time above, the boons you hold below. Background: full-screen black at 62 %. Navigation: head yaw or hand height selects rows (§6.7); pinch-hold confirms; arrows +
+Enter; mouse.
 
 ### 6.5 Boon choice (greeting style)
 
@@ -2065,7 +2113,7 @@ Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand 
      ┌──── card 440×600 ────┐  ┌──── card ────┐  ┌──── card ────┐      gap 48, centred
      │   icon 128×128       │  │              │  │              │      panel_stone_ornate
      │   Thick Bones (42)   │  │              │  │              │      selected: brighter,
-     │   COMMON (28, grey)  │  │              │  │              │      scale 1.06, others 0.94 alpha 0.7
+     │   COMMON (28, grey)  │  │              │  │              │      scale 1.06, others 0.94, darker
      │   Max HP +1 and      │  │              │  │              │
      │   heal 1  (28)       │  │              │  │              │
      │   "Calcium-          │  │              │  │              │
@@ -2073,41 +2121,35 @@ Background: full-screen #000000 at 55 % (no blur). Navigation: head yaw or hand 
      │    italic, #6E6E73)  │  │              │  │              │
      │   [hold ring]        │  │              │  │              │
      └──────────────────────┘  └──────────────┘  └──────────────┘
-                 Look or point at a card, pinch and hold   (28 px, y 980)
+                 BuffHint   (28 px, y 980)
 ```
 Game time is paused (`timeScale 0`), music `Music_Boon`. Cards animate in left to right, 120 ms apart.
 
-### 6.6 Title, Hub, Ability select and Run End (greeting style)
+### 6.6 Title, Hub, Get Ready and Run End (greeting style)
 
-**Title** — a dark strip 860 wide on the left holds `HubTitle` (112), `HubSubtitle` (36), the brass divider, a PLAY button with hold bar and `TitlePrompt`; the four heroes stand in view on the right. Nothing else: calibration and tracking status belong to the Hub.
+**Title** — a dark side at the left fades into the live courtyard, where the four heroes stand. On it: `HubTitle` (112), `HubSubtitle` (36), the brass divider and five rows:
+Dungeon Run and Campaign with one line of progress each, How to Play, Settings, Quit.
 
-**Hub (hero select)** — the Hub is a 3D room; the overlay shows: top-centre `HeroSelectTitle` (56 px); bottom-centre status card (`panel_stone_ornate` 720×200): calibration line (`HubCalibrate` / `HubCalibrated`), tracking line ("Camera OK · Crank OK" with green/red dots), `HubPrompt` with pinch glyph; top-right plaque: `HubBestRun`, `HubWins`. No other HUD elements in the Hub except the hand chip and crank gauge (so players learn them).
+**Hub (hero select)** — the Hub is a 3D courtyard. The overlay shows the objective line, the marker on the gate, and at the top right `HubBestRun` and `HubWins`.
 
-*Hero card* (`panel_stone_ornate` 480×580, left edge x 36, vertically centred) shows the hero within 2.0 m, or the current hero when none is near: name (42 px) · tagline (28 px, italic) · HP and Armor rows with number and bar (bars scaled to 8 and 4) · two weapon icons (64×64) · the two skill names (28 px).
+*Hero card* (`panel_stone_ornate` 480×580, left edge x 36, vertically centred) shows the hero within 2.6 m, and nothing when none is near: name (42 px) · tagline (28 px, italic) · HP and Armor rows with number and bar (bars scaled to 8 and 4) · two weapon icons (64×64) · the two skill names (28 px).
 
-**Arm yourself** (`LoadoutScreen`, state `Loadout`) — a dark strip 860 wide on the left with three rows (skin, melee, ranged) and a Continue button, selected on open. The fighter stands live on the right, seen from the front, holding the weapon of the selected row. Up / Down pick a row, Left / Right change it, Enter continues, Esc goes back. By hand: raise or lower the hand to a row, hold a pinch to step it.
+**Get Ready** (`LoadoutScreen`, state `Loadout`) — a dark side at the left with four rows (look, melee, ranged, hero skill) and *Start the Run*. The fighter stands live on
+the right, seen from the front, holding the weapon of the selected row. Up / Down pick a row, Left / Right change it, Enter starts, Esc goes back. By hand: raise or lower
+the hand to a row, hold a pinch to step it.
 
-**Ability select** — same layout, sizes and animation as Boon choice (§6.5), title `AbilityTitle`, hint `AbilityHint`. Three cards:
-
-| Card | Content |
-|---|---|
-| Left | Skill 1: icon, name, `15 s cooldown`, effect line, flavor |
-| Middle | Skill 2: same |
-| Right | `AbilityBack`: the hero's portrait-style name card, returns to the Hub |
-
-The last used skill is selected on open. The right card is never selected on open.
-
-**Run End** — centred column 760 wide: icon 160×160 (Golden Trophy / RIP) · title (`VictoryTitle` / `DeathTitle`, 112 px) · quip (42 px) · stats panel (`panel_parchment_framed`, rows 28 px, tabular numbers: Hero `Crank Knight · Rally Crank`, Time `7:42`, Floor `3`, Rooms `17`, Kills `86`, Gold `143`, Seed `184467`) · boon icons row (64×64 each) · two buttons side by side, each with a hold ring: left, primary 340×84 "Choose Hero"; right, secondary 340×84 "Run it back" · credits line (28 px, #6E6E73) at y 1040. "Choose Hero" is selected on open.
+**Run End** — `RunEndScreen`: title (`VictoryTitle` / `DeathTitle`), a quip, tiles with time, floor, rooms, kills and gold that count up, "New best time!" when it is one, the
+boons you held, and three rows: Choose Hero (default), Run it back, Main Menu. After a battle: Try Again, map and Main Menu.
 
 ### 6.7 Gesture navigation in screens (`UiPoseNavigator`)
 
 | Screen | Select | Confirm | Back |
 |---|---|---|---|
-| Title | — (one button) | Pinch-hold 0.8 s | — |
-| Boon choice, Ability select | Head yaw zones: < −8° left card, −8..8 middle, > 8° right card; **or** active-hand x (mirrored) thirds of the frame — the input that changed last wins | Pinch-hold 0.8 s | — |
+| Title, Settings, Get Ready | Rows, as Pause | Pinch-hold 0.8 s | — |
+| Boon choice | Head yaw zones: < −8° left card, −8..8 middle, > 8° right card; **or** active-hand x (mirrored) thirds of the frame — the input that changed last wins | Pinch-hold 0.8 s | — |
 | Pause | Head pitch zones (rows) or active-hand y position (rows spread over 0.25–0.85 of frame height) | Pinch-hold 0.8 s | both palms 1.0 s = Resume |
-| Run End | Two buttons: left (Choose Hero, default) / right (Run it back) by head yaw or hand x | Pinch-hold 0.8 s | — |
-| Hub | Walk within 2.0 m of a hero, or into the start portal | Pinch-hold 0.8 s | — |
+| Run End, questions | Buttons by head or hand | Pinch-hold 0.8 s | — |
+| Hub | Walk within 2.0 m of a hero, or up to the gate | Hero: pinch-hold 0.8 s; gate: pinch or F | both palms 1.0 s = Pause |
 
 Keyboard and mouse work on every screen (§2.6). Hold timers and selection use unscaled time, because several screens freeze the game.
 

@@ -48,6 +48,44 @@ namespace LHAN.Tests
             finally { Object.DestroyImmediate(body); }
         }
 
+        /// <summary>Cloth used to tremble on a figure standing still whenever the frame rate wavered: 5 to 9 mm from frame to frame.</summary>
+        [TestCaseSource(nameof(Skins))]
+        public void HangsStillWhenTheFrameRateIsUneven(string id) =>
+            Assert.Less(LHAN.EditorTools.OutfitLab.Shake("Assets/LHAN/Prefabs/Heroes/" + id + ".prefab", "idle", 110f, true)[1], 2f, "mm of shake in the worst hundredth of the frames");
+
+        /// <summary>A hem that jumps on every stride read 75 to 124 mm before the solver was rewritten; the foot itself reads 35 to 44.</summary>
+        [TestCase("v_ly"), TestCase("v_dinh"), TestCase("v_le_mace"), TestCase("v_trinh_lord")]
+        public void DoesNotJumpWhileRunning(string id) =>
+            Assert.Less(LHAN.EditorTools.OutfitLab.Shake("Assets/LHAN/Prefabs/Heroes/" + id + ".prefab", "run", 60f, false)[1], 65f, "mm of shake in the worst hundredth of the frames");
+
+        /// <summary>Skirts used to climb 40 to 70 cm on a run, all around, and stay at the waist: the ring of cloth could not open for the stride.</summary>
+        [TestCaseSource(nameof(Skins))]
+        public void HemComesDownAgainWhileRunning(string id)
+        {
+            var ride = LHAN.EditorTools.OutfitLab.RideUp("Assets/LHAN/Prefabs/Heroes/" + id + ".prefab").Skip(12).ToArray();
+            Assert.IsNotEmpty(ride);
+            Assert.Less(ride.Average(r => (r.x + r.y + r.z) / 3f), 36f, "cm above where the hem hangs at rest, mean over two seconds of running");
+        }
+
+        [Test]
+        public void BreastplateIsStiffAndTrousersAreNotPartOfTheGreaves()
+        {
+            var body = Spawn("v_ly");
+            try
+            {
+                var skin = body.GetComponentInChildren<SkinnedMeshRenderer>();
+                var weights = skin.sharedMesh.boneWeights;
+                BoneWeight[] Of(string material) => skin.sharedMesh.GetIndices(System.Array.FindIndex(skin.sharedMaterials, m => m.name.StartsWith(material))).Distinct().Select(i => weights[i]).ToArray();
+                var plate = Of("P_metal_6E261C");
+                Assert.IsNotEmpty(plate);
+                Assert.IsTrue(plate.All(w => w.weight0 > 0.99f && skin.bones[w.boneIndex0].name == "spine_03"), "the breastplate bends");
+                var legs = Of("P_cloth_CDBB98").Select(w => skin.bones[w.boneIndex0].name).Distinct().ToArray();
+                Assert.Contains("thigh_l", legs);
+                Assert.Contains("calf_r", legs);
+            }
+            finally { Object.DestroyImmediate(body); }
+        }
+
         [Test]
         public void NoSkinCanBeSeenThrough()
         {

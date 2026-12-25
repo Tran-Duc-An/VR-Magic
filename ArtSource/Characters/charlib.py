@@ -1,30 +1,59 @@
-"""Character building kit for RELIC RUN. Bodies, outfits, hair: Quaternius (CC0). Armour, robes, hats: grown or lathed here.
+"""Character building kit for RELIC RUN. Bodies, faces, hair: MakeHuman (CC0), see make_body.py. Outfit parts: Quaternius (CC0). Armour, robes, hats: grown or lathed here.
 Material names carry their look, and CharacterFactory.cs turns them into URP materials:
   T_<texture>_<hex tint>              textured part of a pack
   P_<pattern>_<hex>_<metal>_<smooth>  tiling pattern from make_patterns.py (metal and smooth 0-9)"""
 import bpy,bmesh,glob,math,os,sys
 from mathutils import Vector as V, Matrix as M
-ROOT=os.environ.get('RR_ROOT') or os.path.abspath(os.path.join(os.path.dirname(__file__),'../..')); IA=ROOT+'/itch-assets/'; TEX=ROOT+'/Assets/LHAN/Art/Characters/Textures/'
+from mathutils.bvhtree import BVHTree
+from mathutils.kdtree import KDTree
+ROOT=os.environ.get('RR_ROOT') or os.path.abspath(os.path.join(os.path.dirname(__file__),'../..')); IA=ROOT+'/itch-assets/'; TEX=os.environ.get('RR_TEX') or ROOT+'/Assets/LHAN/Art/Characters/Textures/'
 g=lambda d,p: sorted(glob.glob(glob.escape(glob.glob(IA+d+'/x/*/')[0])+p))
 def find(d,name): 
     r=[p for p in g(d,'**/') and glob.glob(glob.escape(glob.glob(IA+d+'/x/*/')[0])+'**/'+name,recursive=True) if 'Legacy' not in p]; return r
 BODY={'M':'Superhero_Male_FullBody','F':'Superhero_Female_FullBody'}
-TEXKEY={'Body_M_Light':'T_Superhero_Male_Ligh','Body_M_Dark':'T_Superhero_Male_Dark','Body_F_Light':'T_Superhero_Female_Light_BaseColor','Body_F_Dark':'T_Superhero_Female_Dark_BaseColor','Eye':'T_Eye_Brown','Hair1':'T_Hair_1_BaseColor','Hair2':'T_Hair_2_BaseColor',
- 'Peasant1':'T_Peasant_BaseColor','Peasant2':'T_Peasant_2_BaseColor','Peasant3':'T_Peasant_3_BaseColor','Ranger1':'T_Ranger_BaseColor','Ranger2':'T_Ranger_2_BaseColor','Ranger3':'T_Ranger_3_BaseColor'}
+TEXKEY={'Peasant1':'T_Peasant_BaseColor','Peasant2':'T_Peasant_2_BaseColor','Peasant3':'T_Peasant_3_BaseColor','Ranger1':'T_Ranger_BaseColor','Ranger2':'T_Ranger_2_BaseColor','Ranger3':'T_Ranger_3_BaseColor'}
+# The bodies are MakeHuman's (CC0): make_body.py shapes them, poses them to our skeleton and saves Bodies/body_M.blend and body_F.blend.
+BODIES=os.path.join(os.path.dirname(os.path.abspath(__file__)),'Bodies')
 def hexrgb(h): return tuple((int(h[i:i+2],16)/255)**2.2 for i in(0,2,4))
 class Char:
-    def __init__(s,name,sex='M',skin='Light'):
-        bpy.ops.wm.read_factory_settings(use_empty=True); s.name=name; s.sex=sex; s.skin=skin; s.mats={}
-        objs=s._imp(find('universal-base-characters',BODY[sex]+'.fbx')[0]); s.arm=[o for o in objs if o.type=='ARMATURE'][0]; s.arm.name='Rig'; s.arm.data.name='Rig'
-        s.body=[o for o in objs if o.type=='MESH' and o.name.lower().startswith('superhero')][0]; s.eyes=[o for o in objs if o.type=='MESH' and o is not s.body]
+    def __init__(s,name,sex='M',skin='Light',build=None):
+        bpy.ops.wm.read_factory_settings(use_empty=True); s.name=name; s.sex=sex; s.skin=skin; s.file=f"{BODIES}/body_{build or ('V' if skin=='Viet' else sex)}.blend"; s.mats={}
+        with bpy.data.libraries.load(s.file) as (have,want): want.objects=[n for n in have.objects if not n.startswith('Hair_')]
+        O={o.name:o for o in want.objects}; [bpy.context.scene.collection.objects.link(O[n]) for n in('Rig','Body','Eyes','Brows','Lashes')]; bpy.context.view_layer.update()
+        s.arm=O['Rig']; s.body=O['Body']; s.eyes=[O['Eyes'],O['Brows'],O['Lashes']]; s._read_fit(O['Fit'])
         s.src=s.body.copy(); s.src.data=s.body.data.copy()                    # untouched copy to grow shells from (never linked)
-        s.setmat(s.body,f'T_Body_{sex}_{skin}_FFFFFF')
-        for e in s.eyes:
-            for i,m in enumerate(e.data.materials): e.data.materials[i]=s.mat('T_Eye_FFFFFF' if 'Eye' in m.name else 'T_Hair1_FFFFFF')
+        s.setmat(s.body,f'T_Body_{sex}_{skin}_FFFFFF'); s.setmat(s.eyes[0],'T_Eye_FFFFFF'); s.brows('5A4634'); s.setmat(s.eyes[2],'T_HairLash_201814')
         s.B=s.arm.data.bones; s.h=lambda n:s.arm.matrix_world@s.B[n].head_local
         s.dom=s._dom(s.src); hv=[s.src.matrix_world@v.co for v in s.src.data.vertices if s.dom[v.index]=='Head']
         s.hmin=V([min(c[i] for c in hv) for i in range(3)]); s.hmax=V([max(c[i] for c in hv) for i in range(3)]); s.hc=(s.hmin+s.hmax)/2
         s.objs=[s.body]+s.eyes; [s._bind(o) for o in s.objs]
+    # outfit parts from the packs: made for the packs' own hero body, carried over to ours ----------------------------------
+    SIDE=staticmethod(lambda b:'arm'+b[-1] if b.startswith(('upperarm','lowerarm','hand','index','middle','ring','pinky','thumb')) else 'leg'+b[-1] if b.startswith(('thigh','calf','foot','ball')) else 'head' if b=='Head' else 'trunk')
+    def _read_fit(s,o):
+        """Fit is the packs' body; its second shape says where every point of it lies on ours (see make_body.py)"""
+        a,b=o.data.shape_keys.key_blocks[0].data,o.data.shape_keys.key_blocks[1].data; s.fit=[(a[i].co.copy(),b[i].co.copy()) for i in range(len(a))]; d=s._dom(o); s.fitside=[s.SIDE(d[i]) for i in range(len(a))]
+        s.fitskin=BVHTree.FromPolygons([q for q,_ in s.fit],[tuple(p.vertices) for p in o.data.polygons]); s.fitkd=KDTree(len(a)); [s.fitkd.insert(q,i) for i,(q,_) in enumerate(s.fit)]; s.fitkd.balance()
+        me=s.body.data; s.skin=BVHTree.FromPolygons([v.co.copy() for v in me.vertices],[tuple(p.vertices) for p in me.polygons]); s.skinkd=KDTree(len(me.vertices)); [s.skinkd.insert(v.co,v.index) for v in me.vertices]; s.skinkd.balance()
+        n={g.index:g.name for g in s.body.vertex_groups}; s.skinw=[{n[g.group]:g.weight for g in v.groups} for v in me.vertices]; s.skinside=[s.SIDE(max(w,key=w.get)) for w in s.skinw]
+    def human(s,o,gap=.003,sleeve=False):
+        """moves a pack part from the packs' body to ours, keeps it outside the skin, and lets it bend with the skin below it"""
+        dom=s._dom(o); new=[]
+        for v in o.data.vertices:
+            side=s.SIDE(dom[v.index]); near=[(i,d) for _,i,d in s.fitkd.find_n(v.co,40)]; same=[x for x in near if s.fitside[x[0]]==side or {s.fitside[x[0]],side}<={'head','trunk'}][:10] or near[:10]; far=same[-1][1]+1e-4
+            w=[(i,(1-d/far)**2+.03) for i,d in same]; t=sum(k for _,k in w); new.append(v.co+sum(((s.fit[i][1]-s.fit[i][0])*(k/t) for i,k in w),V()))
+        link=[[] for _ in new]
+        for e in o.data.edges: a,b=e.vertices; link[a].append(b); link[b].append(a)
+        move=[p-v.co for p,v in zip(new,o.data.vertices)]
+        for _ in range(4): move=[m*.5+sum((move[j] for j in l),V())*(.5/len(l)) if l else m for m,l in zip(move,link)]
+        for v,m in zip(o.data.vertices,move):
+            q,n,_,d=s.fitskin.find_nearest(v.co); was=(v.co-q).dot(n); was=was if d<.06 else .06; want=gap+was if was>0 else gap*math.exp(was/.01)
+            if sleeve: want-=.012*min(1,max(0,(.36-abs(v.co.x))/.05))            # its shoulder stays below the garment over it
+            p=v.co+m; q,n,_,d=s.skin.find_nearest(p); out=(p-q).dot(n)             # every layer keeps its own distance from the skin, or the lower ones show through
+            if d<.06: p=p+n*(want-out)*(1 if out<want else min(1,max(0,(.05-was)/.03)))
+            v.co=p
+        for g in list(o.vertex_groups): o.vertex_groups.remove(g)
+        for v in o.data.vertices:
+            [(o.vertex_groups.get(b) or o.vertex_groups.new(name=b)).add([v.index],x,'REPLACE') for b,x in s.skin_weights(v.co,(lambda q:q if q[:3]=='leg' else None)(s.SIDE(dom[v.index]))).items()]
     def _imp(s,f):
         """import into the skeleton's own space (faces -Y, Z up, metres): the packs carry a 180 degree root rotation"""
         pre=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f); bpy.context.view_layer.update(); new=list(set(bpy.data.objects)-pre); A=[o for o in new if o.type=='ARMATURE'][0]; inv=A.matrix_world.inverted()
@@ -38,7 +67,7 @@ class Char:
     def mat(s,name):
         if name in s.mats: return s.mats[name]
         m=bpy.data.materials.new(name); m.use_nodes=True; p=name.split('_'); f=None; nt=m.node_tree
-        if p[0]=='T': key='_'.join(p[1:-1]); r=find('modular-character-outfits-fantasy',TEXKEY[key]+'.png') or find('universal-base-characters',TEXKEY[key]+'.png'); f=r[0]; col=p[-1]
+        if p[0]=='T': key='_'.join(p[1:-1]); f=(find('modular-character-outfits-fantasy',TEXKEY[key]+'.png') or find('universal-base-characters',TEXKEY[key]+'.png'))[0] if key in TEXKEY else TEX+'T_'+key+'.png'; col=p[-1]
         else: f=TEX+'P_'+p[1]+'.png'; col=p[2]
         c=hexrgb(col); m.diffuse_color=(*c,1); im=bpy.data.images.load(f,check_existing=True); t=nt.nodes.new('ShaderNodeTexImage'); t.image=im; mx=nt.nodes.new('ShaderNodeMix'); mx.data_type='RGBA'; mx.blend_type='MULTIPLY'; mx.inputs[0].default_value=1; mx.inputs[7].default_value=(*c,1)
         nt.links.new(t.outputs[0],mx.inputs[6]); b=nt.nodes.get('Principled BSDF'); nt.links.new(mx.outputs[2],b.inputs['Base Color'])
@@ -46,7 +75,9 @@ class Char:
             b.inputs['Metallic'].default_value=int(p[3])/9; b.inputs['Roughness'].default_value=1-int(p[4])/9
             if os.path.exists(TEX+'P_'+p[1]+'_N.png'):
                 ni=nt.nodes.new('ShaderNodeTexImage'); ni.image=bpy.data.images.load(TEX+'P_'+p[1]+'_N.png',check_existing=True); ni.image.colorspace_settings.name='Non-Color'; nm=nt.nodes.new('ShaderNodeNormalMap'); nt.links.new(ni.outputs[0],nm.inputs[1]); nt.links.new(nm.outputs[0],b.inputs['Normal'])
-        else: b.inputs['Roughness'].default_value=.8
+        else:
+            b.inputs['Roughness'].default_value=.8
+            if p[1].startswith('Hair'): nt.links.new(t.outputs[1],b.inputs['Alpha'])
         s.mats[name]=m; return m
     def setmat(s,o,name): o.data.materials.clear(); o.data.materials.append(s.mat(name)); [setattr(p,'material_index',0) for p in o.data.polygons]
     def _bind(s,o):
@@ -65,17 +96,22 @@ class Char:
         """a modular outfit part, rebound to this rig"""
         o=[x for x in s._imp(find('modular-character-outfits-fantasy',name+'.fbx')[0])]; ms=[x for x in o if x.type=='MESH']
         for m in ms:
-            s.setmat(m,mat); s._bind(m); s.objs.append(m)
+            s.human(m,sleeve=name.endswith('_Arms'),gap=.001 if name.endswith('_Arms') else .005 if name.endswith('_Body') else .003); s.setmat(m,mat); s._bind(m); s.objs.append(m)
         for x in o:
             if x.type!='MESH': bpy.data.objects.remove(x)
         return ms
     def _apply(s,o): o.data.transform(o.matrix_world); o.matrix_world=M.Identity(4)
-    def hair(s,name,tint='FFFFFF',tex='Hair1'):
-        o=s._imp(find('universal-base-characters',f'Rigged to Head Bone/FBX (Unity)/{name}.fbx')[0])
-        for m in [x for x in o if x.type=='MESH']:
-            s.setmat(m,f'T_{tex}_{tint}'); s._bind(m); s.objs.append(m)
-        for x in o:
-            if x.type!='MESH': bpy.data.objects.remove(x)
+    HAIR={'Buzzed':'Short04','SimpleParted':'Short02','Long':'Long01','Buns':'Braid01'}
+    def hair(s,name,tint='FFFFFF'):
+        """MakeHuman's Short01-04, Long01, Ponytail01, Braid01 (or the older names in HAIR), or Beard"""
+        name=name.replace('Hair_',''); name=s.HAIR.get(name,name)
+        if name=='Beard':
+            return s.beard(tint)
+        else:
+            with bpy.data.libraries.load(s.file) as (_,want): want.objects=['Hair_'+name.lower()]
+            m=want.objects[0]; bpy.context.scene.collection.objects.link(m); key='Hair'+name
+        s.setmat(m,f'T_{key}_{tint}'); s._bind(m); s.objs.append(m); return m
+    def brows(s,tint): s.setmat(s.eyes[1],f'T_HairBrow{s.sex}_{tint}')
     def _uv(s,bm,dens=2.2):
         bm.normal_update(); uv=bm.loops.layers.uv.verify()
         for f in bm.faces:
@@ -96,7 +132,8 @@ class Char:
     def shell(s,name,mat,pred,off,warp=None,thick=.006,dens=2.2,smooth=True,relax=2):
         """a layer grown from the body: pred(p,bone) picks the region, off (number or f(p,bone)) is its distance from the skin"""
         o=s.src.copy(); o.data=s.src.data.copy(); o.name=name; bpy.context.scene.collection.objects.link(o); 
-        bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); keep={v.index:pred(v.co,s.dom[v.index]) for v in bm.verts}; dm=dict(s.dom)
+        bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); keep={v.index:pred(v.co,s.dom[v.index]) and not(name=='Shoes' and v.co.y<s.h('ball_l').y-.005 and v.co.z<.10) for v in bm.verts}; s._armpit(bm,keep)
+        if name in s.WHOLE: s._whole(bm,keep)
         bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep[v.index]],context='VERTS'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0004)
         lay=bm.verts.layers.deform.active; names={gr.index:gr.name for gr in o.vertex_groups}; bm.normal_update()
         nm={v:v.normal.copy() for v in bm.verts}
@@ -104,15 +141,62 @@ class Char:
         for v in bm.verts:
             b=names[max(v[lay].items(),key=lambda q:q[1])[0]] if v[lay] else ''; d=off(v.co,b) if callable(off) else off; p=v.co+nm[v]*d; v.co=warp(p,b) if warp else p
         for _ in range(relax): bmesh.ops.smooth_vert(bm,verts=[v for v in bm.verts if not v.is_boundary],factor=.4,use_axis_x=True,use_axis_y=True,use_axis_z=True)
-        for _ in range(8):                                                        # the body's triangles would leave a saw-tooth hem
-            at={}
-            for v in bm.verts:
-                n=[e.other_vert(v) for e in v.link_edges if e.is_boundary]
-                if len(n)==2: at[v]=v.co*.5+(n[0].co+n[1].co)*.25
-            for v,p in at.items(): v.co=p
+        edge={v:[e.other_vert(v) for e in v.link_edges if e.is_boundary] for v in bm.verts if v.is_boundary}; edge={v:n for v,n in edge.items() if len(n)==2}
+        for k in range(36):                                                       # the body's faces would leave a saw-tooth hem; the second pull undoes the shrinking
+            f=.5 if k%2==0 else -.515
+            for v,p in {v:v.co+((a.co+b_.co)*.5-v.co)*f for v,(a,b_) in edge.items()}.items(): v.co=p
         s._uv(bm,dens); bm.to_mesh(o.data); bm.free(); s.setmat(o,mat); [setattr(p,'use_smooth',smooth) for p in o.data.polygons]
-        md=o.modifiers.new('S','SOLIDIFY'); md.thickness=thick; md.offset=-1; bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='S') if s._first(o) else None
+        md=o.modifiers.new('S','SOLIDIFY'); md.thickness=thick; md.offset=-1; md.use_rim_only=name in('Gloves','Shoes','Trousers','Lining','Beard','Gambeson'); bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='S') if s._first(o) else None
         s._bind(o); s.objs.append(o); return o
+    WHOLE=('Gambeson','Ao','AoNgan','AoGiap','BlueCoat','Coat','Robe','Mail','Vest','Trousers','Baggy','Lining')
+    def _whole(s,bm,keep):
+        """a garment has no small holes where the skin happens to follow another bone; its openings are all larger"""
+        seen=set()
+        for v in bm.verts:
+            if keep[v.index] or v in seen: continue
+            st=[v]; seen.add(v); part=[]
+            while st:
+                x=st.pop(); part.append(x)
+                for e in x.link_edges:
+                    y=e.other_vert(x)
+                    if y not in seen and not keep[y.index]: seen.add(y); st.append(y)
+            if len(part)<24 and any(keep[e.other_vert(x).index] for x in part for e in x.link_edges):
+                for x in part: keep[x.index]=True
+    def _armpit(s,bm,keep):
+        """a garment with sleeves has no hole in the armpit, whichever bone the skin there follows"""
+        zone=[v for v in bm.verts if .14<abs(v.co.x)<.28 and 1.16<v.co.z<1.45]
+        if not any(keep[v.index] and s.dom[v.index].startswith('upperarm') for v in zone) or not any(keep[v.index] and s.dom[v.index].startswith('spine') for v in zone): return
+        for _ in range(6):
+            add=[v for v in zone if not keep[v.index] and sum(keep[e.other_vert(v).index] for e in v.link_edges)>=2]
+            for v in add: keep[v.index]=True
+            if not add: break
+    def toecaps(s,mat,off):
+        """a shoe has one toe cap, not five toes: a hull around them"""
+        for sd in(1,-1):
+            y=s.h('ball_l').y+.035; bm=bmesh.new(); pts=[v.co for v in s.src.data.vertices if v.co.x*sd>0 and v.co.z<.10 and v.co.y<y]; m=sum(pts,V())/len(pts)
+            for p in pts: q=p+(p-m).normalized()*off; q.z=max(q.z,-.004); bm.verts.new(q)
+            r=bmesh.ops.convex_hull(bm,input=bm.verts[:]); bmesh.ops.delete(bm,geom=[v for v in bm.verts if not v.link_faces],context='VERTS'); bmesh.ops.dissolve_limit(bm,angle_limit=.09,verts=bm.verts,edges=bm.edges); bmesh.ops.triangulate(bm,faces=bm.faces); bmesh.ops.subdivide_edges(bm,edges=[e for e in bm.edges if e.calc_length()>.025],cuts=1,use_grid_fill=True)
+            for _ in range(3): bmesh.ops.smooth_vert(bm,verts=bm.verts,factor=.35,use_axis_x=True,use_axis_y=True,use_axis_z=True)
+            bmesh.ops.recalc_face_normals(bm,faces=bm.faces); s._new('ToeCap',bm,mat,s.skin_weights)
+    def skin_weights(s,p,side=None):
+        """the weights of the nearest skin, of one limb when side is given: a boot must not hang on the other leg"""
+        t={}; near=s.skinkd.find_n(p,6) if side is None else ([x for x in s.skinkd.find_n(p,160) if s.skinside[x[1]]==side] or s.skinkd.find_n(p,6))[:6]; far=near[-1][2]+1e-4
+        for _,i,d in near:
+            for b,x in s.skinw[i].items(): t[b]=t.get(b,0)+x*((1-d/far)**2+.02)
+        k=sum(t.values()); return {b:x/k for b,x in t.items() if x/k>.01}
+    def beard(s,tint,length=.012):
+        """a trimmed full beard and moustache grown from the face"""
+        lip=[s.src.data.vertices[i].co for i in s.body['lips']]; m=sum(lip,V())/len(lip); w=max(abs(p.x) for p in lip); up=max(p.z for p in lip); lo=min(p.z for p in lip); zc=s.hmin.z
+        def side(p):                                                              # the upper edge runs from the ear down to the corner of the mouth
+            t=min(1,max(0,(abs(p.x)-w)/.045)); return m.z+.004+.034*t*t
+        def pred(p,b):
+            if b not in('Head','neck_01') or p.y>s.hc.y-.012 or p.z<zc-.004 or (p.y>m.y+.075 and p.z<zc+.012): return False
+            x=abs(p.x)
+            if x<w+.004 and lo-.001<p.z<up+.001: return False                       # the lips stay free
+            if x<w+.012: return p.z<up+.016 and p.y<m.y+.03 or p.z<m.z
+            return p.z<side(p)
+        def off(p,b): return .0015+length*min(1,max(0,(m.z+.006-p.z)/.035))*(1-.45*min(1,abs(p.x)/.07))*min(1,max(.1,(s.hc.y-.005-p.y)/.03))
+        return s.shell('Beard',f'P_fur_{tint}_0_2',pred,off,thick=.002,dens=5,relax=1)
     def _first(s,o):
         for m in [m for m in o.modifiers if m.type=='ARMATURE']: o.modifiers.remove(m)
         return True
@@ -159,7 +243,7 @@ class Char:
         if bev: bmesh.ops.bevel(bm,geom=bm.edges[:],offset=bev,segments=2,affect='EDGES')
         if rot: bmesh.ops.transform(bm,matrix=rot,verts=bm.verts)
         bmesh.ops.translate(bm,vec=c,verts=bm.verts); return s._new(name,bm,mat,weights or (lambda p:{bone:1}),dens,False)
-    def cape(s,name,mat,w0=.17,w1=.34,z0=None,z1=.45,back=.16,dens=2.2):
+    def cape(s,name,mat,w0=.17,w1=.34,z0=None,z1=.45,back=.21,dens=2.2):
         z0=z0 or s.h('neck_01').z-.04; bm=bmesh.new(); n,mr=10,12; vs={}
         for r in range(mr+1):
             t=r/mr

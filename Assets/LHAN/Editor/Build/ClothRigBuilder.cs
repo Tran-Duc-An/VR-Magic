@@ -20,14 +20,17 @@ namespace LHAN.EditorTools
         public const string Folder = CharacterFactory.Root + "/ClothMeshes";
         private const float Gap = 0.006f;            // metres of air between two layers
         private const float MaxPush = 0.05f;
+        private const float Thickness = 0.005f;      // of a garment; where a cell spans more than that, the body slopes there (the small of the back) and both layers slope along
         private const string LiningMaterial = "P_cloth_3A332E_0_1"; // make_vietnam.py, lining
         private const int Angles = 48, Rows = 40, ChainCount = 16;
+        private const int PlateMargin = 7; // rows: a stiff plate lifts away from the clothes at its edges, so what lies there must stay
 
         private sealed class Piece
         {
             public int Id;
             public readonly List<int> Verts = new List<int>();
-            public bool Skin, Rigid, Skirt, Cape, Lid, Lining, Fitted;
+            public bool Skin, Rigid, Skirt, Cape, Lid, Lining, Fitted, Ornament;
+            public ClothChains.Stuff Made;
             public Vector3 Min = Vector3.one * 99f, Max = Vector3.one * -99f;
         }
 
@@ -91,20 +94,23 @@ namespace LHAN.EditorTools
             Vector3 Bone(string name) => origin.MultiplyPoint3x4(HeroRig.Find(model.transform, name).position);
             var names = bones.Select(b => b.name).ToArray();
 
-            var welded = Weld(vertices, out int weldCount);
+            var welded = Weld(vertices, triangles, out int weldCount);
             var pieces = Split(vertices, welded, weldCount, triangles, source, skin.sharedMaterials);
             foreach (var piece in pieces) piece.Rigid = piece.Verts.All(v => names[weights[v].boneIndex0] == "Head");
-            FindHanging(pieces, vertices, weights, names, Bone("pelvis"));
+            FindHanging(pieces, vertices, weights, names, Bone("pelvis"), new[] { Bone("thigh_l"), Bone("thigh_r") });
             foreach (var piece in pieces) piece.Lid = IsLid(piece, Bone("pelvis"));
+            foreach (var piece in pieces) piece.Ornament = IsOrnament(piece, weights);
 
             var log = new StringBuilder(key + ": " + pieces.Count + " pieces, " + pieces.Count(p => p.Skirt) + " hanging, " + pieces.Count(p => p.Cape) + " cape");
             int before = 0, after = 0;
             var hidden = new HashSet<int>();
             var push = new Vector3[vertices.Length];
             foreach (var axis in Axes(Bone, names)) Layer(axis, pieces, vertices, weights, triangles, welded, weldCount, push, hidden, ref before, ref after);
+            Follow(pieces, vertices, start);
             CloseWaists(pieces, vertices, Bone("pelvis"));
             log.Append($"; crossings {before} -> {after}, hidden {hidden.Count}, moved up to {vertices.Select((v, i) => Vector3.Distance(v, start[i])).Max() * 100f:0.0} cm");
 
+            log.Append("; " + Harden(pieces, weights, names) + " rigid plates");
             Hang(model, pieces, vertices, weights, bones, binds, toWorld, Bone, names, log);
 
             var mesh = UnityEngine.Object.Instantiate(source);
@@ -131,6 +137,11 @@ namespace LHAN.EditorTools
             var saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (saved == null) { AssetDatabase.CreateAsset(mesh, path); saved = mesh; }
             else { EditorUtility.CopySerialized(mesh, saved); UnityEngine.Object.DestroyImmediate(mesh); }
+            // A mesh written twice in one session (a boss model that a campaign commander also uses) keeps stale graphics data and is not drawn, so it is read back from disk.
+            EditorUtility.SetDirty(saved);
+            AssetDatabase.SaveAssetIfDirty(saved);
+            Resources.UnloadAsset(saved);
+            saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             skin.sharedMesh = saved;
             skin.bones = bones.ToArray();
             Report = log.ToString();
@@ -138,13 +149,16 @@ namespace LHAN.EditorTools
         }
 
         // ---- pieces
-        private static int[] Weld(Vector3[] vertices, out int count)
+        /// <summary>One id per point in space and material. Greaves that touch the trousers are still greaves, and the trousers still bend.</summary>
+        private static int[] Weld(Vector3[] vertices, int[][] triangles, out int count)
         {
-            var seen = new Dictionary<Vector3Int, int>();
+            var material = new int[vertices.Length];
+            for (int s = 0; s < triangles.Length; s++) foreach (int i in triangles[s]) material[i] = s;
+            var seen = new Dictionary<(Vector3Int, int), int>();
             var id = new int[vertices.Length];
             for (int i = 0; i < vertices.Length; i++)
             {
-                var cell = Vector3Int.RoundToInt(vertices[i] * 5000f);
+                var cell = (Vector3Int.RoundToInt(vertices[i] * 5000f), material[i]);
                 if (!seen.TryGetValue(cell, out id[i])) seen[cell] = id[i] = seen.Count;
             }
             count = seen.Count;
@@ -173,6 +187,7 @@ namespace LHAN.EditorTools
                 piece.Min = Vector3.Min(piece.Min, vertices[i]);
                 piece.Max = Vector3.Max(piece.Max, vertices[i]);
                 string look = materials[material[i]] != null ? materials[material[i]].name : "";
+                piece.Made = StuffOf(look);
                 piece.Lining |= look == LiningMaterial;
                 piece.Fitted |= look.StartsWith("T_Ranger") || look.StartsWith("T_Peasant"); // outfit pack: its pieces already fit each other
                 piece.Skin |= look.StartsWith("T_Body") || look.StartsWith("T_Eye") || look.StartsWith("T_Hair");
@@ -180,12 +195,57 @@ namespace LHAN.EditorTools
             return found.Values.ToList();
         }
 
+        /// <summary>The material names say what a piece is made of (charlib.py): P_pattern_colour_metal_smooth.</summary>
+        private static ClothChains.Stuff StuffOf(string look)
+        {
+            var part = look.Split('_');
+            switch (part[0] == "P" && part.Length > 1 ? part[1] : "")
+            {
+                case "metal": return ClothChains.Stuff.Plate;
+                case "lamellar": return ClothChains.Stuff.Lamellar;
+                case "scale": return ClothChains.Stuff.Scale;
+                case "mail": return ClothChains.Stuff.Mail;
+                case "leather": return ClothChains.Stuff.Leather;
+                case "fur": return ClothChains.Stuff.Fur;
+                default: return ClothChains.Stuff.Cloth;
+            }
+        }
+
+        private static bool Same(BoneWeight a, BoneWeight b) =>
+            a.boneIndex0 == b.boneIndex0 && a.boneIndex1 == b.boneIndex1 && Mathf.Abs(a.weight0 - b.weight0) < 0.01f && Mathf.Abs(a.weight1 - b.weight1) < 0.01f;
+
+        /// <summary>
+        /// Metal does not bend: a breastplate, shoulder plate, vambrace or greave moves as one with a single bone. Everything on the trunk
+        /// goes with the chest, so that plates and the ornaments on them stay together.
+        /// </summary>
+        private static int Harden(List<Piece> pieces, BoneWeight[] weights, string[] names)
+        {
+            int chest = Array.IndexOf(names, "spine_03"), done = 0;
+            foreach (var piece in pieces)
+            {
+                if (piece.Made != ClothChains.Stuff.Plate || piece.Skirt || piece.Cape || piece.Rigid) continue;
+                var share = new Dictionary<int, float>();
+                void Add(int bone, float weight) { share.TryGetValue(bone, out float have); share[bone] = have + weight; }
+                foreach (int i in piece.Verts) { var w = weights[i]; Add(w.boneIndex0, w.weight0); Add(w.boneIndex1, w.weight1); Add(w.boneIndex2, w.weight2); Add(w.boneIndex3, w.weight3); }
+                int main = share.OrderByDescending(p => p.Value).First().Key;
+                if (names[main].StartsWith("foot") || names[main].StartsWith("ball") || names[main].StartsWith("hand") || names[main].Contains("_0") && !names[main].StartsWith("spine")) continue; // shoes and gloves are jointed
+                float all = share.Values.Sum(), clavicle = share.Where(p => names[p.Key].StartsWith("clavicle")).Sum(p => p.Value);
+                if (names[main].StartsWith("upperarm") && clavicle > all * 0.08f) continue; // a shoulder cap made stiff on the arm gapes when the arm hangs
+                var first = weights[piece.Verts[0]];
+                if (piece.Verts.All(i => Same(weights[i], first))) continue; // an ornament that already moves as one with the plate below it
+                if (names[main].StartsWith("spine") && chest >= 0) main = chest;
+                foreach (int i in piece.Verts) weights[i] = new BoneWeight { boneIndex0 = main, weight0 = 1f };
+                done++;
+            }
+            return done;
+        }
+
         /// <summary>Skirts, aprons and sashes cross the gap between the legs; a cape hangs from the shoulders behind.</summary>
-        private static void FindHanging(List<Piece> pieces, Vector3[] v, BoneWeight[] weights, string[] names, Vector3 pelvis)
+        private static void FindHanging(List<Piece> pieces, Vector3[] v, BoneWeight[] weights, string[] names, Vector3 pelvis, Vector3[] thighs)
         {
             foreach (var piece in pieces)
             {
-                if (piece.Skin || piece.Verts.Count < 12) continue;
+                if (piece.Skin || piece.Verts.Count < 12 || thighs.Any(t => IsLegTube(piece, v, t))) continue;
                 string Main(int i) => names[weights[i].boneIndex0];
                 if (piece.Verts.Any(i => Main(i).StartsWith("foot") || Main(i).StartsWith("upperarm") || Main(i) == "Head")) continue;
                 bool middle = piece.Verts.Any(i => Mathf.Abs(v[i].x) < 0.045f && v[i].y < 0.95f && Mathf.Abs(v[i].z - pelvis.z) > 0.165f);
@@ -195,6 +255,19 @@ namespace LHAN.EditorTools
                 if (piece.Max.y > 1.25f) piece.Cape = piece.Max.z < pelvis.z + 0.05f;
                 else piece.Skirt = true;
             }
+        }
+
+        /// <summary>Thigh armour goes all the way round one leg and stays close to it, however strong the leg is.</summary>
+        private static bool IsLegTube(Piece piece, Vector3[] v, Vector3 thigh)
+        {
+            var seen = new bool[12];
+            foreach (int i in piece.Verts)
+            {
+                var d = new Vector2(v[i].x - thigh.x, v[i].z - thigh.z);
+                if (d.magnitude > 0.24f) return false;
+                seen[Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(d.y, d.x) / (Mathf.PI * 2f), 1f) * 12f) % 12] = true;
+            }
+            return seen.All(s => s);
         }
 
         /// <summary>The flat ring that closes the top of a skirt (charlib.py, skirt).</summary>
@@ -244,7 +317,7 @@ namespace LHAN.EditorTools
             var owner = new int[v.Length];
             foreach (var piece in pieces) foreach (int i in piece.Verts) owner[i] = piece.Id;
             // Legs are sorted around themselves; around the body only what wraps the body counts, plus the legs as something to stay clear of.
-            bool Mine(Piece p) => !p.Rigid && !p.Cape && !p.Lid && (body || !p.Skirt);
+            bool Mine(Piece p) => !p.Rigid && !p.Ornament && !p.Cape && !p.Lid && (body || !p.Skirt);
             bool LegShell(Piece p) => !p.Skirt && (p.Max.y < 1.0f || p.Max.y < 1.12f && p.Min.y < 0.2f);
             var byId = pieces.ToDictionary(p => p.Id);
 
@@ -292,9 +365,34 @@ namespace LHAN.EditorTools
                     float place = cells > 0 ? sum / cells : 0f;
                     if (Loose(byId[pair.Key])) return 1f + place;                              // a sash end hangs over everything
                     var size = byId[pair.Key].Max - byId[pair.Key].Min;
+                    if (Band(byId[pair.Key])) return 0.5f + place;                             // a belt is tied over the skirts, however wide they are below
                     return byId[pair.Key].Skirt && size.y < 0.09f ? place + 0.035f : place;     // a hem trim sits on its own skirt
                 }
-                return fields.OrderBy(Score).Select(f => f.Key).ToList();
+                var order = fields.OrderBy(Score).Select(f => f.Key).ToList();
+                if (!body) return order;
+                // The average is misled by where a piece is long or wide elsewhere. Where two garments overlap, the one that was cut further out goes on later.
+                bool Plain(int id) { var p = byId[id]; return !p.Skin && !p.Lining && !p.Fitted && !LegShell(p) && !Loose(p) && !Band(p); }
+                bool Outside(int id, int other)
+                {
+                    float sum = 0f;
+                    int cells = 0;
+                    Field x = fields[id], y = fields[other];
+                    for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++) if (x.Has[a, r] && y.Has[a, r]) { sum += x.Max[a, r] - y.Max[a, r]; cells++; }
+                    return cells >= 12 && sum / cells > 0.001f;
+                }
+                for (int moves = 0; moves < 200; moves++)
+                {
+                    int from = -1, to = -1;
+                    for (int i = 0; i < order.Count && from < 0; i++)
+                        if (Plain(order[i]))
+                            for (int j = order.Count - 1; j > i; j--)
+                                if (Plain(order[j]) && Outside(order[i], order[j])) { from = i; to = j; break; }
+                    if (from < 0) break;
+                    int moved = order[from];
+                    order.RemoveAt(from);
+                    order.Insert(to, moved);
+                }
+                return order;
             }
 
             int Crossings(Dictionary<int, Field> fields, List<int> order)
@@ -323,7 +421,7 @@ namespace LHAN.EditorTools
                 {
                     var need = new float[Angles, Rows];
                     for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++)
-                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - field.Min[a, r], 0f, Loose(piece) ? 0.16f : MaxPush);
+                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - (body ? Mathf.Max(field.Min[a, r], field.Max[a, r] - Thickness) : field.Min[a, r]), 0f, Loose(piece) ? 0.16f : MaxPush);
                     need = Widen(need);
                     // Per welded point, then evened out over the surface, so a piece bulges instead of tearing.
                     var wanted = new float[weldCount];
@@ -359,9 +457,10 @@ namespace LHAN.EditorTools
                     if (!axis.Bones.Contains(weights[i].boneIndex0)) continue;
                     axis.Locate(v[i], out int a, out float along, out float radius, out _);
                     int r = Mathf.FloorToInt(along * Rows);
+                    if (axis.Name.StartsWith("lowerarm") && along > 0.6f) continue; // you can look into a sleeve from the hand's end
                     for (int o = s + 1; o < sorted.Count; o++)
                     {
-                        if (byId[sorted[o]].Skirt || !measured[sorted[o]].Covers(a, Mathf.Clamp(r, 0, Rows - 1), 2) || measured[sorted[o]].Min[a, Mathf.Clamp(r, 0, Rows - 1)] < radius) continue;
+                        if (byId[sorted[o]].Skirt || !measured[sorted[o]].Covers(a, Mathf.Clamp(r, 0, Rows - 1), byId[sorted[o]].Made == ClothChains.Stuff.Plate ? PlateMargin : 2) || measured[sorted[o]].Min[a, Mathf.Clamp(r, 0, Rows - 1)] < radius) continue;
                         hidden.Add(i);
                         break;
                     }
@@ -369,7 +468,39 @@ namespace LHAN.EditorTools
             }
         }
 
+        /// <summary>A boss, a raised line or part of a face on a plate: small, and all of it moves as one.</summary>
+        private static bool IsOrnament(Piece piece, BoneWeight[] weights)
+        {
+            var size = piece.Max - piece.Min;
+            if (piece.Skin || piece.Rigid || piece.Skirt || piece.Cape || piece.Lid || piece.Lining || Mathf.Max(size.x, size.y, size.z) > 0.34f) return false;
+            return piece.Verts.All(i => Same(weights[i], weights[piece.Verts[0]]));
+        }
+
+        /// <summary>An ornament is no layer of its own. It goes along, in one piece, with the surface it sits on.</summary>
+        private static void Follow(List<Piece> pieces, Vector3[] v, Vector3[] start)
+        {
+            foreach (var piece in pieces.Where(p => p.Ornament))
+            {
+                Vector3 middle = (piece.Min + piece.Max) * 0.5f, moved = Vector3.zero;
+                float nearest = 0.09f * 0.09f;
+                foreach (var under in pieces.Where(p => !p.Ornament && !p.Skin && !p.Lining && !p.Rigid && p.Made != ClothChains.Stuff.Cloth))
+                    foreach (int i in under.Verts)
+                    {
+                        float far = (start[i] - middle).sqrMagnitude;
+                        if (far < nearest) { nearest = far; moved = v[i] - start[i]; }
+                    }
+                foreach (int i in piece.Verts) v[i] += moved;
+            }
+        }
+
         /// <summary>A hanging end of a sash: long, narrow, and in front of or behind the skirts.</summary>
+        /// <summary>A belt or wide sash: low, all around the waist.</summary>
+        private static bool Band(Piece piece)
+        {
+            var size = piece.Max - piece.Min;
+            return !piece.Skirt && !piece.Skin && size.y < 0.17f && size.x > 0.24f && size.z > 0.18f && piece.Min.y > 0.9f && piece.Max.y < 1.22f;
+        }
+
         private static bool Loose(Piece piece) => piece.Skirt && piece.Max.x - piece.Min.x < 0.12f && piece.Max.y - piece.Min.y > 0.15f;
 
         private static Field Remeasure(Axis axis, Piece piece, Vector3[] v, BoneWeight[] weights, int[][] triangles, int[] owner, bool body)
@@ -454,16 +585,17 @@ namespace LHAN.EditorTools
             var legs = new[] { Limb("thigh_l", "calf_l"), Limb("thigh_r", "calf_r"), Limb("calf_l", "foot_l"), Limb("calf_r", "foot_r") };
 
             var skirts = pieces.Where(p => p.Skirt).ToList();
-            if (skirts.Count > 0) Chains(model, skirts.SelectMany(p => p.Verts).ToArray(), true, Find("pelvis"), bone("pelvis"), 1.0f, legs, v, weights, bones, binds, toWorld, log);
+            if (skirts.Count > 0) Chains(model, skirts, true, Find("pelvis"), bone("pelvis"), 1.0f, legs, v, weights, bones, binds, toWorld, log);
             var capes = pieces.Where(p => p.Cape).ToList();
             if (capes.Count == 0) return;
             var back = new ClothChains.Limb { A = Find("pelvis"), B = Find("spine_03"), RadiusA = 0.17f, RadiusB = 0.15f };
-            Chains(model, capes.SelectMany(p => p.Verts).ToArray(), false, Find("spine_03"), bone("spine_03"), bone("spine_03").y + 0.02f, legs.Append(back).ToArray(), v, weights, bones, binds, toWorld, log);
+            Chains(model, capes, false, Find("spine_03"), bone("spine_03"), bone("spine_03").y + 0.02f, legs.Append(back).ToArray(), v, weights, bones, binds, toWorld, log);
         }
 
-        private static void Chains(GameObject model, int[] verts, bool ring, Transform anchor, Vector3 centre, float top, ClothChains.Limb[] limbs,
+        private static void Chains(GameObject model, List<Piece> hanging, bool ring, Transform anchor, Vector3 centre, float top, ClothChains.Limb[] limbs,
             Vector3[] v, BoneWeight[] weights, List<Transform> bones, List<Matrix4x4> binds, Matrix4x4 toWorld, StringBuilder log)
         {
+            var verts = hanging.SelectMany(p => p.Verts).ToArray();
             float hem = verts.Min(i => v[i].y);
             int chains = ring ? ChainCount : 5, segments = Mathf.Clamp(Mathf.RoundToInt((top - hem) / 0.09f), 3, 7);
             float width = ring ? 0f : verts.Max(i => Mathf.Abs(v[i].x));
@@ -501,7 +633,10 @@ namespace LHAN.EditorTools
             cloth.Ring = ring;
             cloth.Anchor = anchor;
             cloth.Limbs = limbs;
-            cloth.Stiffness = ring ? 0.22f : 0.05f;
+            cloth.Down = Quaternion.Inverse(anchor.rotation) * -model.transform.up;
+            cloth.Freedom = ring ? 1f : 1.7f;
+            cloth.Made = new ClothChains.Stuff[node.Length];
+            if (!ring) cloth.Under = model.GetComponents<ClothChains>().FirstOrDefault(c => c != cloth && c.Ring);
             cloth.RestSides = new Vector3[node.Length * limbs.Length];
             for (int i = 0; i < node.Length; i++)
                 for (int l = 0; l < limbs.Length; l++)
@@ -512,6 +647,16 @@ namespace LHAN.EditorTools
                     away.x *= Mathf.Abs(away.z) > 0.06f ? 0.35f : 1f;
                     cloth.RestSides[i * limbs.Length + l] = Quaternion.Inverse(limbs[l].A.rotation) * away.normalized;
                 }
+            for (int i = 0; i < node.Length; i++)
+            {
+                // The hardest layer around a node leads. Tassels, trims and sash ends hang on it and do not count.
+                foreach (var piece in hanging)
+                {
+                    if (piece.Made <= cloth.Made[i] || Loose(piece) || piece.Max.y - piece.Min.y < 0.09f) continue;
+                    if (piece.Verts.Any(j => Mathf.Abs(v[j].y - node[i].y) < 0.05f && (v[j] - node[i]).sqrMagnitude < 0.0081f)) cloth.Made[i] = piece.Made;
+                }
+            }
+            log.Append("; " + string.Join(" ", cloth.Made.GroupBy(m => m).Select(g => g.Key + ":" + g.Count())));
             int first = bones.Count;
             var index = new int[node.Length];
             for (int c = 0; c < chains; c++)

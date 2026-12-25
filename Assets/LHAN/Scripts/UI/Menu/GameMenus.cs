@@ -12,7 +12,8 @@ namespace LHAN.UI
         private static bool In(params RunState[] states) => Run != null && Array.IndexOf(states, Run.State) >= 0;
         private static bool Playing => In(RunState.FloorPlay, RunState.RoomCombat, RunState.BossIntro, RunState.BossFight);
         private static bool Paused => In(RunState.Paused);
-        private static bool InRun => Playing || Paused;
+        private static bool InHub => In(RunState.Hub) || Run != null && Run.PausedInHub;
+        private static bool InRun => Playing || Paused && !InHub;
         private static bool InWar => Run != null && Run.Context.War != null;
 
         public static GameMenuItem[] Build(GameMenuBar bar) => new[]
@@ -20,7 +21,7 @@ namespace LHAN.UI
             GameMenuItem.Menu("Relic Run",
                 GameMenuItem.Command("Quit Relic Run", () => Ask(bar, InRun, "Quit Relic Run?", "This run ends and its progress is lost.", "Quit", Quit))),
             GameMenuItem.Menu("Game",
-                GameMenuItem.Toggle(() => Paused ? "Resume" : "Pause", () => { if (Paused) Run.Resume(); else Run.RequestPause(); }, "Esc", () => InRun),
+                GameMenuItem.Toggle(() => Paused ? "Resume" : "Pause", () => { if (Paused) Run.Resume(); else Run.RequestPause(); }, "Esc", () => InRun || InHub),
                 GameMenuItem.Line(),
                 GameMenuItem.Toggle(() => InWar ? "Back to Last Checkpoint…" : "Restart Run…", () => Ask(bar, true, InWar ? "Go back to the last checkpoint?" : "Restart this run?",
                     InWar ? "You fight again from the last banner you raised." : "You start again on floor 1 and lose this run's progress.", InWar ? "Go Back" : "Restart", () => Run.RestartRun()), "", () => InRun),
@@ -90,10 +91,10 @@ namespace LHAN.UI
 
         private static void Recalibrate()
         {
-            Toasts.Show(TrackingInputHub.Instance.Recalibrate() ? "Tracking recalibrated." : "The camera does not see you, so nothing changed.");
+            Toasts.Show(TrackingInputHub.Instance.Recalibrate() ? Strings.Recalibrated : Strings.RecalibrateFailed);
         }
 
-        private static void Quit()
+        public static void Quit()
         {
 #if UNITY_EDITOR
             UnityEditor.EditorApplication.isPlaying = false;

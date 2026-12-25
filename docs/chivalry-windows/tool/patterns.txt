@@ -1,0 +1,20 @@
+# One regular expression per line, matched against package paths such as TBL/Content/Gameplay/Abilities.uasset
+# Attack timing and turn limits
+/Gameplay/Abilities\.uasset$
+/Gameplay/AbilitiesOverride\.uasset$
+AbilitiesOverrideAsset\w*\.uasset$
+/Gameplay/(DashTurnLimitCurve|SprintTurnLimitCurve|SprintTurnCooldown|StaminaRegenerationCurve)\.uasset$
+/Abilities/Melee/\w*Curve\w*\.uasset$
+/Abilities/HitFeedbackMovementCurve\.uasset$
+/Abilities/Melee/(MS_\w+|MeleeAttack|SpecialAttack|Parry)\.uasset$
+# Movement
+/Gameplay/(CharacterStats|EquippedPenalty|InventoryPenalty|GameplayRules)\.uasset$
+/Gameplay/MovementModifiers/(CharacterMovementModifiers|UphillCurve|DownhillCurve)\.uasset$
+# Bots
+/AI/Utility/AIPersonalities\.uasset$
+/AI/Utility/Chiv2AIController_Utility\.uasset$
+/AI/Utility/Actions/Combat/
+/AI/Utility/Behaviors/Combat/
+/AI/Utility/BehaviorSets/Abilities/
+# Camera shake and hit feedback
+(CameraShake|HitShake|HitFeedback|HitStop|HitPause)\w*\.uasset$

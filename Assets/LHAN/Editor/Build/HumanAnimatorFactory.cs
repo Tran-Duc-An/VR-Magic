@@ -33,6 +33,7 @@ namespace LHAN.EditorTools
         };
         private static readonly string[] Attacks = { "Slash", "Overhead", "Thrust", "Sweep" };
         private static readonly string[] Grips = { "_1H", "_2H" };
+        private const float WalkLeft = 0f, JogLeft = 0.95f, SprintLeft = 0.85f;
 
         public static void Rebuild()
         {
@@ -113,7 +114,7 @@ namespace LHAN.EditorTools
         {
             var controller = Fresh(FighterPath);
             foreach (var name in new[] { "MoveX", "MoveZ" }) controller.AddParameter(name, AnimatorControllerParameterType.Float);
-            foreach (var name in new[] { "ActionSpeed", "UpperSpeed" })
+            foreach (var name in new[] { "ActionSpeed", "UpperSpeed", "MoveRate" })
                 controller.AddParameter(new AnimatorControllerParameter { name = name, type = AnimatorControllerParameterType.Float, defaultFloat = 1f });
 
             var machine = controller.layers[0].stateMachine;
@@ -121,6 +122,7 @@ namespace LHAN.EditorTools
             {
                 var guard = machine.AddState("Guard" + grip);
                 guard.motion = Walk(controller, "Guard" + grip, grip);
+                Paced(guard);
                 if (grip == "_1H") machine.defaultState = guard;
             }
             var relaxed = machine.AddState("Relaxed");
@@ -128,10 +130,12 @@ namespace LHAN.EditorTools
             calm.blendParameter = "MoveZ";
             calm.useAutomaticThresholds = false;
             calm.AddChild(Clip("Idle_Loop"), 0f);
-            calm.AddChild(Clip("Walk_Loop"), 1.4f);
-            calm.AddChild(Clip("Jog_Fwd_Loop"), 3.6f);
-            calm.AddChild(Clip("Sprint_Loop"), 6.2f);
+            calm.AddChild(Clip("Walk_Loop"), Stride.Walk);
+            calm.AddChild(Clip("Jog_Fwd_Loop"), Stride.Jog);
+            calm.AddChild(Clip("Sprint_Loop"), Stride.Sprint);
+            InStep(calm);
             relaxed.motion = calm;
+            Paced(relaxed);
 
             controller.AddLayer("Upper");
             var layers = controller.layers;
@@ -186,14 +190,34 @@ namespace LHAN.EditorTools
             tree.blendParameter = "MoveX";
             tree.blendParameterY = "MoveZ";
             tree.AddChild(Clip("Guard" + grip), Vector2.zero);
-            tree.AddChild(Clip("Step_F" + grip), new Vector2(0f, 1.4f));
-            tree.AddChild(Clip("Step_B" + grip), new Vector2(0f, -1.4f));
-            tree.AddChild(Clip("Step_L" + grip), new Vector2(-1.4f, 0f));
-            tree.AddChild(Clip("Step_R" + grip), new Vector2(1.4f, 0f));
-            tree.AddChild(Clip("Jog_Fwd_Loop"), new Vector2(0f, 3.6f));
-            tree.AddChild(Clip("Sprint_Loop"), new Vector2(0f, 6.2f));
+            tree.AddChild(Clip("Step_F" + grip), new Vector2(0f, Stride.Step));
+            tree.AddChild(Clip("Step_B" + grip), new Vector2(0f, -Stride.Step));
+            tree.AddChild(Clip("Step_L" + grip), new Vector2(-Stride.Step, 0f));
+            tree.AddChild(Clip("Step_R" + grip), new Vector2(Stride.Step, 0f));
+            tree.AddChild(Clip("Jog_Fwd_Loop"), new Vector2(0f, Stride.Jog));
+            tree.AddChild(Clip("Sprint_Loop"), new Vector2(0f, Stride.Sprint));
+            InStep(tree);
             return tree;
         }
+
+        /// <summary>The steps follow the speed on the ground (Stride).</summary>
+        private static void Paced(AnimatorState state)
+        {
+            state.speedParameterActive = true;
+            state.speedParameter = "MoveRate";
+        }
+
+        /// <summary>Lines the clips up, so the left foot comes down at the same moment in all of them and blends do not shuffle.</summary>
+        private static void InStep(BlendTree tree)
+        {
+            var children = tree.children;
+            for (int i = 0; i < children.Length; i++)
+                children[i].cycleOffset = LeftFootAt(children[i].motion.name);
+            tree.children = children;
+        }
+
+        /// <summary>When the left foot is furthest forward, as a share of the clip. Step_F_1H and Step_F_2H start with it.</summary>
+        private static float LeftFootAt(string clip) => clip == "Walk_Loop" ? WalkLeft : clip == "Jog_Fwd_Loop" ? JogLeft : clip == "Sprint_Loop" ? SprintLeft : 0f;
 
         private static AvatarMask UpperMask()
         {

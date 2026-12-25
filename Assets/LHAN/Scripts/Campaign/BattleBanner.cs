@@ -33,6 +33,11 @@ namespace LHAN.Campaign
             until = Time.time + Seconds;
         }
 
-        private void Update() => group.alpha = Mathf.MoveTowards(group.alpha, Time.time < until ? 1f : 0f, Time.deltaTime * 5f);
+        /// <summary>Game time stands still behind a menu, so the line steps aside there and comes back for the seconds it has left.</summary>
+        private void Update()
+        {
+            bool shown = Time.time < until && Time.timeScale > 0f;
+            group.alpha = Mathf.MoveTowards(group.alpha, shown ? 1f : 0f, Time.unscaledDeltaTime * (Time.timeScale > 0f ? 5f : 10f));
+        }
     }
 }

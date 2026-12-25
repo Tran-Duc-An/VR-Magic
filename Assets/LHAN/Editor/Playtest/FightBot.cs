@@ -11,6 +11,7 @@ namespace LHAN.EditorTools
 {
     /// <summary>
     /// Fights real rooms in play mode and writes down what happened. "still" never defends, "block" only blocks,
+    /// "riposte" blocks and hits back at once, "counter" meets each blow with the same kind of attack out of a block,
     /// "skilled" gives the right answer 0.3 s after a wind-up starts, "melee" attacks and never defends.
     /// </summary>
     public static class FightBot
@@ -137,6 +138,22 @@ namespace LHAN.EditorTools
 
             if (mode == "block") { player.Defense.BotBlock = enemies.Any(e => e.Attacking); return; }
             var weapon = player.GetComponent<WeaponRunner>();
+            if (mode == "riposte" || mode == "counter")
+            {
+                var blade = enemies.Where(e => e.Attacking && e.Def.melee.Length > 0 && Vector3.Distance(e.transform.position, player.transform.position) < 4.5f)
+                    .OrderBy(e => e.Current == EnemyBrain.State.Strike ? 0f : e.TimeLeft).FirstOrDefault();
+                if (blade != null) Turn(blade.transform.position);
+                player.Defense.BotBlock = blade != null;
+                if (player.Defense.CanRiposte && weapon.Phase == WeaponRunner.SwingPhase.None) { weapon.SwingOnce(AttackType.Slash); Count("ripostes"); return; }
+                if (mode == "counter" && blade != null && blade.Current == EnemyBrain.State.Windup && blade.TimeLeft < 0.12f && !answered.Contains(blade)
+                    && player.Defense.Blocking && blade.CurrentAttack.type != AttackType.Sweep)
+                {
+                    answered.Add(blade);
+                    weapon.SwingOnce(blade.CurrentAttack.type);
+                    Count("counters tried");
+                }
+                if (blade != null) return;
+            }
             if (mode == "skilled" && threat != null && Time.time - seen[threat] >= HumanDelay)
             {
                 if (!answered.Contains(threat) && threat.TimeLeft < 0.16f && Answer(threat)) answered.Add(threat);
@@ -144,7 +161,7 @@ namespace LHAN.EditorTools
             }
             float distance = Vector3.Distance(target.transform.position, player.transform.position);
             if (distance > 1.9f) Walk(target.transform.position, distance > 5f ? 4.6f : 2.6f);
-            else if (weapon.Phase == WeaponRunner.SwingPhase.None && (mode == "melee" || threat == null))
+            else if (weapon.Phase == WeaponRunner.SwingPhase.None && (mode != "skilled" || threat == null))
             {
                 weapon.SwingOnce((AttackType)(blows++ % 3));
                 Count("swings");

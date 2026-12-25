@@ -1,3 +1,4 @@
+using LHAN.Combat;
 using LHAN.Core;
 using LHAN.Tracking;
 using UnityEngine;
@@ -25,7 +26,7 @@ namespace LHAN.Player
         public const float MinimumDistance = 1.4f;
         public const float CollisionRecoverySpeed = 4f;
         public const float NearClip = 0.1f;
-        public const float FarClip = 120f;
+        public const float FarClip = 260f;
         public const float ShakeFrequency = 25f;
         public const float ExplosionRadius = 6f;
 
@@ -201,7 +202,7 @@ namespace LHAN.Player
             }
 
             transform.position = cameraPosition;
-            transform.rotation = Quaternion.Euler(pitch, yaw, 0f);
+            transform.rotation = Quaternion.Euler(pitch, yaw, 0f) * Kick(dt);
             UpdateFov(dt);
         }
 
@@ -229,6 +230,31 @@ namespace LHAN.Player
             shakeAmplitude = preset.Amplitude;
             shakeTime = preset.Duration;
             shakeElapsed = 0f;
+        }
+
+        /// <summary>
+        /// A short jolt the way the blade goes when it lands; back again when it is stopped. Only the picture moves: aim and
+        /// steering never see it.
+        /// </summary>
+        public void KickSwing(AttackType type, bool heavy, bool stopped)
+        {
+            Vector3 way = type == AttackType.Overhead ? new Vector3(1.5f, 0f, 0.3f)
+                : type == AttackType.Thrust ? new Vector3(-1.3f, 0f, 0f) : new Vector3(0.2f, -1.7f, 1.5f);
+            kick = way * ((stopped ? -0.7f : 1f) * (heavy ? 1.5f : 1f));
+            kickAge = 0f;
+        }
+
+        private Vector3 kick;
+        private float kickAge = KickSeconds;
+        public const float KickSeconds = 0.2f;
+
+        private Quaternion Kick(float dt)
+        {
+            if (kickAge >= KickSeconds) return Quaternion.identity;
+            kickAge += dt;
+            float x = Mathf.Clamp01(kickAge / KickSeconds);
+            // Quick in (a fifth of the time), slower out.
+            return Quaternion.Euler(kick * (x < 0.2f ? x / 0.2f : Mathf.SmoothStep(1f, 0f, (x - 0.2f) / 0.8f)));
         }
 
         public void ShakePlayerHit() => Shake(PlayerHitShake);

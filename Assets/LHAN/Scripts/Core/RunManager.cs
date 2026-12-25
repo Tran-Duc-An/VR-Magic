@@ -122,6 +122,7 @@ namespace LHAN.Core
         /// <summary>Back to the title screen from anywhere; a run or battle in progress ends.</summary>
         public void ReturnToTitle()
         {
+            StopEnding();
             DestroyBoss();
             if (NeedsScene(SceneId.Title)) SceneFlow.Instance.Load(SceneId.Title, ShowTitle);
             else ShowTitle();
@@ -145,10 +146,10 @@ namespace LHAN.Core
             if (State != RunState.Title) return;
             RememberMode(0);
             if (NeedsScene(SceneId.Hub)) SceneFlow.Instance.Load(SceneId.Hub, EnterHub);
-            else SetState(RunState.Hub);
+            else EnterHub();
         }
 
-        /// <summary>Hub portal: choose skin and weapons first. Time keeps running, so the fighter on show breathes.</summary>
+        /// <summary>Hub gate: choose skin and weapons first. Time keeps running, so the fighter on show breathes.</summary>
         public void OpenLoadout()
         {
             if (State != RunState.Hub) return;
@@ -160,17 +161,25 @@ namespace LHAN.Core
             SetState(RunState.Loadout);
         }
 
-        /// <summary>Row 0 skin, 1 melee, 2 ranged. The player model changes at once.</summary>
+        private void StepSkill(int direction)
+        {
+            var skills = SelectedHero != null ? SelectedHero.skills : null;
+            if (skills == null || skills.Length == 0) return;
+            SelectedSkill = skills[(Array.IndexOf(skills, SelectedSkill) + direction + skills.Length) % skills.Length];
+        }
+
+        /// <summary>Row 0 skin, 1 melee, 2 ranged, 3 hero skill. The player model changes at once.</summary>
         public void StepLoadout(int row, int direction)
         {
             if (State != RunState.Loadout) return;
             if (row == 0) Loadout.StepSkin(direction);
             else if (row == 1) Loadout.StepMelee(direction);
             else if (row == 2) Loadout.StepRanged(direction);
+            else if (row == 3) StepSkill(direction);
             else return;
             SaveSelection();
             ApplyHeroToPlayer();
-            if (row > 0) FindFirstObjectByType<Inventory>()?.Hold(row == 1 ? WeaponKind.Melee : WeaponKind.Ranged);
+            if (row == 1 || row == 2) FindFirstObjectByType<Inventory>()?.Hold(row == 1 ? WeaponKind.Melee : WeaponKind.Ranged);
         }
 
         /// <summary>Raised when the skin changes outside the loadout screen.</summary>
@@ -191,7 +200,7 @@ namespace LHAN.Core
             if (State != RunState.Loadout) return;
             SaveSelection();
             ApplyHeroToPlayer();
-            OpenAbilitySelect();
+            StartRun();
         }
 
         public void CancelLoadout()
@@ -200,34 +209,6 @@ namespace LHAN.Core
             ApplyHeroToPlayer();
             PlacePlayerAtSpawn();
             SetState(RunState.Hub);
-        }
-
-        public void OpenAbilitySelect()
-        {
-            if (State != RunState.Hub && State != RunState.Loadout) return;
-            // Without hero data there is nothing to choose.
-            if (SelectedHero == null) { StartRun(); return; }
-            Time.timeScale = 0f;
-            SetState(RunState.AbilitySelect);
-        }
-
-        public void CancelAbilitySelect()
-        {
-            if (State != RunState.AbilitySelect) return;
-            Time.timeScale = 1f;
-            PlacePlayerAtSpawn();
-            SetState(RunState.Hub);
-        }
-
-        public void ConfirmAbility(int index)
-        {
-            if (State != RunState.AbilitySelect || SelectedHero == null) return;
-            if (index < 0 || index >= SelectedHero.skills.Length) return;
-            SelectedSkill = SelectedHero.skills[index];
-            SaveSelection();
-            FindFirstObjectByType<HeroSkill>()?.SetSkill(SelectedSkill);
-            Time.timeScale = 1f;
-            StartRun();
         }
 
         public void ConfigureFloorRecipes(FloorRecipe[] recipes)
@@ -347,6 +328,7 @@ namespace LHAN.Core
                 });
                 return;
             }
+            StopEnding();
             int runSeed = seed ?? RandomSeed();
             // The garrison forgets the player between runs.
             PlayerHabits.Current.Reset();
@@ -358,16 +340,29 @@ namespace LHAN.Core
             DestroyBoss();
             // FR-RUN-06: a restart after death must bring the knight back to life.
             FindFirstObjectByType<LHAN.Player.PlayerController>()?.ResetForNewRun();
-            // §1.3: every run opens with the Starter Boon before floor 1.
-            GenerateBoonChoices(starter: true);
+            // §1.3: every run opens with the Starter Boon, chosen with floor 1 already in view.
+            OpenFloor(starter: true);
+        }
+
+        /// <summary>Builds the current floor and offers a boon in front of it. Time starts when the boon is taken.</summary>
+        private void OpenFloor(bool starter)
+        {
+            Time.timeScale = 1f;
+            SetState(RunState.FloorLoading);
+            if (!BuildCurrentFloor()) return;
+            GenerateBoonChoices(starter);
             Time.timeScale = 0f;
             SetState(RunState.BoonChoice);
             audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, Context.FloorIndex);
         }
 
+        /// <summary>The pause menu is open in the courtyard, where there is no run to lose.</summary>
+        public bool PausedInHub => State == RunState.Paused && stateBeforePause == RunState.Hub;
+
         public void RequestPause()
         {
-            if (State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossIntro && State != RunState.BossFight) return;
+            if (SceneFlow.Busy || ending != null) return;
+            if (State != RunState.Hub && State != RunState.FloorPlay && State != RunState.RoomCombat && State != RunState.BossIntro && State != RunState.BossFight) return;
             // One Esc press is seen by two listeners; do not undo the resume it just caused.
             if (Application.isPlaying && resumedFrame == Time.frameCount) return;
             pausedFrame = Time.frameCount;
@@ -405,6 +400,7 @@ namespace LHAN.Core
         {
             DestroyBoss();
             RememberMode(1);
+            StopEnding();
             if (NeedsScene(SceneId.Title)) { SceneFlow.Instance.Load(SceneId.Title, OpenCampaign); return; }
             Context.War = null;
             Time.timeScale = 1f;
@@ -432,6 +428,7 @@ namespace LHAN.Core
                 SceneFlow.Instance.Load(war, () => EnterWar(war));
                 return;
             }
+            StopEnding();
             Time.timeScale = 1f;
             PlayerHabits.Current.Reset();
             AttackDirector.Current.Clear();
@@ -507,9 +504,12 @@ namespace LHAN.Core
                 SceneFlow.Instance.Load(war, () => EnterWar(war));
                 return;
             }
-            if (dungeonBuilder != null) dungeonBuilder.Clear();
-            Time.timeScale = 1f;
-            StartRun(RandomSeed());
+            SceneFlow.Curtain(() =>
+            {
+                if (dungeonBuilder != null) dungeonBuilder.Clear();
+                Time.timeScale = 1f;
+                StartRun(RandomSeed());
+            }, Strings.LoadDungeon, Strings.LoadDungeonLine);
         }
 
         public void BackToHub()
@@ -522,6 +522,7 @@ namespace LHAN.Core
 
         public void EnterHub()
         {
+            StopEnding();
             Context.War = null;
             if (NeedsScene(SceneId.Hub))
             {
@@ -536,7 +537,7 @@ namespace LHAN.Core
             BoonChoices = new BoonDef[0];
             EnsureFloorRecipes();
             currentRecipe = floorRecipes[0];
-            var plan = BuildHubPlan();
+            var plan = HubPlan();
             Context.CurrentFloor = plan;
             Context.FloorIndex = 0;
             if (dungeonBuilder != null)
@@ -557,7 +558,7 @@ namespace LHAN.Core
             audioManager?.HandleMusicEvent(MusicEvent.EnterHub);
         }
 
-        private static FloorPlan BuildHubPlan()
+        public static FloorPlan HubPlan()
         {
             var node = new RoomNode
             {
@@ -720,14 +721,13 @@ namespace LHAN.Core
 
         public void NotifyPortalUsed()
         {
-            if (Context.FloorIndex >= 1 && Context.FloorIndex < 3)
+            if (Context.FloorIndex < 1 || Context.FloorIndex >= 3) return;
+            int next = Context.FloorIndex + 1;
+            SceneFlow.Curtain(() =>
             {
-                Context.FloorIndex++;
-                GenerateBoonChoices(starter: false);
-                Time.timeScale = 0f;
-                SetState(RunState.BoonChoice);
-                audioManager?.HandleMusicEvent(MusicEvent.BoonScreen, Context.FloorIndex);
-            }
+                Context.FloorIndex = next;
+                OpenFloor(starter: false);
+            }, string.Format(Strings.FloorIntro, next, Strings.FloorName(next)));
         }
 
         public void NotifyBoonPicked(BoonDef boon)
@@ -749,8 +749,9 @@ namespace LHAN.Core
                 LHAN.Campaign.WarDirector.Current?.BoonTaken(Context.Boons);
                 return;
             }
-            SetState(RunState.FloorLoading);
-            BuildCurrentFloor();
+            if (Context.FloorIndex == 1) Context.Stats.startTime = Time.unscaledTime; // choosing is not running
+            SetState(RunState.FloorPlay);
+            audioManager?.HandleMusicEvent(MusicEvent.FloorExplore, Context.FloorIndex);
         }
 
         private void GenerateBoonChoices(bool starter)
@@ -769,14 +770,16 @@ namespace LHAN.Core
         public void NotifyBossDefeated()
         {
             // Set the stats before the state change: RunState listeners read them (best time, end screen).
+            if (ending != null) return;
             Context.Stats.victory = true;
             Context.Stats.endTime = Time.unscaledTime;
-            SetState(RunState.Victory);
-            audioManager?.HandleMusicEvent(MusicEvent.Victory, Context.FloorIndex);
+            // A battle has already shown its own ending.
+            End(RunState.Victory, MusicEvent.Victory, Context.War != null ? 0f : 1.8f);
         }
 
         public void NotifyPlayerDied()
         {
+            if (ending != null) return;
             Context.Stats.endTime = Time.unscaledTime;
             if (Context.War != null)
             {
@@ -784,11 +787,38 @@ namespace LHAN.Core
                 warProgress.DefeatsHere++;
                 warProgress.Defeats++;
             }
-            SetState(RunState.Death);
-            audioManager?.HandleMusicEvent(MusicEvent.Death, Context.FloorIndex);
+            End(RunState.Death, MusicEvent.Death, 1.5f);
         }
 
-        private void BuildCurrentFloor()
+        private Coroutine ending;
+
+        /// <summary>The last blow plays out in slow motion before the end screen comes up.</summary>
+        private void End(RunState state, MusicEvent music, float seconds)
+        {
+            if (Application.isPlaying && seconds > 0f) { ending = StartCoroutine(EndAfter(state, music, seconds)); return; }
+            SetState(state);
+            audioManager?.HandleMusicEvent(music, Context.FloorIndex);
+        }
+
+        private System.Collections.IEnumerator EndAfter(RunState state, MusicEvent music, float seconds)
+        {
+            Time.timeScale = 0.4f;
+            yield return new WaitForSecondsRealtime(seconds);
+            Time.timeScale = 1f;
+            ending = null;
+            SetState(state);
+            audioManager?.HandleMusicEvent(music, Context.FloorIndex);
+        }
+
+        private void StopEnding()
+        {
+            if (ending == null) return;
+            StopCoroutine(ending);
+            ending = null;
+            Time.timeScale = 1f;
+        }
+
+        private bool BuildCurrentFloor()
         {
             EnsureFloorRecipes();
             var recipe = floorRecipes.Length >= Context.FloorIndex
@@ -798,7 +828,7 @@ namespace LHAN.Core
             {
                 Debug.LogError("[LHAN] Missing FloorRecipe for floor " + Context.FloorIndex);
                 SetState(RunState.Hub);
-                return;
+                return false;
             }
 
             currentRecipe = recipe;
@@ -824,12 +854,12 @@ namespace LHAN.Core
                 }
             }
             PlacePlayerAtSpawn();
-            SetState(RunState.FloorPlay);
-            audioManager?.HandleMusicEvent(MusicEvent.FloorExplore, Context.FloorIndex);
+            return true;
         }
 
         private static void ApplyAtmosphere(FloorRecipe recipe)
         {
+            if (Daylight.Show(Daylight.Floor(recipe.floorIndex))) return;
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.ExponentialSquared;
             RenderSettings.fogColor = recipe.fogColor;
@@ -853,6 +883,8 @@ namespace LHAN.Core
             else if (spawn.Node.Door[(int)Dir.West]) yaw = 270f;
             player.Teleport(position, yaw);
         }
+
+        public FloorRecipe FirstRecipe { get { EnsureFloorRecipes(); return floorRecipes[0]; } }
 
         private void EnsureFloorRecipes()
         {

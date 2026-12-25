@@ -50,9 +50,10 @@ MonoBehaviour:
   attacks:
   - type: 0
     heavy: 0
-    windup: 0.65
-    strike: 0.3
-    recovery: 0.7
+    windup: 0.45
+    strike: 0.6
+    recovery: 1.05
+    combo: 0.25
     reach: 2.8
     damage: 13
     knockback: 1.5
@@ -61,8 +62,9 @@ MonoBehaviour:
   - type: 1
     heavy: 1
     windup: 0.7
-    strike: 0.3
-    recovery: 0.75
+    strike: 0.55
+    recovery: 1.2
+    combo: 0.25
     reach: 2.8
     damage: 17
     knockback: 1.5
@@ -70,9 +72,10 @@ MonoBehaviour:
     lunge: 0.25
   - type: 2
     heavy: 0
-    windup: 0.55
-    strike: 0.28
-    recovery: 0.6
+    windup: 0.5
+    strike: 0.37
+    recovery: 1
+    combo: 0.25
     reach: 3.4
     damage: 13
     knockback: 1.2

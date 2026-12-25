@@ -35,7 +35,7 @@ namespace LHAN.Dungeon
             new Definition("PO1", RoomSize.Small, "L.+.L", ".s+s.", "++@++", ".s+s.", "L.+.L"),
             new Definition("SP7", RoomSize.Normal, "L..+..L", ".s.+.s.", ".......", "++.@.++", ".......", ".s.+.s.", "L..+..L"),
             new Definition("BOSS1", RoomSize.Boss, "L...+...L", ".P..+..P.", ".........", "...S.S...", "++..@..++", "...S.S...", ".........", ".P..+..P.", "L...+...L"),
-            new Definition("HUB1", RoomSize.Normal, "L.....L", ".N...N.", ".......", "...@...", ".......", ".N.O.N.", "L.....L")
+            new Definition("HUB1", RoomSize.Normal, "L.....L", "...O...", "..N.N..", ".N...N.", "...@...", ".......", "L.....L")
         };
 
         public static readonly string[] CombatIds = { "C01", "C02", "C03", "C04", "C05", "C06", "C07", "C08" };

@@ -18,6 +18,9 @@ namespace LHAN.Dungeon
         private const int AmbushBudget = 6;
 
         public bool Running => waveRoutine != null;
+        /// <summary>Wave now, counted from 1, and how many this room has; 0 before the first one.</summary>
+        public int Wave { get; private set; }
+        public int WaveCount { get; private set; }
         public event System.Action<RoomRuntime> RoomCleared;
 
         public void Begin(RoomRuntime room, FloorRecipe recipe, bool champion)
@@ -58,6 +61,7 @@ namespace LHAN.Dungeon
                 SpawnEnemy(guard, recipe.enemyHpScale, true, room, random);
                 yield return new WaitForSeconds(0.25f);
             }
+            Wave = WaveCount = 1;
             yield return SpawnWave(room, recipe, AmbushBudget, false, 0);
             while (CountAlive(room) > 0) yield return new WaitForSeconds(0.1f);
             room.Unlock();
@@ -112,6 +116,7 @@ namespace LHAN.Dungeon
         {
             if (waveRoutine != null) StopCoroutine(waveRoutine);
             waveRoutine = null;
+            Wave = WaveCount = 0;
         }
 
         private IEnumerator RunWaves(RoomRuntime room, FloorRecipe recipe, bool champion)
@@ -119,6 +124,8 @@ namespace LHAN.Dungeon
             int[] budgets = recipe.waveBudgets ?? new int[0];
             for (int index = 0; index < budgets.Length; index++)
             {
+                Wave = index + 1;
+                WaveCount = budgets.Length;
                 yield return SpawnWave(room, recipe, budgets[index], champion, index);
                 bool last = index + 1 >= budgets.Length;
                 // §2.14: the next wave starts when one enemy is left or 20 s after spawning; the last must be cleared.
@@ -127,6 +134,7 @@ namespace LHAN.Dungeon
                     yield return new WaitForSeconds(0.1f);
                 if (!last) yield return new WaitForSeconds(0.75f);
             }
+            Wave = WaveCount = 0;
             room.Unlock();
             GrantClearReward(room);
             RunManager.Instance?.NotifyRoomCleared(room);

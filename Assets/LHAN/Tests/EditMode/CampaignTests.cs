@@ -108,6 +108,29 @@ namespace LHAN.Tests
             finally { EditorSceneManager.CloseScene(scene, true); }
         }
 
+        /// <summary>The camera used to be found by the mood lighting only, so in daylight every big moment stopped the battle for good.</summary>
+        [Test]
+        public void BigMomentsTurnTheCameraWithoutMoodLighting([ValueSource(nameof(Order))] SceneId id)
+        {
+            EditorSceneManager.OpenScene(PathOf(id));
+            var director = Object.FindFirstObjectByType<WarDirector>(FindObjectsInactive.Include);
+            director.transform.parent.gameObject.SetActive(true); // Content is saved inactive
+            const System.Reflection.BindingFlags Hidden = System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic;
+            typeof(WarDirector).GetField("waves", Hidden).SetValue(director, director.GetComponent<WaveDirector>());
+            var rig = Object.FindFirstObjectByType<LHAN.Player.ThirdPersonCameraRig>();
+            var glanceAt = rig.GetType().GetField("glanceAt", Hidden);
+            int looked = 0;
+            foreach (var zone in director.zones.Where(z => z.moment != null && z.moment.lookAt != null))
+            {
+                var steps = (System.Collections.IEnumerator)typeof(WarDirector).GetMethod("Moment", Hidden).Invoke(director, new object[] { zone.moment, "" });
+                Assert.DoesNotThrow(() => steps.MoveNext(), zone.name);
+                Assert.That((Vector3)glanceAt.GetValue(rig), Is.EqualTo(zone.moment.lookAt.position), zone.name);
+                looked++;
+            }
+            Assert.That(looked, Is.GreaterThan(0));
+            EditorSceneManager.NewScene(NewSceneSetup.EmptyScene); // leave no half-played battle open for the next test
+        }
+
         [Test]
         public void TheLaneIsNeverDangerousOrBlocked([ValueSource(nameof(Order))] SceneId id)
         {

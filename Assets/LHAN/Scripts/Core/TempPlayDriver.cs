@@ -153,10 +153,8 @@ namespace LHAN.Core
                 yield return Shot("loadout_" + hero.id);
                 yield return Press(K.DownArrow, 0.1f, 0.35f);
                 yield return Press(K.DownArrow, 0.1f, 0.35f);
-                yield return Press(K.Enter, 0.15f, 0.6f);
-                Check(run.State == RunState.AbilitySelect, "ability select, got " + run.State);
                 int skillIndex = h % 2;
-                if (skillIndex == 1) yield return Press(K.RightArrow);
+                if (run.SelectedSkill != hero.skills[skillIndex]) yield return Press(K.RightArrow);
                 yield return Press(K.Enter, 0.15f, 0.8f);
                 Check(run.State == RunState.BoonChoice, "starter boon, got " + run.State);
                 Where("Dungeon");
@@ -263,7 +261,7 @@ namespace LHAN.Core
                             Protect();
                             yield return Wait(0.4f);
                         }
-                        yield return Wait(2f);
+                        yield return Wait(3.5f);
                         Check(run.State == RunState.Victory, "victory, got " + run.State);
                     }
                 }
@@ -289,6 +287,8 @@ namespace LHAN.Core
                     yield return Press(K.Enter, 0.15f, 1f);
                     yield return Press(K.Escape, 0.1f, 0.6f);
                     for (int i = 0; i < 3; i++) yield return Press(K.DownArrow);
+                    yield return Press(K.Enter, 0.15f, 1f);
+                    yield return Press(K.DownArrow); // the question starts on the safe answer
                     yield return Press(K.Enter, 0.15f, 1f);
                     Check(run.State == RunState.Hub, "pause Choose Hero, got " + run.State);
                 }

@@ -57,7 +57,7 @@ namespace LHAN.Combat
         {
             float windup = Mathf.Max(attack.heavy ? EnemyBrain.MinHeavyWindup : EnemyBrain.MinWindup, attack.windup * Tempo);
             CurrentAttack = attack;
-            LandsAt = Time.time + windup + attack.strike * 0.5f;
+            LandsAt = Time.time + windup + attack.strike * MeleeRules.OverheadLands;
             fighter?.Windup(attack.type, windup);
             for (float t = 0f; t < windup; t += Time.deltaTime)
             {
@@ -70,13 +70,15 @@ namespace LHAN.Combat
             for (float t = 0f; t < attack.strike; t += Time.deltaTime)
             {
                 if (attack.lunge > 0f && t < attack.strike * 0.6f) Advance(transform.forward * (attack.lunge * Time.deltaTime / (attack.strike * 0.6f)));
-                if (!landed && t >= attack.strike * 0.5f) { landed = true; outcome = Land(attack); }
+                float next = (t + Time.deltaTime) / attack.strike;
+                if (!landed && playerTransform != null && MeleeRules.Meets(attack.type, t / attack.strike, next, attack.reach,
+                        transform.position, transform.forward, playerTransform.position)) { landed = true; outcome = Land(attack); }
                 yield return null;
             }
             float recovery = attack.recovery;
-            if (outcome == HitOutcome.Miss || outcome == HitOutcome.Blocked)
+            if (outcome == HitOutcome.Miss || outcome == HitOutcome.Blocked || outcome == HitOutcome.Countered)
             {
-                recovery += openAfterMiss;
+                recovery += openAfterMiss + (outcome == HitOutcome.Countered ? 0.3f : 0f);
                 vulnerableUntil = Time.time + recovery;
             }
             fighter?.Recover(attack.type, recovery);
@@ -94,7 +96,8 @@ namespace LHAN.Combat
             defender?.OnMeleeResolved(outcome, attack, transform.position);
             if (outcome == HitOutcome.Hit || outcome == HitOutcome.GuardBroken)
                 player.ApplyDamage(new DamageInfo(attack.damage, LHAN.Combat.Team.Enemy, DamageKind.Melee, playerTransform.position + Vector3.up,
-                    (playerTransform.position - transform.position).normalized, attack.knockback, false));
+                    (playerTransform.position - transform.position).normalized, attack.knockback, false,
+                    MeleeRules.SwingDirection(attack.type, transform.forward)));
             return outcome;
         }
 
@@ -168,6 +171,7 @@ namespace LHAN.Combat
         {
             if (!IsAlive || info.Source == LHAN.Combat.Team.Enemy || Time.time < invulnerableUntil) return;
             // §2.15: hurt more while open after a miss, a block or a wall.
+            fighter?.Flinch(info, 0.5f); // a big man barely moves
             health.ApplyDamage(Vulnerable ? info.WithAmount(Mathf.CeilToInt(info.Amount * 1.5f)) : info);
         }
 

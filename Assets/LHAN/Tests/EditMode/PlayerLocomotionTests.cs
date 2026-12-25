@@ -21,11 +21,11 @@ namespace LHAN.Tests
         }
 
         [TestCase(0, 0, false, 0f, 0f)]
-        [TestCase(0, 1, false, 0f, 3.65f)]
-        [TestCase(0, 1, true, 0f, 5.95f)]
-        [TestCase(1, 0, false, 3.1025f, 0f)]
-        [TestCase(-1, 0, true, -3.1025f, 0f)] // no running sideways
-        [TestCase(0, -1, true, 0f, -2.555f)] // or backwards
+        [TestCase(0, 1, false, 0f, 3.2f)]
+        [TestCase(0, 1, true, 0f, 5.3f)]
+        [TestCase(1, 0, false, 2.48f, 0f)]
+        [TestCase(-1, 0, true, -2.48f, 0f)] // no running sideways
+        [TestCase(0, -1, true, 0f, -1.84f)] // or backwards
         public void KeysMoveRelativeToWhereThePlayerFaces(int x, int y, bool run, float right, float forward)
         {
             var v = PlayerController.KeyVelocity(new Vector2(x, y), run);

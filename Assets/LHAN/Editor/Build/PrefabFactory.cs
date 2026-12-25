@@ -364,35 +364,6 @@ namespace LHAN.EditorTools
             anchor.transform.localPosition = new Vector3(0f, 1.7f, 0f);
             PrefabUtility.SaveAsPrefabAsset(pedestal, PrefabRoot + "/Interactables/ShopPedestal.prefab");
             UnityEngine.Object.DestroyImmediate(pedestal);
-
-            // Portal: ring of 8 candles + purple swirl disc + point light #AF52DE (§4.8 gap).
-            var portal = new GameObject("Portal");
-            for (int i = 0; i < 8; i++)
-            {
-                float angle = i * Mathf.PI * 2f / 8f;
-                InstantiateModel(ResolveModelPath("Dungeon/candle_lit"), portal.transform, "Candle",
-                    new Vector3(Mathf.Cos(angle) * 1.6f, 0f, Mathf.Sin(angle) * 1.6f));
-            }
-            var disc = GameObject.CreatePrimitive(PrimitiveType.Cylinder);
-            disc.name = "SwirlDisc";
-            disc.transform.SetParent(portal.transform, false);
-            disc.transform.localPosition = new Vector3(0f, 0.05f, 0f);
-            disc.transform.localScale = new Vector3(2.8f, 0.02f, 2.8f);
-            var discCollider = disc.GetComponent<Collider>();
-            if (discCollider != null) UnityEngine.Object.DestroyImmediate(discCollider);
-            var purple = new Color(0xAF / 255f, 0x52 / 255f, 0xDE / 255f);
-            disc.GetComponent<Renderer>().sharedMaterial = CreateOrUpdateMaterial("Assets/LHAN/Art/Materials/LHAN_Portal.mat", purple, 2.4f);
-            var lightGo = new GameObject("PortalLight");
-            lightGo.transform.SetParent(portal.transform, false);
-            lightGo.transform.localPosition = new Vector3(0f, 1.4f, 0f);
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Point;
-            light.color = purple;
-            light.intensity = 8f;
-            light.range = 8f;
-            light.shadows = LightShadows.None;
-            PrefabUtility.SaveAsPrefabAsset(portal, PrefabRoot + "/Interactables/Portal.prefab");
-            UnityEngine.Object.DestroyImmediate(portal);
         }
 
         private static void BuildPropPrefab(string name, string modelKey, Vector3 colliderSize, Vector3 colliderCenter)
@@ -471,7 +442,6 @@ namespace LHAN.EditorTools
             library.shopkeeper = LoadPrefab(PrefabRoot + "/NPC/Shopkeeper.prefab");
             library.chest = LoadPrefab(PrefabRoot + "/Interactables/Chest.prefab");
             library.goldChest = LoadPrefab(PrefabRoot + "/Interactables/GoldChest.prefab");
-            library.portal = LoadPrefab(PrefabRoot + "/Interactables/Portal.prefab");
             library.shopPedestal = LoadPrefab(PrefabRoot + "/Interactables/ShopPedestal.prefab");
             library.coin = LoadPrefab(PrefabRoot + "/Pickups/Coin.prefab");
             library.hpOrb = LoadPrefab(PrefabRoot + "/Pickups/HpOrb.prefab");

@@ -32,7 +32,7 @@ namespace LHAN.UI
             SetIcon(skill, skillDef != null ? IconRoot + skillDef.iconKey : null);
             SetIcon(potion, potionDef != null && potions > 0 ? IconRoot + potionDef.iconKey : null);
             if (weaponName != null) weaponName.text = activeWeapon != null ? activeWeapon.displayName : string.Empty;
-            if (skillCaption != null) skillCaption.text = skillDef != null ? skillDef.displayName : string.Empty;
+            if (skillCaption != null) skillCaption.text = string.Empty; // the name is on the Get Ready screen; here it ran into the potion
             if (potionCount != null) potionCount.text = potions > 0 ? "×" + potions : string.Empty;
             // The dark wedge shrinks as the ability comes back.
             if (skillCooldown != null) skillCooldown.fillAmount = 1f - Mathf.Clamp01(skillReady);
