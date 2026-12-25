@@ -11,12 +11,20 @@ def find(d,name):
 BODY={'M':'Superhero_Male_FullBody','F':'Superhero_Female_FullBody'}
 TEXKEY={'Body_M_Light':'T_Superhero_Male_Ligh','Body_M_Dark':'T_Superhero_Male_Dark','Body_F_Light':'T_Superhero_Female_Light_BaseColor','Body_F_Dark':'T_Superhero_Female_Dark_BaseColor','Eye':'T_Eye_Brown','Hair1':'T_Hair_1_BaseColor','Hair2':'T_Hair_2_BaseColor',
  'Peasant1':'T_Peasant_BaseColor','Peasant2':'T_Peasant_2_BaseColor','Peasant3':'T_Peasant_3_BaseColor','Ranger1':'T_Ranger_BaseColor','Ranger2':'T_Ranger_2_BaseColor','Ranger3':'T_Ranger_3_BaseColor'}
+# The source bodies are comic-book heroes. These tables bring them to an ordinary fit adult (1.81 m man, 1.77 m woman):
+# torso rows are (height, width factor, depth factor); limbs are (length factor, girth at the joint, girth at the far end).
+PROPORTIONS={
+ 'M':dict(torso=((.90,1,1),(1.05,.97,.98),(1.12,.95,1.0),(1.25,.95,.94),(1.33,.87,.88),(1.42,.89,.90),(1.47,.90,.90),(1.53,.90,.92)),
+          upperarm=(1.13,.72,.76),lowerarm=(1.06,.76,.94),hand=.88,thigh=(1,.86,.86),calf=(1,.86,.95)),
+ 'F':dict(torso=((.90,.95,1),(1.05,1,1.02),(1.12,1.08,1.10),(1.25,1.04,1.02),(1.33,1,.94),(1.42,1.05,1),(1.47,1.05,1),(1.53,1,1)),
+          upperarm=(1.04,.90,.94),lowerarm=(1.02,.92,1),hand=.95,thigh=(1,.90,.92),calf=(1,.93,1))}
 def hexrgb(h): return tuple((int(h[i:i+2],16)/255)**2.2 for i in(0,2,4))
 class Char:
     def __init__(s,name,sex='M',skin='Light'):
         bpy.ops.wm.read_factory_settings(use_empty=True); s.name=name; s.sex=sex; s.skin=skin; s.mats={}
         objs=s._imp(find('universal-base-characters',BODY[sex]+'.fbx')[0]); s.arm=[o for o in objs if o.type=='ARMATURE'][0]; s.arm.name='Rig'; s.arm.data.name='Rig'
         s.body=[o for o in objs if o.type=='MESH' and o.name.lower().startswith('superhero')][0]; s.eyes=[o for o in objs if o.type=='MESH' and o is not s.body]
+        s._measure(); [s.human(o) for o in [s.body]+s.eyes]; s._move_joints()
         s.src=s.body.copy(); s.src.data=s.body.data.copy()                    # untouched copy to grow shells from (never linked)
         s.setmat(s.body,f'T_Body_{sex}_{skin}_FFFFFF')
         for e in s.eyes:
@@ -25,6 +33,40 @@ class Char:
         s.dom=s._dom(s.src); hv=[s.src.matrix_world@v.co for v in s.src.data.vertices if s.dom[v.index]=='Head']
         s.hmin=V([min(c[i] for c in hv) for i in range(3)]); s.hmax=V([max(c[i] for c in hv) for i in range(3)]); s.hc=(s.hmin+s.hmax)/2
         s.objs=[s.body]+s.eyes; [s._bind(o) for o in s.objs]
+    # ordinary human proportions ------------------------------------------------------------------------------------------
+    def _measure(s):
+        """remember the source skeleton: every mesh from the packs is made for it"""
+        s.J={b.name:(b.head_local.copy(),b.tail_local.copy()) for b in s.arm.data.bones}; s.up={b.name:(b.parent.name if b.parent else None) for b in s.arm.data.bones}
+    def _torso(s,p):
+        t=PROPORTIONS[s.sex]['torso']; z=min(max(p.z,t[0][0]),t[-1][0]); i=max(j for j in range(len(t)-1) if t[j][0]<=z); a,b=t[i],t[i+1]; k=(z-a[0])/(b[0]-a[0]); k=k*k*(3-2*k)
+        spine=[s.J[n][0] for n in('pelvis','spine_01','spine_02','spine_03','neck_01','Head')]; c=spine[0].y
+        for q,r in zip(spine,spine[1:]):
+            if p.z>=q.z: c=q.y+(r.y-q.y)*min(1,(p.z-q.z)/(r.z-q.z))
+        return V((p.x*(a[1]+(b[1]-a[1])*k),c+(p.y-c)*(a[2]+(b[2]-a[2])*k),p.z))
+    def _place(s,b,p):
+        """where the point p goes when it hangs on bone b"""
+        n,_,sd=b.partition('_'); P=PROPORTIONS[s.sex]
+        if n in('Head','root','foot','ball') or sd not in('l','r') and n not in('spine','pelvis','neck'):
+            q=b
+            while q and q.split('_')[0] not in('index','middle','ring','pinky','thumb','hand'): q=s.up.get(q)
+            if not q: return p.copy()
+        if n in('spine','pelvis','neck','clavicle'): return s._torso(p)
+        if n in('upperarm','lowerarm','thigh','calf'):
+            sd=sd[-1]; f=P[n]; A=s.J[n+'_'+sd][0]; nxt={'upperarm':'lowerarm','lowerarm':'hand','thigh':'calf','calf':'foot'}[n]; d=s.J[nxt+'_'+sd][0]-A; L=d.length; d/=L
+            A1={'upperarm':lambda:s._torso(A),'lowerarm':lambda:s._place('upperarm_'+sd,A),'thigh':lambda:A,'calf':lambda:A}[n]()
+            k=(p-A).dot(d); t=min(1,max(0,k/L)); return A1+d*(k*f[0])+(p-A-d*k)*(f[1]+(f[2]-f[1])*t)
+        while not b.startswith('hand'): b=s.up[b]
+        A=s.J[b][0]; return s._place('lowerarm_'+b[-1],A)+(p-A)*P['hand']
+    def human(s,o):
+        n={g.index:g.name for g in o.vertex_groups}
+        for v in o.data.vertices:
+            w=[(n[g.group],g.weight) for g in v.groups if g.weight>0 and n[g.group] in s.J]; k=sum(x for _,x in w)
+            if k>0: p=v.co.copy(); v.co=sum((s._place(b,p)*(x/k) for b,x in w),V())
+    def _move_joints(s):
+        bpy.context.view_layer.objects.active=s.arm; bpy.ops.object.mode_set(mode='EDIT')
+        for b in s.arm.data.edit_bones: b.use_connect=False
+        for b in s.arm.data.edit_bones: r=b.roll; h,t=s.J[b.name]; b.head=s._place(b.name,h); b.tail=s._place(b.name,t); b.roll=r
+        bpy.ops.object.mode_set(mode='OBJECT')
     def _imp(s,f):
         """import into the skeleton's own space (faces -Y, Z up, metres): the packs carry a 180 degree root rotation"""
         pre=set(bpy.data.objects); bpy.ops.import_scene.fbx(filepath=f); bpy.context.view_layer.update(); new=list(set(bpy.data.objects)-pre); A=[o for o in new if o.type=='ARMATURE'][0]; inv=A.matrix_world.inverted()
@@ -65,7 +107,7 @@ class Char:
         """a modular outfit part, rebound to this rig"""
         o=[x for x in s._imp(find('modular-character-outfits-fantasy',name+'.fbx')[0])]; ms=[x for x in o if x.type=='MESH']
         for m in ms:
-            s.setmat(m,mat); s._bind(m); s.objs.append(m)
+            s.human(m); s.setmat(m,mat); s._bind(m); s.objs.append(m)
         for x in o:
             if x.type!='MESH': bpy.data.objects.remove(x)
         return ms
@@ -159,7 +201,7 @@ class Char:
         if bev: bmesh.ops.bevel(bm,geom=bm.edges[:],offset=bev,segments=2,affect='EDGES')
         if rot: bmesh.ops.transform(bm,matrix=rot,verts=bm.verts)
         bmesh.ops.translate(bm,vec=c,verts=bm.verts); return s._new(name,bm,mat,weights or (lambda p:{bone:1}),dens,False)
-    def cape(s,name,mat,w0=.17,w1=.34,z0=None,z1=.45,back=.16,dens=2.2):
+    def cape(s,name,mat,w0=.17,w1=.34,z0=None,z1=.45,back=.21,dens=2.2):
         z0=z0 or s.h('neck_01').z-.04; bm=bmesh.new(); n,mr=10,12; vs={}
         for r in range(mr+1):
             t=r/mr

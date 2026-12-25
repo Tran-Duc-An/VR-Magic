@@ -89,7 +89,7 @@ namespace LHAN.UI
         {
             if (!ending && keyboard.Visible && placedFor != run.State) // once per screen, so you can drag it elsewhere
             {
-                bool small = run.State == RunState.Loadout || run.State == RunState.AbilitySelect || run.State == RunState.BoonChoice;
+                bool small = run.State == RunState.Loadout || run.State == RunState.BoonChoice;
                 if (placedFor == null || small != placedSmall) keyboard.ShowAt(small ? new Vector2(1380f, 44f) : new Vector2(1257f, 470f), small ? 0.58f : 0.72f);
                 placedFor = run.State;
                 placedSmall = small;
@@ -142,7 +142,7 @@ namespace LHAN.UI
             text.text = words;
             panel.gameObject.SetActive(words.Length > 0);
             Status = keys + " | " + words;
-            bool side = run.State == RunState.Loadout, low = run.State == RunState.AbilitySelect || run.State == RunState.BoonChoice || run.State == RunState.Title;
+            bool side = run.State == RunState.Loadout, low = run.State == RunState.BoonChoice || run.State == RunState.Title;
             panel.sizeDelta = new Vector2(side ? 980f : 1080f, 118f);
             panel.anchoredPosition = side ? new Vector2(450f, -450f) : new Vector2(0f, low ? -470f : -340f);
         }
@@ -249,9 +249,10 @@ namespace LHAN.UI
             {
                 Say("ENTER", "I will play, and you watch the keys light up on the right. Press Esc to stop at any time.");
                 yield return Wait(6f);
-                Say("ENTER", "This is the title screen. The arrows choose the dungeon or the campaign, and Enter starts it.");
+                Say("ENTER", "This is the main menu. The arrows choose the dungeon or the campaign, and Enter opens it.");
                 yield return Wait(3f);
-                if (PlayerPrefs.GetInt(LHAN.Campaign.CampaignSave.KeyLastMode, 1) != 0) yield return Tap(K.UpArrow, 0.2f, 1f);
+                // The dungeon is the first row, wherever the menu was left.
+                for (int i = 0; i < 4; i++) yield return Tap(K.UpArrow, 0.12f, 0.25f);
                 yield return Tap(K.Enter, 0.2f, 1f);
             }
             else
@@ -264,7 +265,7 @@ namespace LHAN.UI
             yield return Wait(0.6f);
             player = FindFirstObjectByType<PlayerController>();
 
-            Say("", "The hub. The other heroes stand around you; hold F next to one to play as them. The purple circle starts a run.");
+            Say("", "The courtyard. Hold F next to one of the other heroes to play as them. The gate ahead starts a run.");
             yield return Wait(4.5f);
             Say("MOUSE", "Move the mouse to turn and look around. Your blows and shots go where you face.");
             yield return Wait(1.5f);
@@ -275,15 +276,13 @@ namespace LHAN.UI
             Say("W  A  S  D", "W walks forward, S backwards, A and D step to the side. Hold Shift with W to run.");
             yield return Wait(1.5f);
             foreach (var step in new[] { K.A, K.D, K.S, K.W }) yield return Tap(step, 0.55f, 0.6f);
-            Say("MOUSE  +  W", "Now I turn towards the purple circle and walk to it.");
+            Say("MOUSE  +  W", "Now I turn towards the gate and walk to it. The marker on the screen shows the way.");
             yield return Wait(2f);
             var start = FindFirstObjectByType<StartPortal>().transform.position;
             yield return WalkTo(start, 2f, false);
-            Say("HOLD F", "At the circle, hold F for a second. A short tap does nothing here.");
+            Say("F", "At the gate, tap F.");
             yield return Wait(3f);
-            Hold(K.F, true);
-            for (float until = Time.realtimeSinceStartup + 4f; run.State == RunState.Hub && Time.realtimeSinceStartup < until;) yield return null;
-            ReleaseAll();
+            yield return Tap(K.F, 0.25f, 1f);
             if (run.State != RunState.Loadout) { yield return Fail("loadout"); yield break; }
 
             yield return Wait(0.6f);
@@ -293,15 +292,14 @@ namespace LHAN.UI
             Say("DOWN ARROW", "Down goes to the melee weapon. A slow weapon hits harder.");
             yield return Wait(1.2f);
             yield return Tap(K.DownArrow, 0.15f, 1.6f);
-            Say("DOWN ARROW", "Down again: the ranged weapon.");
+            Say("DOWN ARROW", "Down again is the ranged weapon.");
             yield return Tap(K.DownArrow, 0.15f, 2f);
-            Say("ENTER", "Enter continues.");
+            Say("DOWN ARROW", "The last choice is your hero skill. In a fight you use it with key 3.");
+            yield return Tap(K.DownArrow, 0.15f, 3f);
+            Say("ENTER", "Enter starts the run.");
             yield return Wait(1.6f);
-            yield return Tap(K.Enter, 0.2f, 0.8f);
-
-            Say("ENTER", "Pick one hero skill for the run. In a fight you use it with key 3.");
-            yield return Wait(4.5f);
             yield return Tap(K.Enter, 0.2f, 1.2f);
+
             Say("ENTER", "Pick a boon, a bonus that lasts the whole run.");
             yield return Wait(4.5f);
             yield return Tap(K.Enter, 0.2f, 1.2f);
@@ -311,7 +309,7 @@ namespace LHAN.UI
 
             Say("", "Floor 1. Top left: green is health, yellow is stamina for blocking, dodging blows and shooting.");
             yield return Wait(5.5f);
-            Say("", "Top right: the map. The orange mark is you. The goal is to reach the exit room.");
+            Say("", "Top right: the map. The orange mark is you. The line at the top says what to do, and the marker shows where.");
             yield return Wait(5f);
 
             var here = builder.Rooms.First(r => r.Node.Type == RoomType.Spawn);
@@ -339,14 +337,14 @@ namespace LHAN.UI
             }
             if (!player.IsAlive)
             {
-                Say("", "I lost all my health, so the run is over. You start again from the hub.");
+                Say("", "I lost all my health, so the run is over. You start again from the courtyard.");
                 yield return Wait(6f);
                 End();
                 yield break;
             }
             var exit = FindFirstObjectByType<DungeonPortal>();
             if (exit == null) { yield return Fail("exit"); yield break; }
-            Say("TAP F", "The exit portal. Tap F to go down to the next floor.");
+            Say("TAP F", "The gate to the next floor. Tap F to open it.");
             yield return WalkTo(exit.transform.position, 1.8f, false);
             yield return Wait(1.5f);
             yield return Tap(K.F, 0.25f, 1.2f);

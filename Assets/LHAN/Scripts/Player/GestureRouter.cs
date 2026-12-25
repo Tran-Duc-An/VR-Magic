@@ -43,13 +43,18 @@ namespace LHAN.Player
             if (SceneFlow.Busy) return;
             if (state == RunState.Hub)
             {
-                // §3.10: tap to chat, pinch-hold to swap hero or use the start portal.
-                if (action == GestureAction.InteractTap) Nearest<Npc>(2.5f)?.Talk();
+                // §3.10: a tap opens the gate or chats; a hold next to a hero swaps.
+                if (action == GestureAction.InteractTap)
+                {
+                    var gate = Nearest<StartPortal>(2.5f);
+                    if (gate != null) gate.Interact(inventory);
+                    else Nearest<Npc>(2.5f)?.Talk();
+                }
                 else if (action == GestureAction.ConfirmHold) ConfirmInHub();
+                else if (action == GestureAction.Pause) RunManager.Instance.RequestPause();
                 return;
             }
-            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state.IsTitleMenu() ||
-                         state == RunState.AbilitySelect || state == RunState.Loadout || state == RunState.Victory || state == RunState.Death;
+            var isMenu = state == RunState.BoonChoice || state == RunState.Paused || state.IsTitleMenu() || state == RunState.Loadout || state == RunState.Victory || state == RunState.Death;
 
             if (isMenu) return;
             if (heroSkill != null && heroSkill.BlocksActions && action != GestureAction.Pause) return;

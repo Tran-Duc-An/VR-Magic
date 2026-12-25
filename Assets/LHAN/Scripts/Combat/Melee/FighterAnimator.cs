@@ -9,13 +9,18 @@ namespace LHAN.Combat
     public sealed class FighterAnimator : MonoBehaviour
     {
         private static readonly int MoveX = Animator.StringToHash("MoveX"), MoveZ = Animator.StringToHash("MoveZ"),
-            ActionSpeed = Animator.StringToHash("ActionSpeed"), UpperSpeed = Animator.StringToHash("UpperSpeed");
+            ActionSpeed = Animator.StringToHash("ActionSpeed"), UpperSpeed = Animator.StringToHash("UpperSpeed"),
+            MoveRate = Animator.StringToHash("MoveRate");
         private const int Base = 0, Upper = 1;
 
         [SerializeField] private Animator animator;
         public bool TwoHanded;
         /// <summary>Hands low, no guard: the Hub, the title and idle guards.</summary>
         public bool Relaxed;
+        /// <summary>Degrees the hips are turned against the body, set by whoever moves the legs (Footwork). The clips then walk that way.</summary>
+        public float HipTurn;
+        /// <summary>True when the legs can lengthen a step (Footwork). Everyone else only steps quicker.</summary>
+        public bool LongSteps;
         private string baseState = string.Empty;
         private float baseUntil, upperUntil, upperWeight;
         private bool dead, upperWanted;
@@ -23,6 +28,7 @@ namespace LHAN.Combat
 
         public Animator Animator => animator;
         public bool Busy => Time.time < baseUntil;
+        public bool Dead => dead;
         private string Suffix => TwoHanded ? "_2H" : "_1H";
 
         public void Bind(Animator value)
@@ -39,17 +45,22 @@ namespace LHAN.Combat
         }
 
         /// <summary>Velocity in the fighter's own space, metres per second.</summary>
-        public void SetMove(Vector3 localVelocity)
-            => move = Vector2.MoveTowards(move, new Vector2(localVelocity.x, localVelocity.z), Time.deltaTime * 14f);
+        public void SetMove(Vector3 localVelocity, float quickness = 14f)
+            => move = Vector2.MoveTowards(move, new Vector2(localVelocity.x, localVelocity.z), Time.deltaTime * quickness);
 
         private void Update()
         {
             if (animator == null || !animator.isActiveAndEnabled || animator.runtimeAnimatorController == null) return;
-            animator.SetFloat(MoveX, move.x);
-            animator.SetFloat(MoveZ, move.y);
+            Vector3 legs = Quaternion.AngleAxis(-HipTurn, Vector3.up) * new Vector3(move.x, 0f, move.y);
+            var pace = Stride.For(new Vector2(legs.x, legs.z), LongSteps);
+            animator.SetFloat(MoveX, pace.Blend.x);
+            animator.SetFloat(MoveZ, pace.Blend.y);
+            animator.SetFloat(MoveRate, pace.Rate);
+            // The relaxed clips only go forward.
+            bool calm = Relaxed && (move.sqrMagnitude < 0.04f || legs.z > Mathf.Abs(legs.x));
             if (!dead && Time.time >= baseUntil)
             {
-                string wanted = Relaxed ? "Relaxed" : "Guard" + Suffix;
+                string wanted = calm ? "Relaxed" : "Guard" + Suffix;
                 if (baseState != wanted) Fade(wanted, 0.15f, Base);
                 baseState = wanted;
             }

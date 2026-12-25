@@ -42,7 +42,7 @@ namespace LHAN.UI
             campaign = CampaignDef.Load();
             save = CampaignSave.Load();
             if (campaign == null) { Debug.LogError("[LHAN] No campaign data at Resources/" + CampaignDef.ResourcePath, this); return; }
-            var shade = UiFactory.Image(transform, "Shade", Vector2.zero, Vector2.zero, null, new Color(0.03f, 0.03f, 0.05f, 1f));
+            var shade = UiFactory.Image(transform, "Shade", Vector2.zero, Vector2.zero, null, new Color(0.03f, 0.03f, 0.05f, 0.84f));
             shade.rectTransform.anchorMin = Vector2.zero;
             shade.rectTransform.anchorMax = Vector2.one;
             shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;

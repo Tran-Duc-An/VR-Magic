@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using TMPro;
 using LHAN.Combat;
 using LHAN.Core;
@@ -27,13 +28,17 @@ namespace LHAN.UI
         private UiPoseNavigator navigator;
         private HubScreen hub;
         private BoonChoiceScreen boon;
-        private PauseMenu pause;
         private RunEndScreen runEnd;
-        private TitleScreen title;
-        private CampaignMapScreen campaign;
-        private WarBriefingScreen briefing;
-        private AbilitySelectScreen ability;
-        private LoadoutScreen loadoutScreen;
+        private SettingsScreen settings;
+        private ConfirmDialog confirm;
+        /// <summary>The menu that belongs to each state; the boon cards are the one screen that is not a list.</summary>
+        private readonly Dictionary<RunState, MenuList> menus = new Dictionary<RunState, MenuList>();
+        /// <summary>Settings and questions lie on top of a menu, and give it back when they close.</summary>
+        private readonly Stack<(MenuList menu, int cameFrom)> overlays = new Stack<(MenuList, int)>();
+        private LHAN.Campaign.BattleBanner banner;
+        private int introducedFloor;
+        private bool newBest;
+        public static HudController Current { get; private set; }
         private HeroSkill heroSkill;
         private Inventory inventory;
         private bool skillSubscribed;
@@ -62,6 +67,7 @@ namespace LHAN.UI
 
         private void Awake()
         {
+            Current = this;
             UiTheme.SetFont(BodyFont);
             hud = transform.Find("HUD");
             screens = transform.Find("Screens");
@@ -78,8 +84,6 @@ namespace LHAN.UI
             if (navigator == null) navigator = FindFirstObjectByType<UiPoseNavigator>();
             hub = screens != null ? screens.Find("HubScreen")?.GetComponent<HubScreen>() : null;
             boon = screens != null ? screens.Find("BoonChoiceScreen")?.GetComponent<BoonChoiceScreen>() : null;
-            pause = screens != null ? screens.Find("PauseMenu")?.GetComponent<PauseMenu>() : null;
-            runEnd = screens != null ? screens.Find("RunEndScreen")?.GetComponent<RunEndScreen>() : null;
             var toasts = transform.Find("Toasts");
             bossTitleCard = toasts != null ? toasts.Find("BossTitleCard")?.gameObject : null;
             bossTitleName = bossTitleCard != null ? bossTitleCard.transform.Find("Name")?.GetComponent<TMP_Text>() : null;
@@ -89,19 +93,83 @@ namespace LHAN.UI
             if (helpBody != null) helpBody.text = Strings.InputHelp; // the prefab may hold an older list
             if (screens != null)
             {
-                title = BuildScreen<TitleScreen>("TitleScreen");
-                campaign = BuildScreen<CampaignMapScreen>("CampaignMapScreen");
-                briefing = BuildScreen<WarBriefingScreen>("WarBriefingScreen");
-                ability = BuildScreen<AbilitySelectScreen>("AbilitySelectScreen");
-                loadoutScreen = BuildScreen<LoadoutScreen>("LoadoutScreen");
+                menus[RunState.Title] = BuildScreen<TitleScreen>("TitleScreen");
+                menus[RunState.CampaignMap] = BuildScreen<CampaignMapScreen>("CampaignMapScreen");
+                menus[RunState.WarBriefing] = BuildScreen<WarBriefingScreen>("WarBriefingScreen");
+                menus[RunState.Loadout] = BuildScreen<LoadoutScreen>("LoadoutScreen");
+                menus[RunState.Paused] = BuildScreen<PauseMenu>("PauseMenu");
+                menus[RunState.Victory] = menus[RunState.Death] = runEnd = BuildScreen<RunEndScreen>("RunEndScreen");
+                settings = BuildScreen<SettingsScreen>("SettingsScreen");
+                confirm = BuildScreen<ConfirmDialog>("ConfirmDialog");
+            }
+            if (hud != null)
+            {
+                FitToWindow(hud);
+                Objective.Create(hud);
+                ControlTips.Create(hud);
             }
             UiTheme.FixFilledImages(transform);
             player = FindFirstObjectByType<PlayerController>();
             tracking = TrackingInputHub.Instance;
         }
 
+        private void OnDestroy() { if (Current == this) Current = null; }
+
+        /// <summary>
+        /// The HUD was drawn for 16:9. On other shapes the parts in the middle stay in the middle and the right ones at the right edge.
+        /// </summary>
+        private static void FitToWindow(Transform hud)
+        {
+            foreach (Transform child in hud)
+            {
+                if (!(child is RectTransform rect) || rect.anchorMin != new Vector2(0f, 1f) || rect.anchorMax != new Vector2(0f, 1f)) continue;
+                float middle = rect.anchoredPosition.x + rect.sizeDelta.x * (0.5f - rect.pivot.x), anchor = middle > 1300f ? 1f : middle > 600f ? 0.5f : 0f;
+                rect.anchorMin = rect.anchorMax = new Vector2(anchor, 1f);
+                rect.anchoredPosition -= new Vector2(1920f * anchor, 0f);
+            }
+        }
+
+        private MenuList TopMenu => overlays.Count > 0 ? overlays.Peek().menu : RunManager.Instance != null && menus.TryGetValue(RunManager.Instance.State, out var menu) ? menu : null;
+
+        public void OpenSettings() => Open(settings);
+
+        /// <summary>Asks before something is lost. The answer that changes nothing is chosen first.</summary>
+        public void Ask(string question, string consequence, string verb, System.Action action)
+        {
+            confirm.gameObject.SetActive(true); // its words exist from here on
+            confirm.gameObject.SetActive(false);
+            confirm.Set(question, consequence, verb, action);
+            Open(confirm);
+        }
+
+        private void Open(MenuList menu)
+        {
+            if (menu == null || overlays.Count > 0 && overlays.Peek().menu == menu) return;
+            var under = TopMenu;
+            under?.BindNavigator(null);
+            overlays.Push((menu, under != null ? under.Selected : -1));
+            if (menu == settings && under != null) ScreenMotion.Set(under.gameObject, false); // a full page; a question lies on top
+            menu.transform.SetAsLastSibling();
+            ScreenMotion.Set(menu.gameObject, true);
+            menu.BindNavigator(navigator);
+        }
+
+        public void CloseOverlay()
+        {
+            if (overlays.Count == 0) return;
+            var (menu, cameFrom) = overlays.Pop();
+            menu.BindNavigator(null);
+            ScreenMotion.Set(menu.gameObject, false);
+            navigator?.Configure(0, UiSelectionAxis.Horizontal);
+            if (TopMenu == null) return;
+            ScreenMotion.Set(TopMenu.gameObject, true);
+            TopMenu.BindNavigator(navigator, cameFrom);
+        }
+
         private T BuildScreen<T>(string name) where T : Component
         {
+            var old = screens.Find(name); // scenes and prefabs made before this screen was built in code
+            if (old != null) DestroyImmediate(old.gameObject);
             var rect = UiFactory.Rect(screens, name, Vector2.zero, Vector2.zero, true);
             rect.anchorMin = Vector2.zero;
             rect.anchorMax = Vector2.one;
@@ -167,13 +235,7 @@ namespace LHAN.UI
                 if (helpOverlay.activeSelf != showHelp) helpOverlay.SetActive(showHelp);
             }
             UpdateRoomTag();
-            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !SceneFlow.Busy &&
-                RunManager.Instance != null && RunManager.Instance.State != RunState.Paused &&
-                RunManager.Instance.State != RunState.Hub && RunManager.Instance.State != RunState.BoonChoice &&
-                RunManager.Instance.State != RunState.Victory && RunManager.Instance.State != RunState.Death &&
-                RunManager.Instance.State != RunState.Title && RunManager.Instance.State != RunState.AbilitySelect &&
-                RunManager.Instance.State != RunState.Loadout)
-                RunManager.Instance.RequestPause();
+            if (keyboard != null && keyboard.escapeKey.wasPressedThisFrame && !SceneFlow.Busy) RunManager.Instance?.RequestPause(); // ignored outside play
         }
 
         private void RefreshPlayer()
@@ -255,7 +317,7 @@ namespace LHAN.UI
             int floor = manager.Context.FloorIndex;
             int roomCount = manager.CurrentPlan != null ? manager.CurrentPlan.Rooms.Count : 0;
             if (floor == lastFloorLabelFloor && roomCount == lastFloorLabelRoomCount) return;
-            string name = floor == 1 ? Strings.FloorName1 : floor == 2 ? Strings.FloorName2 : Strings.FloorName3;
+            string name = Strings.FloorName(floor);
             floorLabel.text = string.Format(Strings.FloorLabel, floor, Mathf.Max(1, roomCount), name);
             lastFloorLabelFloor = floor;
             lastFloorLabelRoomCount = roomCount;
@@ -336,15 +398,23 @@ namespace LHAN.UI
                 }
             }
             if (state == RunState.FloorLoading) runEnded = false;
+            if (state == RunState.Hub) introducedFloor = 0;
+            var context = RunManager.Instance != null ? RunManager.Instance.Context : null;
+            if (state == RunState.BoonChoice && context != null && context.War == null) introducedFloor = 0;
+            if (state == RunState.FloorPlay && context != null && context.War == null && introducedFloor != context.FloorIndex && context.FloorIndex > 0)
+            {
+                introducedFloor = context.FloorIndex;
+                if (banner == null) banner = gameObject.AddComponent<LHAN.Campaign.BattleBanner>();
+                banner.Show(string.Format(Strings.FloorIntro, context.FloorIndex, Strings.FloorName(context.FloorIndex)));
+            }
             if ((state == RunState.Victory || state == RunState.Death) && !runEnded)
             {
                 runEnded = true;
                 SessionRunCount++;
-                SaveRunResult(state == RunState.Victory);
+                newBest = SaveRunResult(state == RunState.Victory);
             }
             bool hubState = state == RunState.Hub || state == RunState.Calibrating;
             bool boonState = state == RunState.BoonChoice;
-            bool pauseState = state == RunState.Paused;
             bool endState = state == RunState.Victory || state == RunState.Death;
             bool playState = state == RunState.FloorPlay || state == RunState.RoomCombat ||
                 state == RunState.BossIntro || state == RunState.BossFight;
@@ -356,7 +426,9 @@ namespace LHAN.UI
             SetHudVisible("HUD_Minimap", playState && !war);
             SetHudVisible("HUD_Loadout", playState);
             SetHudVisible("HUD_CrankGauge", playState || hubState);
-            SetHudVisible("HUD_HandChip", playState || hubState);
+            SetHudVisible("HUD_HandChip", (playState || hubState) && HandsMatter);
+            SetHudVisible("Objective", playState || hubState);
+            SetHudVisible("ControlTips", playState || hubState);
             if (bossBar != null && state != RunState.BossFight) bossBar.gameObject.SetActive(false);
             // The boss name sits where the floor banner is, so the banner steps aside during the fight.
             if (floorLabel != null) floorLabel.transform.parent.gameObject.SetActive(playState && state != RunState.BossFight);
@@ -370,37 +442,39 @@ namespace LHAN.UI
             }
             if (UnityEngine.EventSystems.EventSystem.current != null)
                 UnityEngine.EventSystems.EventSystem.current.SetSelectedGameObject(null);
-            SetScreen("TitleScreen", state == RunState.Title);
-            SetScreen("CampaignMapScreen", state == RunState.CampaignMap);
-            SetScreen("WarBriefingScreen", state == RunState.WarBriefing);
-            SetScreen("AbilitySelectScreen", state == RunState.AbilitySelect);
-            SetScreen("LoadoutScreen", state == RunState.Loadout);
-            SetScreen("HubScreen", hubState);
-            SetScreen("BoonChoiceScreen", boonState);
-            SetScreen("PauseMenu", pauseState);
-            SetScreen("RunEndScreen", endState);
-            // Unbind first, then bind the visible screen, so only it configures the navigator.
-            title?.BindNavigator(null);
-            campaign?.BindNavigator(null);
-            briefing?.BindNavigator(null);
-            ability?.BindNavigator(null);
-            loadoutScreen?.BindNavigator(null);
+            while (overlays.Count > 0)
+            {
+                var top = overlays.Pop().menu;
+                top.BindNavigator(null);
+                ScreenMotion.Set(top.gameObject, false);
+            }
+            if (endState) runEnd?.gameObject.SetActive(true); // its parts exist before the numbers go in
+            if (endState) runEnd?.Refresh(state == RunState.Victory, newBest);
+            menus.TryGetValue(state, out var wanted);
+            foreach (var menu in new HashSet<MenuList>(menus.Values))
+            {
+                menu.BindNavigator(null);
+                if (menu != wanted) ScreenMotion.Set(menu.gameObject, false);
+            }
             boon?.BindNavigator(null);
-            pause?.BindNavigator(null);
-            runEnd?.BindNavigator(null);
+            if (hub != null) ScreenMotion.Set(hub.gameObject, hubState);
+            if (boon != null) ScreenMotion.Set(boon.gameObject, boonState);
             navigator?.Configure(0, UiSelectionAxis.Horizontal);
-            if (state == RunState.Title) title?.BindNavigator(navigator);
-            if (state == RunState.CampaignMap) campaign?.BindNavigator(navigator);
-            if (state == RunState.WarBriefing) briefing?.BindNavigator(navigator);
-            if (state == RunState.AbilitySelect) ability?.BindNavigator(navigator);
-            if (state == RunState.Loadout) loadoutScreen?.BindNavigator(navigator);
+            // Bind last, so only the visible screen configures the navigator.
+            if (wanted != null)
+            {
+                ScreenMotion.Set(wanted.gameObject, true);
+                wanted.BindNavigator(navigator);
+            }
             if (boonState) boon?.BindNavigator(navigator);
-            if (pauseState) pause?.BindNavigator(navigator);
-            if (endState) runEnd?.BindNavigator(navigator);
             var worldOverlay = transform.Find("WorldOverlay");
-            if (worldOverlay != null) worldOverlay.gameObject.SetActive(playState);
+            if (worldOverlay != null)
+            {
+                worldOverlay.gameObject.SetActive(playState || hubState);
+                var reticle = worldOverlay.Find("WorldReticle");
+                if (reticle != null) reticle.gameObject.SetActive(playState);
+            }
             if (hubState) hub?.Refresh();
-            if (endState) runEnd?.Refresh(state == RunState.Victory);
             if (hand != null && navigator != null)
             {
                 navigator.HoldProgressChanged -= OnHoldProgress;
@@ -413,15 +487,12 @@ namespace LHAN.UI
                 handConfidence, progress, false, handPoints,
                 Time.unscaledTime - handLostAt);
 
+        /// <summary>The hand chip is for people who play with their hands.</summary>
+        private static bool HandsMatter => TrackingInputHub.Instance != null && TrackingInputHub.Instance.ProfileHasWebcam && TrackingInputHub.Instance.WebcamOn;
+
         private void SetHudVisible(string name, bool visible)
         {
             var item = hud != null ? hud.Find(name) : null;
-            if (item != null && item.gameObject.activeSelf != visible) item.gameObject.SetActive(visible);
-        }
-
-        private void SetScreen(string name, bool visible)
-        {
-            var item = screens != null ? screens.Find(name) : null;
             if (item != null && item.gameObject.activeSelf != visible) item.gameObject.SetActive(visible);
         }
 
@@ -441,19 +512,21 @@ namespace LHAN.UI
             if (value.Target is PlayerController) vitals?.FlashDamage();
         }
 
-        private static void SaveRunResult(bool victory)
+        /// <summary>True for a new best time.</summary>
+        private static bool SaveRunResult(bool victory)
         {
             var manager = RunManager.Instance;
             // Campaign battles must not count as dungeon runs or best times.
-            if (manager == null || manager.Practice || manager.Context.War != null) return;
+            if (manager == null || manager.Practice || manager.Context.War != null) return false;
             PlayerPrefs.SetInt(SaveData.KeyRuns, PlayerPrefs.GetInt(SaveData.KeyRuns, 0) + 1);
             PlayerPrefs.Save();
-            if (!victory) return;
+            if (!victory) return false;
             float duration = manager.Context.Stats.Duration;
             float best = PlayerPrefs.GetFloat("LHAN.Best.v1", 0f);
             if (best <= 0f || duration < best) PlayerPrefs.SetFloat("LHAN.Best.v1", duration);
             PlayerPrefs.SetInt("LHAN.Wins.v1", PlayerPrefs.GetInt("LHAN.Wins.v1", 0) + 1);
             PlayerPrefs.Save();
+            return best <= 0f || duration < best;
         }
     }
 }

@@ -38,11 +38,13 @@ namespace LHAN.Campaign
         private int moodIndex = -1;
         private Coroutine lines;
         private Camera view;
+        private Camera View => view != null ? view : view = Camera.main;
 
         /// <summary>The area to fight next: 0 to 2, 3 is the boss.</summary>
         public int Next { get; private set; }
         public int Wave { get; private set; }
         public bool Fighting => fighting;
+        public bool ToBanner => toBanner;
         public bool PlayerFell => player == null || !player.IsAlive;
         public string ProgressText => def.title + "   " + Mathf.Min(Next + 1, zones.Length) + "/" + zones.Length;
         /// <summary>Where the way goes on: the banner after a won area, else the middle of the next area.</summary>
@@ -156,7 +158,7 @@ namespace LHAN.Campaign
         private IEnumerator Moment(BattleMoment moment, string line)
         {
             moment.Begin();
-            if (moment.lookAt != null && waves.AliveCount == 0) view.GetComponent<ThirdPersonCameraRig>()?.Glance(moment.lookAt.position, moment.glanceSeconds);
+            if (moment.lookAt != null && waves.AliveCount == 0 && View != null && View.TryGetComponent(out ThirdPersonCameraRig rig)) rig.Glance(moment.lookAt.position, moment.glanceSeconds);
             if (!string.IsNullOrEmpty(line)) banner.Show(line);
             bool late = string.IsNullOrEmpty(moment.lateLine);
             while (moment.Elapsed < moment.HoldSeconds)
@@ -271,10 +273,9 @@ namespace LHAN.Campaign
 
         private void BlendMood()
         {
-            if (moodIndex < 0) return;
-            if (view == null) view = Camera.main;
+            if (moodIndex < 0 || Daylight.Everywhere) return;
             moodNow = WarMood.Mix(moodFrom, moods[moodIndex], Mathf.SmoothStep(0f, 1f, (Time.time - moodAt) / MoodSeconds));
-            moodNow.Show(sun, view);
+            moodNow.Show(sun, View);
         }
     }
 }

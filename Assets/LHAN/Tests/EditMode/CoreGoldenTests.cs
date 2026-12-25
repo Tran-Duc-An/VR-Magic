@@ -21,7 +21,7 @@ namespace LHAN.Tests
             {
                 "HubTitle", "HubSubtitle", "HubPrompt", "HubCalibrate", "HubCalibrated",
                 "HubNoCrank", "HubNoCamera", "HubBestRun", "HubWins", "PauseTitle",
-                "PauseResume", "PauseRecalibrate", "PauseRestart", "PauseQuit",
+                "PauseResume", "Recalibrated", "PauseRestart", "PauseQuit",
                 "AutoPauseNoFace", "TrackingLostHand", "BuffTitle", "BuffHint",
                 "PortalPrompt", "ChestPrompt", "PickupPrompt", "ShopPrompt", "ShopBroke",
                 "RoomCleared", "DoorsLocked", "FloorLabel", "LowStamina", "SkillReady",

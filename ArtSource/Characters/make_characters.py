@@ -4,7 +4,8 @@ from charlib import *
 a=sys.argv[sys.argv.index('--')+1:]; OUT,PRE,ONLY=a[0],(None if a[1]=='-' else a[1]),a[2:]
 STEEL='P_metal_B8BCC4_8_6'; IRON='P_metal_6E7078_8_5'; DARK='P_metal_3A3C44_8_5'; GOLD='P_metal_C89A40_9_6'; MAIL='P_mail_9A9CA4_7_5'; LEA='P_leather_5A3A22_0_3'; LEAD='P_leather_2E2018_0_3'
 def cloth(h): return f'P_cloth_{h}_0_1'
-def gambeson(c,m,lo=.86,sleeve=.52): return c.shell('Gambeson',m,c.torso(lo,1.50,sleeve),.018)
+def under_collar(c): c.keep(lambda p,b:b=='Head' or math.hypot(p.x,p.y-c.h('neck_01').y)<.085)   # the neck only: no sliver of shoulder beside a collar
+def gambeson(c,m,lo=.86,sleeve=.52): return c.shell('Gambeson',m,c.torso(lo,1.545,sleeve),.018)
 def cuirass(c,m,off=.036,lo=1.02): return c.shell('Cuirass',m,lambda p,b:lo<p.z<1.44+.05*(abs(p.x)/.2) and abs(p.x)<.175 and not b.startswith(('upperarm','neck')),lambda p,b:off+.012*max(0,1-abs(p.x)/.12)*(p.y<c.h('spine_02').y),thick=.008)
 def pauldrons(c,m,off=.045): return c.shell('Pauldrons',m,c.limb('upperarm',-.12,.42),lambda p,b:off,thick=.008)
 def vamb(c,m,off=.018,a=.12,b=.92): return c.shell('Vambraces',m,c.limb('lowerarm',a,b),off)
@@ -44,7 +45,7 @@ R={}
 def rec(f): R[f.__name__]=f; return f
 @rec
 def h_knight():
-    c=Char('h_knight'); c.head_only(); trousers(c,cloth('2C3448')); gambeson(c,cloth('27407A')); gloves(c,LEAD); shoes(c,DARK,.016); cuirass(c,STEEL); c.skirt('MailSkirt',MAIL,1.04,.72,.20,.17,.24,.21,dens=3); c.skirt('Tabard',cloth('1F3C86'),1.03,.60,.215,.185,.258,.228,gap=lambda a,t:.42<a<2.72 or 3.56<a<5.86); belt(c,LEA)
+    c=Char('h_knight'); c.head_only(); under_collar(c); trousers(c,cloth('2C3448')); gambeson(c,cloth('27407A')); gloves(c,LEAD); shoes(c,DARK,.016); cuirass(c,STEEL); c.skirt('MailSkirt',MAIL,1.04,.72,.20,.17,.24,.21,dens=3); c.skirt('Tabard',cloth('1F3C86'),1.03,.60,.215,.185,.258,.228,gap=lambda a,t:.42<a<2.72 or 3.56<a<5.86); belt(c,LEA)
     pauldrons(c,STEEL); vamb(c,STEEL); greaves(c,STEEL); cuisses(c,MAIL); greathelm(c,STEEL); return c
 @rec
 def h_barbarian():
@@ -61,7 +62,7 @@ def e_bonelet():
     c=Char('e_bonelet',skin='Dark'); c.head_only(hands=True,extra=lambda p,b:b.startswith('lowerarm')); peasant(c,'M','Peasant2','B8A890'); c.hair('Hair_Buzzed','4A3A2E'); r=(c.hmax.y-c.hmin.y)/2; c.lathe('Coif',cloth('9A8A6C'),[(r*1.10,-.09),(r*1.12,-.03),(r*.9,.02),(r*.5,.035),(0,.04)],sx=.86,sy=1.02); return c
 @rec
 def e_rattle_guard():
-    c=Char('e_rattle_guard'); c.head_only(); trousers(c,cloth('3E3A34')); gambeson(c,cloth('7A2E26')); gloves(c,LEA); shoes(c,LEAD,.016); c.shell('Mail',MAIL,c.torso(1.0,1.46,.36),.028,dens=3); c.skirt('MailSkirt',MAIL,1.04,.66,.195,.165,.25,.22,dens=3); belt(c,LEA); vamb(c,LEA); greaves(c,IRON); c.shell('Coif',MAIL,lambda p,b:b in('Head','neck_01') and (p.y>c.hc.y-.055 or p.z<c.hmin.z+.02 or p.z>c.hmax.z-.05),.012,dens=3); kettle(c,IRON); return c
+    c=Char('e_rattle_guard'); c.head_only(); under_collar(c); trousers(c,cloth('3E3A34')); gambeson(c,cloth('7A2E26')); gloves(c,LEA); shoes(c,LEAD,.016); c.shell('Mail',MAIL,c.torso(1.0,1.46,.36),.028,dens=3); c.skirt('MailSkirt',MAIL,1.04,.66,.195,.165,.25,.22,dens=3); belt(c,LEA); vamb(c,LEA); greaves(c,IRON); c.shell('Coif',MAIL,lambda p,b:b in('Head','neck_01') and (p.y>c.hc.y-.055 or p.z<c.hmin.z+.02 or p.z>c.hmax.z-.05),.012,dens=3); kettle(c,IRON); return c
 @rec
 def e_sneak_bones():
     c=Char('e_sneak_bones','F','Dark'); c.head_only(); ranger(c,'F','Ranger2','6E6460'); mask(c,cloth('241C20')); return c
@@ -81,8 +82,8 @@ def e_bone_brute():
     c=Char('e_bone_brute',skin='Light'); c.keep(lambda p,b:p.z>.92); trousers(c,cloth('2E2A28'),.02); shoes(c,LEAD,.02,.42); c.shell('ExecHood',cloth('1A1618'),lambda p,b:(b in('Head','neck_01') or p.z>1.44 and abs(p.x)<.2) and not(b=='Head' and p.y<c.hc.y-.04 and abs(p.z-c.hc.z-.004)<.012 and .012<abs(p.x)<.055),.016); c.shell('Apron',LEA,lambda p,b:.98<p.z<1.34 and p.y<c.h('spine_02').y+.01 and abs(p.x)<.17,.03,thick=.01); c.skirt('ApronSkirt',LEA,1.0,.55,.20,.17,.26,.24,gap=lambda a,t:.85<a<5.43); belt(c,LEAD,1.0,.08,.055); vamb(c,IRON,.02); return c
 @rec
 def b_rattlebones():
-    c=Char('b_rattlebones'); c.head_only(); trousers(c,cloth('1E1C22')); gambeson(c,cloth('2A1414')); gloves(c,DARK,.01); shoes(c,DARK,.02); cuirass(c,DARK,.04); c.shell('Fauld',DARK,lambda p,b:.94<p.z<1.08 and abs(p.x)<.2 and b.startswith(('pelvis','spine')),.05,thick=.01); c.skirt('Tassets',DARK,1.0,.70,.20,.17,.265,.235,gap=lambda a,t:int(a/(math.pi/6)+.5)%2==0 and t>.25,rows=6); c.skirt('Tabard',cloth('6A1218'),1.0,.42,.19,.16,.26,.23,gap=lambda a,t:.40<a<5.88)
-    belt(c,GOLD,1.0,.035,.06); pauldrons(c,DARK,.062); c.shell('PauldronTrim',GOLD,c.limb('upperarm',.34,.44),.068,thick=.01); vamb(c,DARK,.026); greaves(c,DARK,.03); cuisses(c,DARK,.028); greathelm(c,DARK,GOLD,True); c.cape('Cape',cloth('6A1218')); return c
+    c=Char('b_rattlebones'); c.head_only(); under_collar(c); trousers(c,cloth('1E1C22')); gambeson(c,cloth('2A1414')); gloves(c,DARK,.01); shoes(c,DARK,.02); cuirass(c,DARK,.04); c.shell('Fauld',DARK,lambda p,b:.94<p.z<1.08 and abs(p.x)<.2 and b.startswith(('pelvis','spine')),.05,thick=.01); c.skirt('Tassets',DARK,1.0,.70,.20,.17,.265,.235,gap=lambda a,t:int(a/(math.pi/6)+.5)%2==0 and t>.25,rows=6); c.skirt('Tabard',cloth('6A1218'),1.0,.42,.19,.16,.26,.23,gap=lambda a,t:.40<a<5.88)
+    belt(c,GOLD,1.0,.035,.06); pauldrons(c,DARK,.062); c.shell('PauldronTrim',GOLD,c.limb('upperarm',.34,.44),.068,thick=.01); vamb(c,DARK,.026); greaves(c,DARK,.03); cuisses(c,DARK,.028); greathelm(c,DARK,GOLD,True); c.cape('Cape',cloth('6A1218'),back=.255); return c
 @rec
 def n_shopkeeper():
     c=Char('n_shopkeeper',skin='Light'); c.head_only(hands=True,extra=lambda p,b:b.startswith('lowerarm')); peasant(c,'M','Peasant1','D8C8B0'); hood(c,cloth('5A4A34'),.03); c.shell('Cowl',cloth('5A4A34'),lambda p,b:p.z>1.36 and abs(p.x)<.23 and b!='Head' and not(b=='neck_01' and p.z>1.54),.045); c.shell('Apron',LEA,lambda p,b:.98<p.z<1.34 and p.y<c.h('spine_02').y+.01 and abs(p.x)<.16,.034); c.skirt('ApronSkirt',LEA,1.0,.62,.20,.17,.25,.23,gap=lambda a,t:.9<a<5.38); c.hair('Hair_Beard','6A5238'); return c

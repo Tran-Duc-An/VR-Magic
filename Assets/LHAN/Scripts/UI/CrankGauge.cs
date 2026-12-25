@@ -12,6 +12,8 @@ namespace LHAN.UI
         private Image sprintArc;
         private float smoothedRpm;
         private bool hasCrank = true;
+        private float crankSeen = -100f;
+        private bool? full;
 
         private void Awake()
         {
@@ -52,6 +54,18 @@ namespace LHAN.UI
             sprintArc.transform.SetSiblingIndex(track.transform.GetSiblingIndex() + 1);
         }
 
+        /// <summary>The dial is for people who pedal. With keys only the two dodge pips stay.</summary>
+        private void ShowDial(bool on)
+        {
+            if (full == on) return;
+            full = on;
+            foreach (Transform child in transform) if (dodge == null || child != dodge.transform) child.gameObject.SetActive(on);
+            var panel = (RectTransform)transform;
+            panel.sizeDelta = on ? new Vector2(280f, 232f) : new Vector2(190f, 52f);
+            panel.anchoredPosition = new Vector2(24f, on ? -824f : -1004f);
+            if (dodge != null) dodge.rectTransform.anchoredPosition = new Vector2(0f, on ? -80f : 0f);
+        }
+
         private static void SetArc(Image arc, Vector2 centre)
         {
             UiTheme.Place(arc.rectTransform, centre, new Vector2(104f, 104f));
@@ -68,6 +82,8 @@ namespace LHAN.UI
             float dodgeRecharge = 1f)
         {
             hasCrank = crankFresh;
+            if (crankFresh) crankSeen = Time.unscaledTime;
+            ShowDial(Time.unscaledTime - crankSeen < 6f);
             smoothedRpm = Mathf.MoveTowards(smoothedRpm, crankFresh ? Mathf.Clamp(rpm, 0f, 140f) : 0f,
                 Time.unscaledDeltaTime * 1400f);
             if (needle != null) needle.localRotation = Quaternion.Euler(0f, 0f, 135f - smoothedRpm / 140f * 270f);

@@ -268,31 +268,10 @@ namespace LHAN.EditorTools
             var navigatorObject = new GameObject("UiPoseNavigator", typeof(RectTransform), typeof(UiPoseNavigator));
             navigatorObject.transform.SetParent(screens, false);
 
-            var hub = ScreenPanel(screens, "HubScreen", typeof(HubScreen));
-            UiFactory.Text(hub, "Title", Strings.HubTitle, new Vector2(900f, 130f),
-                new Vector2(0f, 90f), UiTheme.HeroSize, UiTheme.Gold, TextAlignmentOptions.Center, true);
-            UiFactory.Text(hub, "Subtitle", Strings.HubSubtitle, new Vector2(760f, 64f),
-                new Vector2(0f, 205f), UiTheme.NumberSize, UiTheme.Ink, TextAlignmentOptions.Center, true);
-            var status = UiFactory.Image(hub, "StatusCard", new Vector2(720f, 200f),
-                new Vector2(0f, -84f), "panel_stone_ornate", UiTheme.Panel, true, true);
-            UiFactory.Text(status.transform, "Calibration", Strings.HubCalibrate,
-                new Vector2(660f, 42f), new Vector2(0f, -22f), UiTheme.BodySize,
-                UiTheme.Ink, TextAlignmentOptions.Center, true);
-            UiFactory.Text(status.transform, "Tracking", Strings.CameraOk + " · " + Strings.CrankOk,
-                new Vector2(660f, 42f), new Vector2(0f, -68f), UiTheme.BodySize,
-                new Color32(0x24, 0x8A, 0x3D, 0xFF), TextAlignmentOptions.Center, true);
-            UiFactory.Text(status.transform, "Prompt", Strings.HubPrompt,
-                new Vector2(660f, 42f), new Vector2(0f, -118f), UiTheme.BodySize,
-                UiTheme.Ink, TextAlignmentOptions.Center, true);
-            UiFactory.Text(hub, "BestRun", string.Format(Strings.HubBestRun, "--:--"),
-                new Vector2(260f, 48f), new Vector2(1640f, 28f), UiTheme.BodySize,
-                UiTheme.Gold, TextAlignmentOptions.Center);
-            UiFactory.Text(hub, "Wins", string.Format(Strings.HubWins, 0),
-                new Vector2(260f, 48f), new Vector2(1640f, 80f), UiTheme.BodySize,
-                UiTheme.Gold, TextAlignmentOptions.Center);
-            var startButton = UiFactory.Button(hub, "StartButton", Strings.HubPrompt, new Vector2(460f, 100f),
-                new Vector2(0f, -224f), UiTheme.BodySize);
-            HoldRing(startButton.transform, new Vector2(-186f, 0f), 48f);
+            // The hub, pause, settings, end and question screens are built in code when the scene starts (docs/UX_FLOW.md §3).
+            var hub = ScreenPanel(screens, "HubScreen", null);
+            for (int i = hub.childCount - 1; i >= 0; i--) UnityEngine.Object.DestroyImmediate(hub.GetChild(i).gameObject);
+            hub.gameObject.AddComponent<HubScreen>();
 
             var boon = ScreenPanel(screens, "BoonChoiceScreen", typeof(BoonChoiceScreen));
             UnityEngine.Object.DestroyImmediate(boon.Find("Panel").gameObject);
@@ -328,60 +307,8 @@ namespace LHAN.EditorTools
             UiFactory.Button(boon, "Confirm", Strings.Confirm, new Vector2(300f, 72f),
                 new Vector2(0f, -500f), UiTheme.BodySize);
 
-            var pause = ScreenPanel(screens, "PauseMenu", typeof(PauseMenu));
-            UiFactory.Text(pause, "Title", Strings.PauseTitle, new Vector2(520f, 70f),
-                new Vector2(0f, 255f), UiTheme.TitleSize, UiTheme.Gold, TextAlignmentOptions.Center, true);
-            var labelsPause = new[] { Strings.PauseResume, Strings.PauseRecalibrate,
-                Strings.PauseRestart, Strings.PauseQuit };
-            var names = new[] { "Resume", "Recalibrate", "Restart", "BackToHub" };
-            for (int i = 0; i < labelsPause.Length; i++)
-            {
-                var button = UiFactory.Button(pause, names[i], labelsPause[i], new Vector2(480f, 72f),
-                    new Vector2(0f, 160f - i * 86f), UiTheme.BodySize);
-                HoldRing(button.transform, new Vector2(-190f, 0f), 44f);
-            }
-            UiFactory.Text(pause, "Help", string.Format(Strings.PauseHelp, 0),
-                new Vector2(520f, 40f), new Vector2(0f, -258f), 18, UiTheme.Muted,
-                TextAlignmentOptions.Center, true);
-            var confirm = UiFactory.Image(pause, "RestartConfirm", new Vector2(520f, 220f),
-                Vector2.zero, "panel_stone_ornate", UiTheme.Panel, true, true);
-            UiFactory.Text(confirm.transform, "Question", Strings.RestartConfirmTitle,
-                new Vector2(460f, 70f), new Vector2(0f, 42f), UiTheme.BodySize,
-                UiTheme.Ink, TextAlignmentOptions.Center, true);
-            UiFactory.Button(confirm.transform, "Confirm", Strings.Confirm, new Vector2(200f, 64f),
-                new Vector2(-120f, -55f), UiTheme.BodySize);
-            UiFactory.Button(confirm.transform, "Cancel", Strings.Cancel, new Vector2(200f, 64f),
-                new Vector2(120f, -55f), UiTheme.BodySize);
-
-            var end = ScreenPanel(screens, "RunEndScreen", typeof(RunEndScreen));
-            ((RectTransform)end.Find("Panel")).sizeDelta = new Vector2(1160f, 900f);
-            UiFactory.Text(end, "Title", Strings.VictoryTitle, new Vector2(1000f, 112f),
-                new Vector2(0f, 330f), 84, UiTheme.Gold, TextAlignmentOptions.Center, true);
-            UiFactory.Text(end, "Quip", Strings.VictoryQuips[0], new Vector2(880f, 56f),
-                new Vector2(0f, 240f), 30, UiTheme.Ink, TextAlignmentOptions.Center, true);
-            var statsPanel = UiFactory.Image(end, "StatsPanel", new Vector2(720f, 380f),
-                new Vector2(0f, 14f), "panel_parchment_framed", UiTheme.Panel, true, true);
-            UiFactory.Text(statsPanel.transform, "Stats",
-                $"{Strings.TimeLabel}  0:00\n{Strings.FloorStatLabel}  1\n{Strings.RoomsLabel}  0\n{Strings.KillsLabel}  0\n{Strings.GoldLabel}  0\n{Strings.SeedLabel}  0",
-                new Vector2(560f, 310f), Vector2.zero, UiTheme.BodySize, UiTheme.InkDark,
-                TextAlignmentOptions.Left, true);
-            var boonRow = UiFactory.Rect(end, "Boons", new Vector2(320f, 64f),
-                new Vector2(0f, -232f), true);
-            for (int i = 0; i < 3; i++)
-                UiFactory.Image(boonRow, "Boon" + i, new Vector2(60f, 60f), new Vector2((i - 1) * 80f, 0f), null, null, true);
-            var restart = UiFactory.Button(end, "Restart", Strings.RunItBack, new Vector2(340f, 84f),
-                new Vector2(-200f, -340f), UiTheme.BodySize);
-            HoldRing(restart.transform, new Vector2(-130f, 0f), 48f);
-            UiFactory.Button(end, "Hub", Strings.BackToHub, new Vector2(340f, 84f),
-                new Vector2(200f, -340f), UiTheme.BodySize);
-            UiFactory.Text(end, "Credit", Strings.VictoryCredit, new Vector2(800f, 40f),
-                new Vector2(0f, -480f), 24, UiTheme.Muted,
-                TextAlignmentOptions.Center, true);
-
             hub.gameObject.SetActive(false);
             boon.gameObject.SetActive(false);
-            pause.gameObject.SetActive(false);
-            end.gameObject.SetActive(false);
         }
 
         private static Transform ScreenPanel(Transform screens, string name, Type component)
@@ -424,8 +351,6 @@ namespace LHAN.EditorTools
             var screens = root.Find("Screens");
             SavePanel(screens, "HubScreen");
             SavePanel(screens, "BoonChoiceScreen");
-            SavePanel(screens, "PauseMenu");
-            SavePanel(screens, "RunEndScreen");
             SavePanel(root.Find("WorldOverlay"), "WorldReticle", "World_Reticle");
             SavePanel(root.Find("WorldOverlay"), "WorldPrompt", "World_Prompt");
             SavePanel(root.Find("Toasts"), "Toast");

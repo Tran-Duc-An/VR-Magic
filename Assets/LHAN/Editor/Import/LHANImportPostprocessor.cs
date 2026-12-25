@@ -25,7 +25,8 @@ namespace LHAN.EditorTools
             var importer = (ModelImporter)assetImporter;
             importer.globalScale = 1f;
             importer.useFileUnits = true;
-            importer.isReadable = false;
+            // Rooms and the wood around them are welded into a few big meshes while the floor is built.
+            importer.isReadable = assetPath.Contains("/Dungeon/") || assetPath.Contains("/Forest/");
             importer.importCameras = false;
             importer.importLights = false;
             importer.materialImportMode = ModelImporterMaterialImportMode.ImportViaMaterialDescription;

@@ -27,6 +27,7 @@ Data flow: `Sources` → `HandTrackingHub` → `Gestures/GestureEngine` → `Spe
   enemies implement `IDamageable` + `IAimTarget` (`SpellCaster.ResolveAim` and projectile homing use `AimTargets.All`;
   `SpellCaster.castOrigin` spawns spells at the player instead of the tracked hand).
 - **LHAN (RELIC RUN) has no magic**: no staffs, wands, spells, elements, mana or energy, no wizards (GDD intro, `NoMagicTests`). The spell system above is HandSpells only.
+- LHAN screens, transitions, objective line, settings = `docs/UX_FLOW.md`. Menus derive from `MenuList` and are built in code; only `SceneFlow` loads scenes or draws the curtain. Every place is sunny for now (`Resources/LHAN/Daylight.asset`).
 - LHAN menu bar + tool windows = `Assets/LHAN/Scripts/UI/Menu` (docs §6.8). Read game keys and mouse through `UiInputGate`, never `Keyboard.current` directly;
   new keys need a `KeyGuide` entry. Separate macOS windows = plugin `Assets/LHAN/Native~/MacWindows` (rebuild → restart Unity).
 - Mac camera hand pose = native Apple Vision bridge `scripts/vision_hand/run.sh` (swiftc, same HSB1 UDP 5065 packet

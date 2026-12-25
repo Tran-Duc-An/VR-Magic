@@ -1,6 +1,8 @@
 # Campaign mode: Four Wars
 
 Version 0.3, 24 December 2026. Status: **all four battles are built and playable from the title screen, in simple shapes and with stand-in soldiers.**
+
+Menus, transitions and guidance are described in `docs/UX_FLOW.md`. For now every battle is shown in daylight; the moods below come back when `Everywhere` in `Resources/LHAN/Daylight.asset` is switched off.
 Only a test bot has played them so far. Section 12 lists what is built, what is a stand-in and what is still open.
 
 This document describes a new campaign mode for RELIC RUN, from the menu to the final ending. It adds to the main design document,
@@ -90,7 +92,7 @@ flowchart TD
     O -->|leave| D
 ```
 
-1. **Title screen.** Two buttons: Dungeon Run and Campaign. See "Title screen" below. The campaign does not go through the Hub, because each battle has
+1. **Title screen.** Dungeon Run and Campaign are its first two rows. See "Title screen" below. The campaign does not go through the Hub, because each battle has
    its own soldier and there is no hero to pick.
 2. **Campaign map.** A map of Vietnam with four markers. Only battle 1 is open at first. Winning a battle opens the next one. Finished battles can be
    replayed at any time.

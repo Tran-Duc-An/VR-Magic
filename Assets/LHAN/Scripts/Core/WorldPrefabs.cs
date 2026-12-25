@@ -12,7 +12,6 @@ namespace LHAN.Core
         public GameObject shopkeeper;
         public GameObject chest;
         public GameObject goldChest;
-        public GameObject portal;
         public GameObject shopPedestal;
         public GameObject coin;
         public GameObject hpOrb;

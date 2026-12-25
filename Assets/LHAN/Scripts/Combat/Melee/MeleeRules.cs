@@ -13,8 +13,10 @@ namespace LHAN.Combat
     {
         public AttackType type;
         public bool heavy;
-        /// <summary>Seconds. The blow lands in the middle of the strike.</summary>
+        /// <summary>Seconds. The player's blade hurts all through the strike; an enemy's blow lands in the middle of it.</summary>
         public float windup, strike, recovery;
+        /// <summary>Seconds of wind-up before the next swing after a clean hit, instead of recovery and a full wind-up. 0 = no combo.</summary>
+        public float combo;
         /// <summary>Metres from the attacker's centre.</summary>
         public float reach;
         public int damage;
@@ -49,7 +51,63 @@ namespace LHAN.Combat
         public const float LightBlockCost = 22f;
         public const float HeavyBlockCost = 40f;
 
+        /// <summary>Stamina for a swing that skips the recovery.</summary>
+        public const float ComboCost = 15f;
+        /// <summary>Share of the player's turning that is left while a weapon swings, and the most it can be during the strike.</summary>
+        public const float OneHandedTurn = 0.6f, TwoHandedTurn = 0.525f, MostStrikeTurn = 180f;
+
+        // Where the blade is during the strike clips (Slash, Overhead and Thrust _Strike), measured from the animation.
+        // The clips are quick at first and settle, so the blade has crossed well before the strike ends.
+        private static readonly float[] BladeTime = { 0f, 0.083f, 0.167f, 0.25f, 0.333f, 0.417f, 0.5f, 1f };
+        private static readonly float[] SlashYaw = { 127f, 121f, 85f, 23f, -32f, -58f, -62f, -68f };
+        private static readonly float[] ThrustOut = { 0f, 0.4f, 0.51f, 0.79f, 0.92f, 0.98f, 1f, 1f };
+        /// <summary>Share of the strike after which an overhead blade has come down to the target.</summary>
+        public const float OverheadLands = 0.3f;
+
         public static float BlockCost(bool heavy) => heavy ? HeavyBlockCost : LightBlockCost;
+
+        /// <summary>Degrees of turning left over from <paramref name="degrees"/> while a weapon swings.</summary>
+        public static float SwingTurn(float degrees, float seconds, bool twoHanded, bool striking)
+        {
+            degrees *= twoHanded ? TwoHandedTurn : OneHandedTurn;
+            return striking ? Mathf.Clamp(degrees, -MostStrikeTurn * seconds, MostStrikeTurn * seconds) : degrees;
+        }
+
+        /// <summary>Degrees to the right of the attacker's front, for a slash that is <paramref name="done"/> (0-1) through its strike.</summary>
+        public static float BladeYaw(float done) => Along(SlashYaw, done);
+
+        /// <summary>
+        /// Has the blade met a body in reach between two moments of the strike (0-1)? <paramref name="turned"/> is how far the
+        /// attacker turned right meanwhile: turning into the swing makes it land sooner, turning away later.
+        /// </summary>
+        public static bool BladeTouches(AttackType type, float from, float to, float turned, bool allRound, float reach,
+            Vector3 attacker, Vector3 attackForward, Vector3 target, float bodyRadius = BodyRadius)
+        {
+            Vector3 delta = target - attacker;
+            delta.y = attackForward.y = 0f;
+            float distance = delta.magnitude;
+            if (type == AttackType.Overhead) return to >= OverheadLands;
+            if (type == AttackType.Thrust) return Vector3.Dot(delta, attackForward.normalized) - bodyRadius <= reach * Along(ThrustOut, to);
+            if (distance <= Mathf.Max(0.5f, bodyRadius)) return true;
+            float width = Mathf.Asin(bodyRadius / distance) * Mathf.Rad2Deg;
+            float a = Side(from, allRound) - turned, b = Side(to, allRound);
+            float at = Vector3.SignedAngle(attackForward, delta, Vector3.up);
+            return at >= Mathf.Min(a, b) - width && at <= Mathf.Max(a, b) + width;
+        }
+
+        /// <summary>A swing that hits all around passes every side in the time a normal one crosses the front.</summary>
+        private static float Side(float done, bool allRound)
+        {
+            float yaw = BladeYaw(done);
+            return allRound ? Mathf.Lerp(180f, -180f, Mathf.InverseLerp(SlashYaw[0], SlashYaw[SlashYaw.Length - 1], yaw)) : yaw;
+        }
+
+        private static float Along(float[] values, float done)
+        {
+            for (int i = 1; i < BladeTime.Length; i++)
+                if (done <= BladeTime[i]) return Mathf.Lerp(values[i - 1], values[i], Mathf.InverseLerp(BladeTime[i - 1], BladeTime[i], done));
+            return values[values.Length - 1];
+        }
 
         /// <summary>Is the target inside the space the weapon passes through?</summary>
         public static bool Reaches(AttackType type, float reach, Vector3 attacker, Vector3 attackForward, Vector3 target)

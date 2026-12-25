@@ -52,10 +52,10 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-RUN-06 | Restart shall begin a new run with a new seed at the starter boon, without visiting the Hub, with the same hero and ability, and with health, loadout, gold and boons reset to that hero's start values. | Must | §1.3, §2.7, §2.20 | Play test |
 | FR-RUN-07 | The player shall be able to pause during play, and resume to exactly the state that was paused. | Must | §1.6 | Play test |
 | FR-RUN-08 | Restarting or choosing a hero from the pause menu shall ask for confirmation, with Cancel as the default. | Should | §6.4 | Play test |
-| FR-RUN-09 | The game shall open on a title screen, shown once per launch, that leads to hero select. | Must | §1.3, §6.6 | Test needed |
+| FR-RUN-09 | The game shall open on a title screen that leads to the dungeon, the campaign, How to Play, Settings and Quit, and that can be reached again from every pause and end screen. | Must | §1.3, §6.6 | Test needed |
 | FR-RUN-10 | The player shall be able to play as any of four heroes, all available from the first launch, by picking one in the Hub. | Must | §2.20, §3.10 | Test needed |
 | FR-RUN-11 | After hero select and before the starter boon, the player shall pick one of the hero's two abilities, or go back to change hero. | Must | §1.3, §6.6 | Test needed |
-| FR-RUN-13 | Between hero select and ability select the player shall choose any skin, one melee and one ranged weapon; the choice shall be worn in the run and kept between sessions. | Must | §2.24 | LoadoutTests; TempPlayDriver |
+| FR-RUN-13 | Before a run the player shall choose any skin, one melee and one ranged weapon and a hero skill on one screen; the choice shall be worn in the run and kept between sessions. | Must | §2.24 | LoadoutTests; TempPlayDriver |
 | FR-RUN-12 | After victory or death, Choose Hero shall return to hero select with the last hero still selected. | Must | §1.3, §1.6 | Test needed |
 
 ### 3.2 Body input
@@ -76,7 +76,7 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-INP-12 | Every action and every screen shall also be usable on keyboard and mouse, at any time, with no mode switch. | Must | §2.6 | Play test |
 | FR-INP-13 | The knight's arms shall mirror the player's tracked arms. | Should | §5.6 | Play test |
 | FR-INP-15 | A quick head drop shall duck, a quick head rise shall jump, and both hands raised to the face shall block. Slow leaning and nodding shall do nothing. | Must | §2.5, §2.22 | BodyDefenseTests |
-| FR-INP-14 | The full loop (title, hero select, ability select, three floors, boss, victory or death, back to hero select) shall be playable and testable with keyboard and mouse only, with no camera, crank or calibration. | Must | §2.6 | Play test with camera and crank unplugged |
+| FR-INP-14 | The full loop (title, hero select, Get Ready, three floors, boss, victory or death, back to hero select) shall be playable and testable with keyboard and mouse only, with no camera, crank or calibration. | Must | §2.6 | Play test with camera and crank unplugged |
 
 ### 3.3 Combat
 
@@ -140,11 +140,15 @@ code is kept (GDD §5.10). Do not add, tune, generate or test new sound before t
 | FR-UI-04 | Every screen shall be fully operable by gesture, by keyboard and by mouse. | Must | §6.7, §8 P3.4 | Play test |
 | FR-UI-05 | Every hold gesture shall show visible fill progress. | Must | §6.1 | Play test |
 | FR-UI-06 | Short messages shall announce room cleared, tracking lost, low stamina, not enough gold and skill ready. | Should | §1.2, §2.4 | Play test |
-| FR-UI-07 | The pause menu shall let the player change dominant hand and input source, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
+| FR-UI-07 | Settings, open from the title and from pause, shall let the player change webcam, head movement, mouse speed, full screen, HUD and control tips, and, once sound is started, music and sound volume. | Should | §6.4 | Play test |
 | FR-UI-08 | F1 shall list every control. | Should | §2.6 | Play test |
 | FR-UI-11 | Skins that are not finished, or whose history is guessed, shall say so on the selection screen. | Should | §2.24 | Inspection |
 | FR-UI-10 | Every person in the game shall have normal human proportions. | Must | §4.3 | Inspection (character sheets) |
-| FR-UI-09 | Hero select shall show the hero's stats, weapons and skills before the player commits; ability select shall show each ability's effect and cooldown. | Must | §6.6 | Play test |
+| FR-UI-09 | Hero select shall show the hero's stats, weapons and skills before the player commits; Get Ready shall show each skill's effect and cooldown. | Must | §6.6 | Play test |
+| FR-UI-12 | Any choice that loses progress or closes the game shall ask first, with the safe answer selected. | Must | `docs/UX_FLOW.md` §1 | Play test |
+| FR-UI-13 | During play one line shall always say the next step, with a marker over the place when there is one. | Must | `docs/UX_FLOW.md` §5 | Play test |
+| FR-UI-14 | Every change of scene, floor or screen shall be covered by a fade, a curtain or a loading card. | Must | `docs/UX_FLOW.md` §4 | Play test |
+| FR-UI-15 | While the daylight stage lasts, every place shall be sunny and well lit. | Must | §3.9 | Play test |
 | FR-AUD-01 | **Deferred.** When music is added, it shall change with game state (title and Hub, ability and boon choice, explore, combat, shop, special, boss, victory, death), with the GDD fades. | Later | §5.10 | MusicDirectorTests |
 | FR-AUD-02 | **Deferred.** When the owner starts the sound stage, combat, pickup and UI actions shall play sound effects generated at startup. | Later | §5.10 | AudioRecipeTests |
 | FR-AUD-03 | Until the owner starts the sound stage, all sound shall be disabled by one switch (`AudioManager.SoundEnabled`, default off): no music, sting, sound effect or UI sound plays, and no missing-music warning is logged. | Must | §5.10 | SoundOffTests; T-RUN-14 |
@@ -251,8 +255,8 @@ requirement missing from this list has not been shown to be met.
 |---|---|---|
 | FR-INP-06 | Forward dash works from the Z key only, not from the crank. | `TrackingInputHub` |
 | FR-INP-10 | The dominant hand is fixed to right. | `TrackingInputHub.Tick` |
-| FR-INP-11 | Recalibrate in the pause menu only shows a message. The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
-| FR-UI-07 | There are no hand or input settings. | `PauseMenu` |
+| FR-INP-11 | The C key captures a single frame, not 2.0 s. | `PauseMenu`, `TrackingCalibration.Capture` |
+| FR-UI-07 | There is no volume row, because there is no sound yet. | `SettingsScreen` |
 | FR-SAV-01 | Volumes, dominant hand and input profile are never written. | `SaveData.Save` has no caller |
 | NFR-USA-04 | The low-cadence keyboard suggestion is never shown. | `Strings.FatigueNudge` |
 | CON-01 | The bridge is looked up under `Assets/LHAN/Native~`, which a standalone build does not contain, so camera tracking would work only in the Editor. | `BridgeProcess.Start` |

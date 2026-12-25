@@ -22,6 +22,7 @@ namespace LHAN.Core
         public void Activate()
         {
             if (content != null) content.SetActive(true);
+            Daylight.Show(Daylight.For(id));
         }
     }
 }

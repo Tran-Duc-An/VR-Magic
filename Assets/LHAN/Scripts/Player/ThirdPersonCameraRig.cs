@@ -25,7 +25,7 @@ namespace LHAN.Player
         public const float MinimumDistance = 1.4f;
         public const float CollisionRecoverySpeed = 4f;
         public const float NearClip = 0.1f;
-        public const float FarClip = 120f;
+        public const float FarClip = 260f;
         public const float ShakeFrequency = 25f;
         public const float ExplosionRadius = 6f;
 

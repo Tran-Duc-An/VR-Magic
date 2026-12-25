@@ -43,7 +43,7 @@ namespace LHAN.Dungeon.Interactables
                         PopulateSpecial(room, seed, floor, usedEvents);
                         break;
                     case RoomType.Portal:
-                        CreatePortal(room, "DungeonPortal", true);
+                        CreateGate(room, "ExitGate", true);
                         break;
                 }
             }
@@ -51,7 +51,7 @@ namespace LHAN.Dungeon.Interactables
 
         public static void PopulateHub(RoomRuntime room)
         {
-            CreatePortal(room, "StartPortal", false);
+            CreateGate(room, "CourtyardGate", false);
             var manager = RunManager.Instance;
             var heroes = new System.Collections.Generic.List<HeroDef>();
             foreach (var hero in DataCatalog.FindAll<HeroDef>())
@@ -65,9 +65,41 @@ namespace LHAN.Dungeon.Interactables
                 if (hero == played || point >= room.NpcPoints.Count) continue;
                 SpawnHubHero(hero, room.NpcPoints[point++], CenterOf(room), room.transform);
             }
-            // §3.10: stone plaque with best time and win count (world-space TMP text).
-            Vector3 centre = CenterOf(room);
-            LHAN.UI.HubPlaque.Create(room.transform, centre + new Vector3(-6f, 0f, 2.5f), centre);
+            DressCourtyard(room.transform);
+        }
+
+        /// <summary>§3.10: shade trees, benches and stores along the walls; the way from the spawn to the gate stays open.</summary>
+        private static void DressCourtyard(Transform room)
+        {
+            var kit = DungeonKit.Load();
+            var random = Rng.For(0, 0, RngStream.Decor, 21);
+            void Put(string id, float x, float z, float yaw, float size, Vector3 block)
+            {
+                var item = kit.Place(id, room, new Vector3(x, 0f, z), yaw, random, size);
+                if (item == null || block == Vector3.zero) return;
+                item.layer = LhanLayers.Cover;
+                var box = item.AddComponent<BoxCollider>();
+                box.center = new Vector3(0f, block.y * 0.5f, 0f);
+                box.size = block;
+            }
+            var trunk = new Vector3(0.9f, 3f, 0.9f);
+            Put("Tree", -9.5f, 9.5f, 40f, 0.75f, trunk);
+            Put("Tree", 9.8f, 9f, 200f, 0.8f, trunk);
+            Put("Tree", -10.5f, -7f, 120f, 0.7f, trunk);
+            Put("Table", 10.6f, 1.5f, 0f, 1f, new Vector3(2f, 1f, 2f));
+            Put("SmallCrate", 10.8f, 4.2f, 15f, 1f, Vector3.one);
+            Put("Crates", 11.4f, -6.5f, 8f, 1f, new Vector3(2f, 2f, 2f));
+            Put("BarrelCluster", 9f, -11.6f, 0f, 1f, new Vector3(1.9f, 1.8f, 1.6f));
+            Put("Shelves", -13.4f, 2f, 90f, 1.1f, new Vector3(2f, 2f, 0.6f));
+            Put("BarrelCluster", -12.4f, -1.4f, 30f, 0.9f, new Vector3(1.9f, 1.8f, 1.6f));
+            foreach (var at in new[] { new Vector2(-6.5f, 12.6f), new Vector2(6.3f, 12.8f), new Vector2(-12.6f, 6f), new Vector2(12.7f, 6.6f), new Vector2(-12.8f, -11f), new Vector2(5f, -12.9f), new Vector2(-4f, -13f) })
+                Put("Bush", at.x, at.y, random.Next(360), 0.8f, Vector3.zero);
+            for (int i = 0; i < 26; i++)
+            {
+                float side = random.Next(2) * 2 - 1, along = (float)random.NextDouble() * 24f - 12f;
+                if (i % 2 == 0) Put("Grass", side * (12.6f + (float)random.NextDouble() * 0.9f), along, random.Next(360), 0.8f, Vector3.zero);
+                else if (Mathf.Abs(along) > 4.5f) Put("Grass", along, side * (12.6f + (float)random.NextDouble() * 0.9f), random.Next(360), 0.8f, Vector3.zero);
+            }
         }
 
         /// <summary>§3.10: an unplayed hero standing on an N tile.</summary>
@@ -133,39 +165,23 @@ namespace LHAN.Dungeon.Interactables
             return chest;
         }
 
-        public static DungeonPortal CreatePortal(RoomRuntime room, string objectName, bool dungeonPortal)
+        /// <summary>
+        /// The way out: a walled gate on a side without a doorway, across from where the player comes in (§3.6, §3.10).
+        /// Its origin is the slab in front of the door.
+        /// </summary>
+        public static DungeonPortal CreateGate(RoomRuntime room, string objectName, bool leavesFloor)
         {
-            Vector3 position = room.PortalPoints.Count > 0 ? room.PortalPoints[0] : CenterOf(room);
-            WorldPrefabs library = WorldPrefabs.Load();
-            GameObject go;
-            if (library != null && library.portal != null)
-            {
-                go = UnityEngine.Object.Instantiate(library.portal, room.transform);
-                go.transform.position = position;
-            }
-            else
-            {
-                go = new GameObject(objectName);
-                go.transform.SetParent(room.transform, true);
-                go.transform.position = position;
-                CreateCubeChild(go.transform, "Visual", new Vector3(0f, 1.2f, 0f), new Vector3(1.2f, 2.4f, 1.2f), new Color(0.1f, 0.55f, 1f));
-                var lightObject = new GameObject("PortalLight");
-                lightObject.transform.SetParent(go.transform, false);
-                lightObject.transform.localPosition = new Vector3(0f, 1.4f, 0f);
-                var light = lightObject.AddComponent<Light>();
-                light.type = LightType.Point;
-                light.color = new Color(0.1f, 0.55f, 1f);
-                light.intensity = 4f;
-                light.range = 6f;
-            }
+            var node = room.Node;
+            int side = 0;
+            for (int d = 0; d < 4; d++) if (node.Door[d]) { side = (d + 2) % 4; break; }
+            for (int tries = 0; tries < 4 && node.Door[side]; tries++) side = (side + 1) % 4;
+            var outward = Quaternion.Euler(0f, side * 90f, 0f);
+            float reach = room.Interior.extents.x - 2.6f;
+            var go = UnityEngine.Object.Instantiate(DungeonKit.Load().exitGate, room.transform);
+            go.transform.SetPositionAndRotation(new Vector3(room.Interior.center.x, 0f, room.Interior.center.z) + outward * Vector3.forward * reach, outward);
             go.name = objectName;
-            if (dungeonPortal)
-            {
-                var portal = go.GetComponent<DungeonPortal>();
-                if (portal == null) portal = go.AddComponent<DungeonPortal>();
-                return portal;
-            }
-            if (go.GetComponent<StartPortal>() == null) go.AddComponent<StartPortal>();
+            if (leavesFloor) return go.AddComponent<DungeonPortal>();
+            go.AddComponent<StartPortal>();
             return null;
         }
 

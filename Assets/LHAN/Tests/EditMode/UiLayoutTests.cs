@@ -78,6 +78,37 @@ namespace LHAN.Tests
             }
         }
 
+        /// <summary>These screens are built in code when a scene starts, so the prefab test does not see them.</summary>
+        [TestCase(typeof(TitleScreen))]
+        [TestCase(typeof(LoadoutScreen))]
+        [TestCase(typeof(PauseMenu))]
+        [TestCase(typeof(SettingsScreen))]
+        [TestCase(typeof(ConfirmDialog))]
+        [TestCase(typeof(RunEndScreen))]
+        [TestCase(typeof(HubScreen))]
+        public void ScreensBuiltInCodeFitTheirWords(System.Type screen)
+        {
+            var canvas = new GameObject("Canvas", typeof(Canvas));
+            try
+            {
+                var go = new GameObject(screen.Name, typeof(RectTransform));
+                go.transform.SetParent(canvas.transform, false);
+                ((RectTransform)go.transform).sizeDelta = new Vector2(1920f, 1080f);
+                var built = go.AddComponent(screen);
+                screen.GetMethod("Awake", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Instance).Invoke(built, null);
+                var texts = go.GetComponentsInChildren<TMP_Text>(true);
+                Assert.That(texts, Is.Not.Empty);
+                foreach (var text in texts)
+                {
+                    text.ForceMeshUpdate(true, true);
+                    Assert.That(text.isTextOverflowing, Is.False, $"'{text.name}' overflows: {text.text}");
+                }
+                foreach (var button in go.GetComponentsInChildren<Button>(true))
+                    Assert.That(button.navigation.mode, Is.EqualTo(Navigation.Mode.None), button.name);
+            }
+            finally { Object.DestroyImmediate(canvas); }
+        }
+
         [Test]
         public void EveryThemeSpriteExists()
         {
@@ -113,7 +144,7 @@ namespace LHAN.Tests
             }
 
             var buttons = prefab.GetComponentsInChildren<Button>(true);
-            Assert.That(buttons.Length, Is.GreaterThan(8));
+            Assert.That(buttons.Length, Is.GreaterThanOrEqualTo(4));
             foreach (var button in buttons)
                 Assert.That(button.navigation.mode, Is.EqualTo(Navigation.Mode.None), button.name);
         }

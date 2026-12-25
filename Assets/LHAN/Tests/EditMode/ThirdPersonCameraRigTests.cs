@@ -33,7 +33,7 @@ namespace LHAN.Tests
             Assert.That(Quaternion.Angle(rig.transform.rotation, Quaternion.Euler(ThirdPersonCameraRig.BasePitch, 90f, 0f)),
                 Is.LessThan(0.001f));
             Assert.That(rig.AttachedCamera.nearClipPlane, Is.EqualTo(0.1f));
-            Assert.That(rig.AttachedCamera.farClipPlane, Is.EqualTo(120f));
+            Assert.That(rig.AttachedCamera.farClipPlane, Is.EqualTo(ThirdPersonCameraRig.FarClip));
             Assert.That(rig.AttachedCamera.fieldOfView, Is.EqualTo(ThirdPersonCameraRig.BaseFov));
         }
 

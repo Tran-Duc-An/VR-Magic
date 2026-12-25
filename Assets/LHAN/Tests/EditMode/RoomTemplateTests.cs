@@ -124,7 +124,7 @@ namespace LHAN.Tests
                 Assert.That(spawnRuntime.PlayerSpawn, Is.Not.EqualTo(Vector3.zero));
                 Assert.That(combatRuntime.SpawnPoints.Count, Is.EqualTo(8), "C01 has 8 S tiles.");
                 Assert.That(combatRuntime.transform.Find("Pillar"), Is.Not.Null, "C01 props were not placed.");
-                Assert.That(combatRuntime.transform.Find("FloorTiles"), Is.Not.Null);
+                Assert.That(combatRuntime.transform.Find("Stone")?.GetComponent<MeshFilter>().sharedMesh.vertexCount, Is.GreaterThan(0), "floor and walls are one mesh");
             }
             finally
             {

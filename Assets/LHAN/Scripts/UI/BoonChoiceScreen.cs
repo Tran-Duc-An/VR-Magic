@@ -42,6 +42,8 @@ namespace LHAN.UI
                 flavors[i] = FindText(card, "Flavor");
                 icons[i] = card != null && card.Find("BoonIcon") != null ? card.Find("BoonIcon").GetComponent<Image>() : null;
             }
+            var shade = transform.Find("Shade")?.GetComponent<Image>();
+            if (shade != null) shade.color = new Color(0.02f, 0.02f, 0.03f, 0.62f);
             var confirm = transform.Find("Confirm")?.GetComponent<Button>();
             if (confirm != null) confirm.onClick.AddListener(() =>
             {
@@ -149,8 +151,10 @@ namespace LHAN.UI
                 cards[i].transform.localScale = Vector3.one * (i == selected ? 1.06f : 0.94f);
                 var group = cards[i].GetComponent<CanvasGroup>();
                 if (group == null) group = cards[i].gameObject.AddComponent<CanvasGroup>();
-                group.alpha = i == selected ? 1f : 0.9f;
-                UiTheme.Highlight(cards[i].GetComponent<Image>(), i == selected, true);
+                group.alpha = 1f;
+                var face = cards[i].GetComponent<Image>();
+                UiTheme.Highlight(face, i == selected, true);
+                face.color = new Color(face.color.r, face.color.g, face.color.b, 0.97f); // the floor behind is bright
             }
         }
 

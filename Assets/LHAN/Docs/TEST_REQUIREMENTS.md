@@ -238,7 +238,7 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 
 | Case | Requirement | Do | Must be true | Expected |
 |---|---|---|---|---|
-| T-E2E-01 | FR-INP-14 | From the Hub, using **only** simulated keys: walk into the start portal, hold F, pick a boon with arrows + Enter, then walk 3 m on floor 1 | `FloorPlay` on floor 1, player has moved | Check |
+| T-E2E-01 | FR-INP-14 | From the Hub, using **only** simulated keys: walk to the gate, tap F, press Enter on Get Ready, pick a boon with arrows + Enter, then walk 3 m on floor 1 | `FloorPlay` on floor 1, player has moved | Check |
 | T-E2E-02 | FR-INP-14, NFR-REL-08 | Seed 12345. Keys for movement and menus; the test may teleport between rooms and kill enemies with player-sourced `ApplyDamage` | Hub → three floors → `Victory` → Hub, within 120 s real time, no console errors | Check |
 | T-E2E-03 | FR-INP-14 | As above, but let the player die on floor 1 | `Death` → Hub, then a second run starts at full health | Check |
 
@@ -250,15 +250,15 @@ Use a room built by `DungeonBuilder` from a real recipe, as in `RunFlowTests`.
 | T-HERO-02 | FR-CMB-14 | 8 skill assets match GDD §2.12; each belongs to exactly one hero | P5.1 |
 | T-HERO-03 | FR-CMB-13 | `ApplyHero` gives each hero its own HP, armor and weapons; 20 swaps leave exactly one model | P5.2 |
 | T-SKL-01 … T-SKL-10 | FR-CMB-14 | One test per skill, in GDD §2.12 order: exact effect, duration, end of effect and cooldown. Boss exception included for Smoke Break | P5.3 |
-| T-FLOW-01 | FR-RUN-09 | Launch shows `Title`; Enter leads to `Hub`; no later path returns to `Title` | P5.4 |
-| T-FLOW-02 | FR-RUN-11 | Portal → `AbilitySelect` with that hero's 2 skills; picking one → `BoonChoice` with it active; Change Hero and Esc → `Hub` | P5.4 |
+| T-FLOW-01 | FR-RUN-09 | Launch shows `Title`; Dungeon Run leads to `Hub`; Main Menu on pause and end screens leads back | P5.4 |
+| T-FLOW-02 | FR-RUN-11 | Gate → `Loadout` with that hero's 2 skills in row 4; Start the Run → `BoonChoice` with the chosen one active; Esc → `Hub` | P5.4 |
 | T-FLOW-03 | FR-RUN-12 | After victory and after death, the default button returns to `Hub` with the same hero | P5.5 |
 | T-FLOW-04 | FR-RUN-06 | Run it back keeps hero and ability and resets to that hero's start values | P5.4 |
 | T-FLOW-05 | FR-SAV-01 | Last hero and ability survive reloading the game with `GameScene`; an unknown or mismatched ID falls back as in GDD §5.11 | P5.4 |
 | T-FLOW-06 | FR-RUN-10 | Hub shows the 3 unplayed heroes; hold F swaps, tap F only talks; no hero appears twice after 20 swaps | P5.6 |
-| T-FLOW-07 | FR-UI-09 | Hero card and ability cards show the values from the assets | P5.5 |
-| T-FLOW-08 | NFR-USA-05 | Title, hero card, ability select and an 11-heart row: no overlap, no cut-off text at the four resolutions | P5.5 |
-| T-E2E-04 | FR-INP-14 | T-E2E-02 for each hero, keys only in every menu: Title → Hub → Ability → run → Run End → Hub | P5.7 |
+| T-FLOW-07 | FR-UI-09 | Hero card and Get Ready show the values from the assets | P5.5 |
+| T-FLOW-08 | NFR-USA-05 | Title, hero card, Get Ready and an 11-heart row: no overlap, no cut-off text at the four resolutions | P5.5 |
+| T-E2E-04 | FR-INP-14 | T-E2E-02 for each hero, keys only in every menu: Title → Hub → Get Ready → run → Run End → Hub | P5.7 |
 | T-SCN-01 | NFR-MNT-07 | Play one full loop. `Boot` stays loaded throughout, with exactly one content scene whenever `SceneFlow.IsLoading` is false: `Title`, `Hub`, `Dungeon`, `Hub` | P6.3 |
 | T-SCN-02 | NFR-MNT-07, FR-RUN-06 | Run it back and the portal to floor 2 load no scene; a second `SceneFlow.Load` during a load returns `false` and changes nothing | P6.3 |
 | T-SCN-03 | NFR-MNT-09 | After 10 Hub ↔ Dungeon round trips: same root object count in `Boot` and `Hub` as after the first, one player, one `AudioListener`, one `EventSystem`; one gold change updates one HUD, with no errors | P6.5 |
@@ -284,7 +284,7 @@ Do not rewrite these. Extend the file if a case is missing.
 | FR-DUN-01, FR-DUN-02, FR-DUN-03 | `DungeonGraphTests` |
 | FR-DUN-08 | `RoomTemplateTests` |
 | FR-ECO-03 | `RunFlowTests` |
-| FR-UI-01 | `UiLayoutTests` |
+| FR-UI-01 | `UiLayoutTests` (also builds every screen made in code and checks that its words fit) |
 | FR-DEV-03, NFR-MNT-05 | `GoldenRecordingTests` |
 | FR-DEV-04, NFR-MNT-03, NFR-MNT-06 | `DataAssetFactoryTests`, `RoomTemplateTests` |
 | NFR-PER-02 | `DungeonBuilderTests` |

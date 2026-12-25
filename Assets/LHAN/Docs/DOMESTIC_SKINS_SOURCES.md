@@ -1,7 +1,7 @@
 # Domestic Skins: references and sources
 
 The twenty-five Vietnamese skins in **Window ▸ Domestic Skins** and on the *Arm Yourself* screen: what each one is based on, how strong that evidence is, and what is
-guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Instagram links in the browser you signed in to.
+guessed. The sources were read on 24 December 2026 and checked again, with new ones, on 25 December 2026; the Facebook, TikTok and Instagram links in the browser you signed in to.
 
 **In short**
 
@@ -40,6 +40,55 @@ guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Ins
 | `v_trinh` | Trinh Household Guard | S4 | Book picture from 1939 | Embroidery reduced to one badge |
 | `v_bau` | Bau Highlander | N15 | **Imagined** | A follower dressed like the drawing of his lord. Nothing on Bầu soldiers was found |
 
+## What each outfit is made of
+The material decides how a piece moves in the game. *Plate* never bends. *Scale* and *lamellar* are small plates sewn together: heavy, stiff, they swing little.
+*Leather* is stiff, *mail* hangs heavily, and only *cloth* flows. Statues show shapes, not materials, so for most armour below the material is a guess.
+
+| Skin | Hard plate | Small plates sewn together | Leather or fur | Cloth | Basis for the armour material |
+|---|---|---|---|---|---|
+| `v_ly` | Breastplate, shoulder, forearm and shin guards, helmet | none | Armour skirt, apron | Belt, pleated skirt, neck cloth | **Guess.** Smooth on the statue; metal, lacquered hide or padded silk are all possible |
+| `v_tran` | Breastplate, helmet | Scale thigh panels, sleeves, neck guard | Bracers, shin guards | Coat, sash | Scales are carved on the statue; metal is a guess |
+| `v_tran_tiger` | none | none | Body armour, skirt, tiger hide | Coat | **Guess.** The clay chest is smooth |
+| `v_tran_archer` | none | Lamellar body, skirt, shoulders | Bracers | Everything else | Modern drawing N4 |
+| `v_le_commander` | Shoulder plates, chest rounds, helmet | Scale body and skirt | Hip plates, belt | Coat, belly sash | Scales from statues; metal is a guess |
+| `v_le_armour` | Helmet | Scale body and sleeves | Upper chest cover | Skirt panels, coat, sash | Modern drawing N9 |
+| `v_le_tomb` | Helmet | Scale coat, lamellar skirt | Shoulder cape, borders | Sash, neck cloth | Both plate shapes are carved on tomb statues; buffalo hide is as likely as metal (see below) |
+| `v_le_mace` | Helmet | none | none | Everything else | Statues S6 |
+| `v_le_guard` | Hat band | Scale bracer, lamellar strips | Boots | Everything else | Drawing N3 |
+| `v_trinh_lord` | Shoulder plates, chest mirror, helmet | Scale body, sleeves, skirt | Upper chest cover | Coat, sash, hip pieces | Modern drawing N10 |
+| `v_trinh` | Helmet | none | Boots, belt | Everything else, **the chest badge too: it is embroidery** | Book picture S4 |
+| `v_ng_musket` | Chest plate, bracers | Lamellar body, skirt, sleeves | Shoulder cape | Everything else | Modern drawing N12 |
+| `v_ly_ungchau` | Breastplate and its two bosses | Scale shoulders, forearms, side panels | Boots | Robe, sash, scarf | Modern drawing N8 |
+| `v_ly_scale` | Two small strap fittings | Scale body, skirt, sleeve ends | Shoulders, bracers, belt | Robe | Replicas N6 and N7 |
+| `v_bau` | Studs, rings | none | Blue coat | Everything else | Modern drawing N15 |
+| `v_dinh` | none | none | Hat, belt, bracers | Everything else | Old text (hat only) |
+
+The other nine (`v_nguyen`, `v_ng_officer`, `v_trinh_spear`, `v_trinh_musket`, `v_letrunghung`, `v_tran_shield`, `v_tran_polearm`, `v_tran_oarsman`, `v_giaochi`)
+wear no armour. No skin wears chain mail: none of the Vietnamese sources used here shows it. Mail is on the European figures (`h_knight`, `e_rattle_guard`).
+
+## Second check, 25 December 2026
+Every skin was compared again with its source. These did not match and were changed:
+
+| Skin | Was wrong | Now | Source |
+|---|---|---|---|
+| `v_ly` | Two gold knobs on the chest, a disc on the belly, brown lamellar. The statues have none of these | **One** smooth breastplate with a cloud spiral over each side of the chest and a raised border; wide belly apron with two inward scrolls; scalloped armour skirt with a fringe; long pleated skirt below; beast face on each shoulder; high collar; round helmet with a topknot bump | S1a, S10, S11 |
+| `v_tran` | One disc in the middle of the chest | Two flat rounds on a smooth breastplate, tall pointed helmet with neck cover, scale panels cut in a curve over the thighs | S2 |
+| `v_tran_tiger` | Chest and belly discs, lamellar | Smooth chest and a belt, as on the clay figure | S2 |
+| `v_le_commander` | Rounds stood out like knobs | Low, wide rounds lying flat | S5a, N5 |
+| `v_ly_ungchau` | Same | Same | N8 |
+| `v_ly_scale` | Two large bosses on the breast | Two small fittings high up, where the shoulder straps end | N6 |
+| `v_trinh` | Metal medallion | Flat embroidered cloth badge | S4 |
+| `v_le_tomb` | Helmet without ribs | Six ribs | S7 |
+| `v_le_mace`, `v_dinh`, `v_tran_shield`, `v_tran_polearm`, `v_trinh_spear`, `v_letrunghung` | Collar was a loose ring or a V-shaped hole | Crossed collar (*giao lĩnh*), one side over the other | S6, S10, N1, N4 |
+
+What the wider search found:
+- **Lý.** The two spirals and the armour down to the knee are also described in S11. The guardians of Đọi pagoda were recognised as a national treasure in 2024 (S12).
+- **Trần.** No excavated body armour was found in any source. The Bảo Tháp statue and the clay tiger figure remain the only period evidence used here.
+- **Early Lê.** The blog itself doubts that the *Minh Quang* type on the statues was still worn at that time.
+- **Lê Trung Hưng.** A period administrative text (*Lê triều hội điển*, quoted on the blog) lists deliveries of one hundred buffalo hides per district, so hide armour was probably common. What it looked like is unknown.
+- **Đinh.** A seminar in Hoa Lư in April 2025 (S14) described the sources as very limited. Nothing beyond the hat of 974 was found.
+- **In general.** Much of these armies fought without armour. S13 doubts the Song claim of ten thousand captured suits.
+
 ## Sources used
 
 | No. | Source | Type | Used for |
@@ -55,6 +104,12 @@ guessed. All sources were read on 24 December 2026; the Facebook, TikTok and Ins
 | S7 | Same blog, armour [part 1](https://quocsuquan92.blogspot.com/2016/07/trang-bi-nang-quan-oi-thoi-le-trung.html) and [part 2](https://quocsuquan92.blogspot.com/2016/07/trang-bi-nang-quan-oi-thoi-le-trung_14.html) | About ten armoured tomb statues. The figure used stands at the tomb of Phạm Huy Đĩnh | `v_le_tomb` |
 | S8 | Same blog, [hair in the Lê period](https://quocsuquan92.blogspot.com/2016/07/nguoi-viet-thoi-ky-nay-con-tuc-cat-toc.html), with a page of the Boxer Codex (about 1590) labelled as a soldier of Giao Chỉ | Period picture | `v_giaochi` |
 
+| S10 | Đại Việt Cổ Phong, [clothing and jewellery of the Lý and Trần from archaeology](https://daivietcophong.com/trang-phuc-va-trang-suc-thoi-ly-tran-qua-tu-lieu-khao-co-hoc/), and the group's line drawing of the Đọi pagoda guardian | Costume research group | `v_ly`, collars |
+| S11 | Kiến Thức, [the guardian statues of Đọi pagoda](https://kienthuc.net.vn/di-san/nhung-buc-tuong-ho-phap-tram-tuoi-doc-dao-nhat-viet-nam-2031577.html) | News article with a description of the armour | `v_ly` |
+| S12 | Giáo dục và Thời đại, [national treasure: the guardians of Long Đọi Sơn](https://giaoducthoidai.vn/bao-vat-kim-cuong-tuong-thoi-ly-trong-chua-doi-son-post547848.html); [National Museum of History](https://baotanglichsuquocgia.vn/vi/Articles/3096/76304/) | News article; museum page | Date and status of the statues |
+| S13 | Công an Nhân dân, [the war coat of old](https://cand.vn/chiec-ao-tran-thoi-xua-post675783.html); VnExpress, [armour through the dynasties](https://vnexpress.net/phong-dung-giap-tru-viet-nam-qua-cac-trieu-dai-5149940.html); Wikipedia, [Vietnamese armour](https://en.wikipedia.org/wiki/Vietnamese_armour) | Overviews | Materials |
+| S14 | VietnamPlus, [experts on clothing of the Đinh period](https://www.vietnamplus.vn/ninh-binh-tham-van-y-kien-chuyen-gia-ve-trang-phuc-co-thoi-dinh-post1025272.vnp), April 2025 | News article | `v_dinh` |
+
 The blog is a secondary source written by an enthusiast. The old books it quotes were not checked in the original.
 
 ## Skin by skin
@@ -64,13 +119,13 @@ The blog is a secondary source written by an enthusiast. The old books it quotes
 - **Guessed:** everything else. The dark robe, bare feet and hair knot follow a Song Chinese account of Lý commoners, about two hundred years later. The blog's pictures of the hat are from television dramas and were not followed.
 
 ### `v_ly`: Lý dynasty, 11th-13th century
-- **Followed:** the guardian statues of Đọi pagoda (S1a) for the plain bowl helmet, neck cloth, tasselled fringe and shin guards; the first drawing in S1 for the chest discs and lacing. That drawing shows armour of about the **middle of the Tang dynasty**.
-- **Changed after reading the whole blog:** the red plume is gone, because the statues have none, and the fringe was added.
+- **Followed:** only the guardian statues of Đọi pagoda (S1a, S10, S11). The chest discs and lacing of the first version came from a drawing in S1 that shows armour of about the **middle of the Tang dynasty**; they were wrong here and are gone.
+- **Simplified:** the flowers on the helmet, the beads of the fringe and the beast face are only hinted at.
 - **Doubt:** the blog thinks the statues may show padded silk worn at ceremonies, but does not rule out real armour.
 
 ### `v_tran`: Trần dynasty, 13th-14th century
 - **Picture followed:** the Kim Cương guardian statue found at the Bảo Tháp site (Vân Đồn), shown in S2. The blog warns that the statue is partly invented and badly worn.
-- **Taken from it:** *Minh Quang* type chest armour, fish-scale (*ngư lân*) armour below, and a *đâu mâu* helmet with a brow ornament. The look of the scales also follows the Ming Chinese picture in S2.
+- **Taken from it:** *Minh Quang* type chest armour with two rounds, fish-scale (*ngư lân*) armour below, and a *đâu mâu* helmet with a brow ornament. The look of the scales also follows the Ming Chinese picture in S2.
 - **Guessed:** all colours, the sleeve armour, the helmet's outline and the sash.
 
 ### `v_letrunghung`: Lê Trung Hưng (Revival Lê), 16th-18th century
@@ -82,11 +137,11 @@ The blog is a secondary source written by an enthusiast. The old books it quotes
 ### `v_trinh`: Trịnh lords, 18th century
 - **Picture followed:** S4, soldiers from Thanh Hóa and Nghệ An leading a prisoner.
 - **Taken from it:** green coat with gold borders and chest ornament, orange pointed helmet with red neck cloth, red leggings, tan boots, beard.
-- **Simplified:** the embroidery became one round medallion, and the upturned boot tips were left out.
+- **Simplified:** the embroidery became one round cloth badge, and the upturned boot tips were left out.
 
 ### New from the rest of the blog
 - **`v_tran_tiger`:** a small clay figure in the national history museum, dated to the Trần, wears a helmet shaped like a tiger's head with flaps to the shoulders (S2). The blog compares it with Tang figures and takes it as a sign of an elite unit; that part is its interpretation.
-- **`v_le_tomb`:** ribbed bowl helmet with neck cloth, short shoulder cape, front-closing scale coat and long armoured skirt. The ribs are left out.
+- **`v_le_tomb`:** ribbed bowl helmet with neck cloth, short shoulder cape, front-closing scale coat and long armoured skirt. The ribs were added on 25 December.
 - **`v_le_mace`:** crossed collar, wide sleeves, low helmet with a narrow brim. The statues hold maces.
 - **`v_giaochi`:** bare chest and feet, white loincloth with loose ends, long loose hair.
 
@@ -159,7 +214,7 @@ N14 (marksmen: dark coats and caps close to N13) and N16 (date unknown, probably
 |---|---|---|
 | Body, head, eyes, hair and beard | Quaternius, [Universal Base Characters](https://quaternius.com) | CC0 1.0 |
 | Skeleton and library animations | Quaternius, Universal Animation Library 1 and 2 | CC0 1.0 |
-| Armour, robes, hats, sashes, boots | Made for this game by `make_vietnam.py`, `make_characters.py` and `charlib.py` in `ArtSource/Characters` | Own work |
+| Armour, robes, hats, sashes, boots | Made for this game by `make_vietnam.py`, `tailor.py`, `make_characters.py` and `charlib.py` in `ArtSource/Characters` | Own work |
 | Cloth, scale, lamellar, metal and tattoo patterns | Drawn by `make_patterns.py` | Own work |
 | Combat animations | Made by `make_combat_anims.py` on the Quaternius skeleton | Own work |
 | Curved saber, spear and glaive | Made by `make_weapons.py`. No historical source was used for them | Own work |

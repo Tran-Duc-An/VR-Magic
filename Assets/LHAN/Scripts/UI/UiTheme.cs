@@ -41,7 +41,8 @@ namespace LHAN.UI
             "minimap_marker_boss", "minimap_marker_chest", "minimap_marker_portal", "minimap_marker_quest",
             "cooldown_overlay_radial", "globe_bezel_ornate", "equip_weapon", "equip_shield", "glyph_arrow_left", "glyph_arrow_right",
             "bar_worn_health", "bar_worn_stamina", "bar_worn_boss", "bar_worn_back",
-            "crest_knight", "crest_barbarian", "crest_ranger", "crest_rogue", "disc", "ring", "pip_shield"
+            "crest_knight", "crest_barbarian", "crest_ranger", "crest_rogue", "disc", "ring", "pip_shield",
+            "loading_bar_track", "loading_bar_fill"
         };
 
         private static readonly Dictionary<string, Sprite> sprites = new Dictionary<string, Sprite>();
@@ -128,7 +129,17 @@ namespace LHAN.UI
         /// <summary>A thin circle for the reticle and the crank arc.</summary>
         public static Sprite Ring() => Sprite("ring");
 
-        private static Sprite white;
+        private static Sprite white, sideFade;
+
+        /// <summary>Solid at the left, clear at the right.</summary>
+        public static Sprite SideFade()
+        {
+            if (sideFade != null) return sideFade;
+            var texture = new Texture2D(128, 1, TextureFormat.RGBA32, false) { wrapMode = TextureWrapMode.Clamp, name = "SideFade" };
+            for (int x = 0; x < 128; x++) texture.SetPixel(x, 0, new Color(1f, 1f, 1f, Mathf.SmoothStep(1f, 0f, Mathf.InverseLerp(0.55f, 1f, x / 127f))));
+            texture.Apply();
+            return sideFade = UnityEngine.Sprite.Create(texture, new Rect(0f, 0f, 128f, 1f), Vector2.one * 0.5f);
+        }
 
         public static Sprite Solid()
         {
@@ -292,6 +303,61 @@ namespace LHAN.UI
         public static Button Button(GameObject parent, string name, string label, Vector2 size,
             Vector2 anchored, int fontSize = 28, bool centered = true)
             => Button(parent.transform, name, label, size, anchored, fontSize, centered);
+
+        /// <summary>Covers the whole screen behind a menu, and catches clicks meant for the game.</summary>
+        public static Image Shade(Transform screen, Color color)
+        {
+            var shade = Image(screen, "Shade", Vector2.zero, Vector2.zero, null, color);
+            shade.rectTransform.anchorMin = new Vector2(-0.1f, -0.1f); // the screen moves in from slightly too large
+            shade.rectTransform.anchorMax = new Vector2(1.1f, 1.1f);
+            shade.rectTransform.offsetMin = shade.rectTransform.offsetMax = Vector2.zero;
+            shade.raycastTarget = true;
+            return shade;
+        }
+
+        /// <summary>A dark side at the left that fades into the picture. The returned 860 wide column holds the menu.</summary>
+        public static Transform SidePanel(Transform screen, float width, float strength)
+        {
+            var shade = Image(screen, "Shade", new Vector2(width, 0f), Vector2.zero, null, new Color(0.03f, 0.03f, 0.045f, strength));
+            shade.sprite = UiTheme.SideFade();
+            shade.raycastTarget = true;
+            var rect = shade.rectTransform;
+            rect.anchorMin = new Vector2(0f, -0.1f);
+            rect.anchorMax = new Vector2(0f, 1.1f);
+            rect.pivot = new Vector2(0f, 0.5f);
+            rect.sizeDelta = new Vector2(width + 60f, 0f);
+            rect.anchoredPosition = new Vector2(-60f, 0f);
+            var column = Rect(screen, "Column", new Vector2(860f, 1080f), Vector2.zero, true);
+            column.anchorMin = column.anchorMax = new Vector2(0f, 0.5f);
+            column.anchoredPosition = new Vector2(450f, 0f);
+            return column;
+        }
+
+        /// <summary>A row with an arrow at both ends that shows one of several options.</summary>
+        public static Button StepRow(Transform parent, string name, Vector2 size, Vector2 anchored, System.Action<int> step)
+        {
+            var row = Button(parent, name, string.Empty, size, anchored);
+            row.transition = Selectable.Transition.None;
+            row.GetComponent<Image>().sprite = UiTheme.Sprite("panel_iron_dark");
+            foreach (int side in new[] { -1, 1 })
+            {
+                int direction = side;
+                bool wide = size.y > 100f;
+                var arrow = Image(row.transform, side < 0 ? "Previous" : "Next", Vector2.one * 40f,
+                    new Vector2(side < 0 && !wide ? 40f : side * (size.x * 0.5f - 40f), 0f), side < 0 ? "glyph_arrow_left" : "glyph_arrow_right", null, true);
+                arrow.raycastTarget = true;
+                var button = arrow.gameObject.AddComponent<Button>();
+                button.navigation = new Navigation { mode = Navigation.Mode.None };
+                button.onClick.AddListener(() => step(direction));
+            }
+            return row;
+        }
+
+        public static string Clock(float seconds)
+        {
+            int safe = Mathf.Max(0, Mathf.FloorToInt(seconds));
+            return $"{safe / 60}:{safe % 60:00}";
+        }
 
         public static void SetFill(Image image, float fill)
         {

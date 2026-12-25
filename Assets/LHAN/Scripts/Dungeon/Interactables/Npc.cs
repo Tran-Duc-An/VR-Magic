@@ -12,7 +12,7 @@ namespace LHAN.Dungeon.Interactables
         private Animator animator;
         public LHAN.Combat.HeroDef Hero { get; set; }
         public string Quip => quip;
-        public string Prompt => quip;
+        public string Prompt => Hero != null ? string.Format(LHAN.UI.Strings.HeroPrompt, Hero.displayName) : quip;
         public bool CanInteract => true;
         public event Action<string> Spoke;
 
