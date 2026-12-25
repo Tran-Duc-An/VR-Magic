@@ -50,9 +50,10 @@ namespace LHAN.EditorTools
             var importer = (TextureImporter)AssetImporter.GetAtPath(path);
             var type = path.EndsWith("_N.png") ? TextureImporterType.NormalMap : TextureImporterType.Default;
             bool hair = path.Contains("T_Hair") && type == TextureImporterType.Default;
-            if (importer.textureType == type && importer.maxTextureSize == 1024 && importer.alphaIsTransparency == hair) return;
+            int size = path.Contains("T_Body") && type == TextureImporterType.Default ? 2048 : 1024; // faces are seen from close by
+            if (importer.textureType == type && importer.maxTextureSize == size && importer.alphaIsTransparency == hair) return;
             importer.textureType = type;
-            importer.maxTextureSize = 1024;
+            importer.maxTextureSize = size;
             importer.alphaIsTransparency = hair;
             importer.wrapMode = TextureWrapMode.Repeat;
             importer.anisoLevel = 4;

@@ -96,7 +96,7 @@ namespace LHAN.EditorTools
             var welded = Weld(vertices, triangles, out int weldCount);
             var pieces = Split(vertices, welded, weldCount, triangles, source, skin.sharedMaterials);
             foreach (var piece in pieces) piece.Rigid = piece.Verts.All(v => names[weights[v].boneIndex0] == "Head");
-            FindHanging(pieces, vertices, weights, names, Bone("pelvis"));
+            FindHanging(pieces, vertices, weights, names, Bone("pelvis"), new[] { Bone("thigh_l"), Bone("thigh_r") });
             foreach (var piece in pieces) piece.Lid = IsLid(piece, Bone("pelvis"));
             foreach (var piece in pieces) piece.Ornament = IsOrnament(piece, weights);
 
@@ -136,6 +136,11 @@ namespace LHAN.EditorTools
             var saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             if (saved == null) { AssetDatabase.CreateAsset(mesh, path); saved = mesh; }
             else { EditorUtility.CopySerialized(mesh, saved); UnityEngine.Object.DestroyImmediate(mesh); }
+            // A mesh written twice in one session (a boss model that a campaign commander also uses) keeps stale graphics data and is not drawn, so it is read back from disk.
+            EditorUtility.SetDirty(saved);
+            AssetDatabase.SaveAssetIfDirty(saved);
+            Resources.UnloadAsset(saved);
+            saved = AssetDatabase.LoadAssetAtPath<Mesh>(path);
             skin.sharedMesh = saved;
             skin.bones = bones.ToArray();
             Report = log.ToString();
@@ -235,11 +240,11 @@ namespace LHAN.EditorTools
         }
 
         /// <summary>Skirts, aprons and sashes cross the gap between the legs; a cape hangs from the shoulders behind.</summary>
-        private static void FindHanging(List<Piece> pieces, Vector3[] v, BoneWeight[] weights, string[] names, Vector3 pelvis)
+        private static void FindHanging(List<Piece> pieces, Vector3[] v, BoneWeight[] weights, string[] names, Vector3 pelvis, Vector3[] thighs)
         {
             foreach (var piece in pieces)
             {
-                if (piece.Skin || piece.Verts.Count < 12) continue;
+                if (piece.Skin || piece.Verts.Count < 12 || thighs.Any(t => IsLegTube(piece, v, t))) continue;
                 string Main(int i) => names[weights[i].boneIndex0];
                 if (piece.Verts.Any(i => Main(i).StartsWith("foot") || Main(i).StartsWith("upperarm") || Main(i) == "Head")) continue;
                 bool middle = piece.Verts.Any(i => Mathf.Abs(v[i].x) < 0.045f && v[i].y < 0.95f && Mathf.Abs(v[i].z - pelvis.z) > 0.165f);
@@ -249,6 +254,19 @@ namespace LHAN.EditorTools
                 if (piece.Max.y > 1.25f) piece.Cape = piece.Max.z < pelvis.z + 0.05f;
                 else piece.Skirt = true;
             }
+        }
+
+        /// <summary>Thigh armour goes all the way round one leg and stays close to it, however strong the leg is.</summary>
+        private static bool IsLegTube(Piece piece, Vector3[] v, Vector3 thigh)
+        {
+            var seen = new bool[12];
+            foreach (int i in piece.Verts)
+            {
+                var d = new Vector2(v[i].x - thigh.x, v[i].z - thigh.z);
+                if (d.magnitude > 0.24f) return false;
+                seen[Mathf.FloorToInt(Mathf.Repeat(Mathf.Atan2(d.y, d.x) / (Mathf.PI * 2f), 1f) * 12f) % 12] = true;
+            }
+            return seen.All(s => s);
         }
 
         /// <summary>The flat ring that closes the top of a skirt (charlib.py, skirt).</summary>
@@ -413,6 +431,7 @@ namespace LHAN.EditorTools
                     if (!axis.Bones.Contains(weights[i].boneIndex0)) continue;
                     axis.Locate(v[i], out int a, out float along, out float radius, out _);
                     int r = Mathf.FloorToInt(along * Rows);
+                    if (axis.Name.StartsWith("lowerarm") && along > 0.6f) continue; // you can look into a sleeve from the hand's end
                     for (int o = s + 1; o < sorted.Count; o++)
                     {
                         if (byId[sorted[o]].Skirt || !measured[sorted[o]].Covers(a, Mathf.Clamp(r, 0, Rows - 1), byId[sorted[o]].Made == ClothChains.Stuff.Plate ? PlateMargin : 2) || measured[sorted[o]].Min[a, Mathf.Clamp(r, 0, Rows - 1)] < radius) continue;

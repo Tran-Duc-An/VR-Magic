@@ -1127,7 +1127,9 @@ Humanoid avatar. KayKit characters and skeletons are no longer used by any game 
 
 | Step | Where |
 |---|---|
-| Sources (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy, hair | `itch-assets/` (git-ignored) |
+| Body, face, eyes, hair (CC0, MakeHuman): MPFB 2.0.18 data and the MakeHuman system assets | `itch-assets/makehuman/` (git-ignored) |
+| Skeleton and the peasant and ranger outfit pieces (CC0, Quaternius): Universal Base Characters, Modular Character Outfits - Fantasy | `itch-assets/` (git-ignored) |
+| Recipes: the four base bodies in our T-pose, and their skin, eye and hair textures | `ArtSource/Characters/make_body.py` -> `Bodies/*.blend`, `make_skins.py` |
 | Recipes: outfit parts + armour, robes and hats grown or lathed from the body | `ArtSource/Characters/charlib.py`, `make_characters.py`, `make_vietnam.py` |
 | Weapons and shields (original) | `ArtSource/Characters/make_weapons.py` |
 | Material patterns: cloth, leather, metal, mail, scale, lamellar, fur, wicker, wood (original) | `ArtSource/Characters/make_patterns.py` |
@@ -1187,9 +1189,13 @@ A skirt ring may open to 1.6 times its width, as slits and spare cloth allow; a 
 Ready-made outfit pieces (Ranger, Rogue) already fit each other and are left where they are. Under every domestic outfit lies a thin lining where the body was cut away, and a flat ring closes the top of each skirt, so no gap shows an empty shell. `CharacterSheet.Holes` measures this and `ClothTests` fails above 0.6 percent. The `LHAN/Build` commands are disabled during Play.
 The finished meshes are in `Art/Characters/ClothMeshes`. *LHAN ▸ Build ▸ Rebuild Prefabs* makes them again.
 
-**Body shape.** The source bodies are comic-book heroes. `PROPORTIONS` in `ArtSource/Characters/charlib.py` reshapes the body, the pack outfits and the joints to an
-ordinary fit adult before any armour is grown, so everything still fits: a man is 1.81 m tall with shoulder joints 0.38 m apart (was 0.42), and slimmer arms, chest and
-thighs. This is a stopgap: a realistic base body is to replace the source.
+**Body shape.** The bodies are realistic adults from the MakeHuman data, not stylised ones. `make_body.py` makes four: `M` (fit man, 1.80 m), `B` (big man: barbarian, Bone
+Brute), `V` (the same man with a Vietnamese face, all domestic skins) and `F` (woman, 1.72 m). Change height, muscle, weight or face in its `LOOK` table. Each body is posed to
+the T-pose of our skeleton, so all animations still work. `charlib.py` moves the ready-made outfit pieces from their old body to the new one and grows all other clothes from the
+new skin. A plate worn on both legs must be two separate pieces: a joined one follows a single thigh (`cuisses`).
+
+To rebuild after a change: `make_body.py`, `make_characters.py` and `make_vietnam.py` in Blender, copy the FBX files to `Art/Characters/Models`, then *Rebuild Prefabs*, then
+the campaign commanders, then `ClothTests`.
 
 ### 4.4 Animation mapping (Humanoid, one controller for every fighter)
 

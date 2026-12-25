@@ -19,23 +19,23 @@ def shell(c,name,mat,pred,off,warp=None,**k):
     return _shell(c,name,mat,lambda p,b:pred(p,b) or near(p,b),o,shape,**k)
 Char.shell=shell
 def pauldrons(c,m,off=.045): return c.shell('Pauldrons',m,c.limb('upperarm',-.12,.42),off,thick=.008,relax=6)
-def trousers(c,m,off=.014): c.leg=off; return c.shell('Trousers',m,lambda p,b:p.z<1.02 and p.z>.10 and b.startswith(('thigh','calf','pelvis','spine_01')),off)
+def trousers(c,m,off=.014): c.leg=off; return c.shell('Trousers',m,lambda p,b:p.z<1.05 and p.z>.10 and b.startswith(('thigh','calf','pelvis','spine_01')),off)
 def shoes(c,m,off=.012,top=.30):
     """the shaft goes over the trousers"""
-    up=max(off,getattr(c,'leg',0)+.016); return c.shell('Shoes',m,lambda p,b:p.z<top and b.startswith(('foot','ball','calf')),lambda p,b:off+(up-off)*T.smooth((p.z-.06)/.05)+(.016 if b.startswith('ball') else 0),relax=14)
-BRONZE='P_metal_B08A48_8_5'; IRONV='P_metal_7A7C82_8_4'; SKIN='E9CBAA'; BLACK='2A2624'
+    c.toecaps(m,off+.004); up=max(off,getattr(c,'leg',0)+.016); return c.shell('Shoes',m,lambda p,b:p.z<top and b.startswith(('foot','ball','calf')),lambda p,b:off+(up-off)*T.smooth((p.z-.06)/.05)+(.016 if b.startswith('ball') else 0),relax=14)
+BRONZE='P_metal_B08A48_8_5'; IRONV='P_metal_7A7C82_8_4'; BLACK='2A2624'
 RV={}
 def rec(f): RV[f.__name__]=f; return f
 def lining(c,bare=False,m=cloth('3A332E')):
     """a thin undershirt and drawers where the body was cut away, so no gap between two garments shows an empty shell"""
     hand=abs(c.h('hand_r').x); arm=('upperarm','lowerarm','clavicle')
-    c.shell('Lining',m,lambda p,b:.78<p.z<1.55 and abs(p.x)<hand-.08 and b.startswith(arm+('spine','pelvis','thigh')) and not(bare and b.startswith(arm) and abs(p.x)>.205),-.003,thick=.002,relax=0)
+    c.shell('Lining',m,lambda p,b:.78<p.z<1.55 and abs(p.x)<hand-.05 and b.startswith(arm+('spine','pelvis','thigh')) and not(bare and b.startswith(arm) and abs(p.x)>.205),-.003,thick=.002,relax=0)
 def man(name,bare=False,feet=False):
-    c=Char(name,'M','Light'); c.setmat(c.body,f'T_Body_M_Light_{SKIN}')
+    c=Char(name,'M','Viet')
     for e in c.eyes:
         for i,m in enumerate(e.data.materials):
-            if 'Hair' in m.name: e.data.materials[i]=c.mat(f'T_Hair1_{BLACK}')
-    c.head_only(hands=True,extra=lambda p,b:(b.startswith('lowerarm') and abs(p.x)>abs(c.h('hand_r').x)-.10) or (bare and b.startswith(('lowerarm','upperarm','clavicle')) and abs(p.x)>.14) or (feet and b.startswith(('foot','ball','calf'))))
+            if 'Brow' in m.name: c.brows(BLACK)
+    c.head_only(hands=True,extra=lambda p,b:(b.startswith('lowerarm') and abs(p.x)>abs(c.h('hand_r').x)-.15) or (bare and b.startswith(('lowerarm','upperarm','clavicle')) and abs(p.x)>.14) or (feet and b.startswith(('foot','ball','calf'))))
     c.keep(lambda p,b: b=='Head' or T.by_neck(c,p,.10) or p.z<1.36 or abs(p.x)>(.14 if bare else .3))   # no skin through the collar
     lining(c,bare); return c
 def tunic(c,m,hem=.55,sleeve=None,trim=None,off=.022,flare=.06,slits=True,thigh=.9):
@@ -172,10 +172,10 @@ def wide_robe(c,m,hem=.12,wide=1.5,off=.030):
         t=max(0,(abs(p.x)-el)/(hand-el)); return V((p.x,ax.y+(p.y-ax.y)*(1+t*wide*.8),ax.z+(p.z-ax.z)*(1+t*wide)-t*.07*wide))
     c.shell('Robe',m,lambda p,b:((.95<p.z<1.50 and abs(p.x)<.19) or b.startswith(('clavicle','upperarm','lowerarm')) and p.z>1.2 and abs(p.x)<hand-.02),off,warp=warp,thick=.008); c.skirt('RobeSkirt',m,1.03,hem,.220,.192,.300,.268,gap=lambda a,t:t>.30 and min(abs(a-math.pi/2),abs(a-3*math.pi/2))<.07,wave=.020,rows=12)
 def bare_man(name):
-    c=Char(name,'M','Light'); c.setmat(c.body,f'T_Body_M_Light_{SKIN}')
+    c=Char(name,'M','Viet')
     for e in c.eyes:
         for i,m in enumerate(e.data.materials):
-            if 'Hair' in m.name: e.data.materials[i]=c.mat(f'T_Hair1_{BLACK}')
+            if 'Brow' in m.name: c.brows(BLACK)
     return c
 # ---- skins from the rest of the blog (S5-S9)
 @rec
@@ -258,10 +258,10 @@ def v_tran_polearm():
     c=man('v_tran_polearm',feet=True); BR=cloth('57392E'); trousers(c,cloth('3E2C26'),.016); tunic(c,BR,.17,flare=.07,off=.030); giao(c,cloth('B8A890'),.038); wide_belly(c,cloth('2E7E7E'),1.0,1.05,.050); fall(c,cloth('2E7E7E'),.045,.42,-.05); r=hr(c); c.lathe('TallCap',BR,[(r*1.10,-.080),(r*1.12,-.03),(r*1.10,.03),(r*1.02,.075),(r*.5,.092),(0,.095)],sx=.90,sy=1.05); c.lathe('CapBand',cloth('3A2620'),[(r*1.15,-.086),(r*1.16,-.055)],sx=.90,sy=1.05); c.lathe('RedBack',cloth('B8322A'),[(r*1.13,-.09),(r*1.22,-.16),(r*1.34,-.25)],sx=.92,sy=1.05,cut=lambda a,z:a<80 or a>280); c.hair('Hair_Buzzed',BLACK); return c
 @rec
 def v_tran_oarsman():# N4; tattoos on belly, back and thighs and the bare loincloth: old texts and a Tran jar in S5
-    c=Char('v_tran_oarsman','M','Light'); c.setmat(c.body,f'T_Body_M_Light_{SKIN}')
+    c=Char('v_tran_oarsman','M','Viet')
     for e in c.eyes:
         for i,m in enumerate(e.data.materials):
-            if 'Hair' in m.name: e.data.materials[i]=c.mat(f'T_Hair1_{BLACK}')
+            if 'Brow' in m.name: c.brows(BLACK)
     T='P_tattoo_AD7850_0_3'; c.shell('TattooArm',T,c.limb('upperarm',-.12,.98),.0025,thick=.001,dens=3.4,relax=0); c.shell('TattooLeg',T,c.limb('thigh',.25,.98),.0025,thick=.001,dens=3.4,relax=0); c.shell('TattooBody',T,lambda p,b:1.02<p.z<1.40 and abs(p.x)<.17 and b.startswith('spine'),.0025,thick=.001,dens=3.4,relax=0)
     BR=cloth('6A3A2A'); c.shell('Loin',BR,lambda p,b:.76<p.z<1.085 and abs(p.x)<.2 and b.startswith(('pelvis','spine','thigh')),.016,warp=lambda p,b:V((p.x,p.y,max(p.z,.80))),thick=.010); wide_belly(c,BR,1.005,1.09,.026); c.skirt('LoinFlap',BR,1.02,.66,.150,.176,.165,.205,gap=lambda a,t:.42<a<math.pi-.40 or math.pi+.40<a<2*math.pi-.42,seg=36,rows=6); return c
 # ---- Ly and Ly-Tran

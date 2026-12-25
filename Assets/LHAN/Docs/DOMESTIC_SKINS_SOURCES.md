@@ -212,14 +212,15 @@ N14 (marksmen: dark coats and caps close to N13) and N16 (date unknown, probably
 
 | Part | Source | Licence |
 |---|---|---|
-| Body, head, eyes, hair and beard | Quaternius, [Universal Base Characters](https://quaternius.com) | CC0 1.0 |
-| Skeleton and library animations | Quaternius, Universal Animation Library 1 and 2 | CC0 1.0 |
+| Body, head, eyes, brows and hair | MakeHuman, [MPFB data](https://extensions.blender.org/add-ons/mpfb/) and [system assets](https://static.makehumancommunity.org/assets/assetpacks.html), shaped by `make_body.py` | CC0 1.0 |
+| Beards | Grown from the face by `charlib.py` | Own work |
+| Skeleton and library animations | Quaternius, [Universal Base Characters](https://quaternius.com) and Universal Animation Library 1 and 2 | CC0 1.0 |
 | Armour, robes, hats, sashes, boots | Made for this game by `make_vietnam.py`, `tailor.py`, `make_characters.py` and `charlib.py` in `ArtSource/Characters` | Own work |
 | Cloth, scale, lamellar, metal and tattoo patterns | Drawn by `make_patterns.py` | Own work |
 | Combat animations | Made by `make_combat_anims.py` on the Quaternius skeleton | Own work |
 | Curved saber, spear and glaive | Made by `make_weapons.py`. No historical source was used for them | Own work |
 
-The faces are the generic Quaternius face with black hair and a warmer skin tone. They are not based on any person.
+The faces are one generic MakeHuman face, set mostly to its Asian face type, with black hair. They are not based on any person.
 
 **Before publishing the game**
 - Every skin marked *Modern* or *Replica* stays close to the work of living artists or makers: Ấm Chè, Dong Nguyen, asianwarriors90, Đông Kinh, Đại Việt Kỳ Nhân, Vietales, kawaiihohoemi, Đại Việt Võ Bị and Minh Nhut. Ask each one, or change the design.
