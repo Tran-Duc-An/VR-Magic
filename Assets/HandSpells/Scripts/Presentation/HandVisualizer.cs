@@ -141,7 +141,11 @@ namespace CyclingToWalking.HandSpells
                         bool arming = ch.Pose != null &&
                                       (ch.State == HandGestureState.Charging || ch.State == HandGestureState.Charged);
                         // Faint idle tint shows which element the hand carries.
-                        emission = el.glow * (arming ? 0.15f + 0.6f * ch.ChargeProgress : 0.04f);
+                        // Realistic: only a warm breath on the skin, so fingers and shading stay readable
+                        // (the HDR glow color at full strength bleaches the hand once bloom hits it).
+                        emission = VfxArt.Realistic
+                            ? VfxKit.Ldr(el.glow) * (arming ? 0.01f + 0.035f * ch.ChargeProgress : 0.004f)
+                            : el.glow * (arming ? 0.15f + 0.6f * ch.ChargeProgress : 0.04f);
                     }
                 }
                 foreach (var r in rig.Renderers)

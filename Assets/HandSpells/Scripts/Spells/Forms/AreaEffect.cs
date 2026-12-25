@@ -158,12 +158,14 @@ namespace CyclingToWalking.HandSpells
             var hit = new System.Collections.Generic.HashSet<IDamageable>();
             const float time = 0.35f;
             float maxR = radius;
-            FadingQuad.Spawn(center - Vector3.up * 0.75f, Vector3.up, VfxKit.RingMat, GlowLdr, 0.5f, maxR * 2.2f, time * 1.4f);
+            bool real = VfxArt.Realistic, warm = real && (Env & EnvFlags.Heat) != 0;
+            // Realistic: no additive ring (the ground dust below carries the wave) and fewer, cooling embers.
+            if (!real) FadingQuad.Spawn(center - Vector3.up * 0.75f, Vector3.up, VfxKit.RingMat, GlowLdr, 0.5f, maxR * 2.2f, time * 1.4f);
             VfxKit.Burst(center, Quaternion.identity, new BurstSpec
             {
-                Count = Mathf.RoundToInt(70 * P), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(maxR / time * 0.6f, maxR / time), Size = new Vector2(0.02f, 0.07f), Life = new Vector2(0.3f, 0.6f),
-                Radius = 0.3f, Stretched = true, Drag = 1f, Gravity = 0.4f, Collide = true, Noise = El.turbulence * 0.5f, Material = VfxKit.Hot
+                Count = Mathf.RoundToInt((real ? 30 : 70) * P), ColorA = warm ? VfxArt.EmberHot : CoreLdr, ColorB = warm ? VfxArt.EmberCool : GlowLdr,
+                Speed = new Vector2(maxR / time * 0.6f, maxR / time), Size = real ? new Vector2(0.012f, 0.03f) : new Vector2(0.02f, 0.07f), Life = new Vector2(0.3f, 0.6f),
+                Radius = 0.3f, Stretched = true, Drag = 1f, Gravity = 0.4f, Collide = true, Noise = El.turbulence * 0.5f, Material = real ? VfxArt.EmberMat : VfxKit.Hot
             });
             GroundDust(center - Vector3.up * 0.75f, Vector3.up, maxR * 0.8f);
             // The element erupts along the wave front in two rings (inner, then outer), never at the center:
@@ -171,6 +173,12 @@ namespace CyclingToWalking.HandSpells
             Vector3 floor = GroundPoint(center);
             float spin = Random.Range(0f, 360f);
             int ringsDone = 0;
+            if (warm)
+            {
+                // Realistic fire: one unbroken front of flame rolling outward, not a circle of separate fireballs.
+                VfxArt.FireWave(floor, maxR, time);
+                ringsDone = 2;
+            }
             for (float t = 0f; t < time; t += Time.deltaTime)
             {
                 float r = maxR * EaseOutCubic(t / time);

@@ -26,6 +26,16 @@ namespace CyclingToWalking.HandSpells
         /// <summary>Soft radial underglow that sells bloom without thick lines.</summary>
         public static Texture2D HaloTex => halo ? halo : halo = BuildHalo(256);
 
+        private static float lineScale = 1f;
+
+        /// <summary>Stroke width multiplier for the glyph linework; textures are redrawn when it changes.</summary>
+        public static void SetLineScale(float scale)
+        {
+            if (Mathf.Approximately(scale, lineScale)) return;
+            lineScale = scale;
+            outer = middle = inner = fragments = null;
+        }
+
         public static void Warmup()
         {
             _ = OuterTex; _ = MiddleTex; _ = InnerTex; _ = FragmentTex; _ = HaloTex;
@@ -43,7 +53,7 @@ namespace CyclingToWalking.HandSpells
 
             // Normalized coords: (0,0) center, radius 1 = texture edge. Widths in pixels at 1024.
             private float PX(float x) => half + x * half;
-            private float Wpx(float w) => Mathf.Max(0.8f, w * k);
+            private float Wpx(float w) => Mathf.Max(0.8f, w * k * lineScale);
 
             public void Line(float x0, float y0, float x1, float y1, float w, float intensity = 1f)
             {

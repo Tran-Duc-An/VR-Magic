@@ -80,6 +80,9 @@ namespace CyclingToWalking.HandSpells
 
         public bool IsDismissing => dismissing;
 
+        /// <summary>Fade length used when the circle's own duration runs out.</summary>
+        public float AutoFade { get; set; } = 0.55f;
+
         /// <summary>Circle on the given pose; disc faces rot * forward. duration &lt;= 0 keeps it until Dismiss().</summary>
         public static MagicCircle Spawn(Vector3 pos, Quaternion rot, float radius, Color glow, Color accent, float duration)
         {
@@ -92,8 +95,15 @@ namespace CyclingToWalking.HandSpells
             return Create(pos, rot, radius, glow, accent, 0f, true);
         }
 
+        /// <summary>Forget cached layer materials (the look changed).</summary>
+        internal static void ResetMaterials() => System.Array.Clear(mats, 0, mats.Length);
+
+        /// <summary>The realistic look keeps circles at 40% brightness.</summary>
+        private static float LookGain => VfxArt.Realistic ? 0.4f : 1f;
+
         public static void Warmup()
         {
+            VfxArt.Sync();
             RuneArt.Warmup();
             for (int i = 0; i < LayerCount; i++) _ = LayerMat(i);
             _ = Template;
@@ -231,7 +241,7 @@ namespace CyclingToWalking.HandSpells
                 expand = 1f + 0.18f * (1f - (1f - u) * (1f - u));
                 if (u >= 1f) { Destroy(gameObject); return; }
             }
-            else if (duration > 0f && age >= duration) Dismiss();
+            else if (duration > 0f && age >= duration) Dismiss(AutoFade);
 
             pulse = Mathf.Max(0f, pulse - dt / 0.45f);
             float flicker = 1f + 0.10f * (Mathf.PerlinNoise(age * 6.5f, seed) - 0.5f) + 0.03f * Mathf.Sin(age * 31f + seed);
@@ -278,7 +288,7 @@ namespace CyclingToWalking.HandSpells
                     _ => glow
                 };
                 float a = Sweeps[i] ? 1f : ease;
-                float k = Gain[i] * hdr * flicker * bright * boost * intensityMul * fade;
+                float k = Gain[i] * hdr * flicker * bright * boost * intensityMul * fade * LookGain;
                 mpb.SetColor(BaseColorId, new Color(tint.r * k, tint.g * k, tint.b * k, a));
                 l.Mr.SetPropertyBlock(mpb);
             }
@@ -286,8 +296,10 @@ namespace CyclingToWalking.HandSpells
             if (hasLight && lightSrc != null)
             {
                 float rev = revealSum / LayerCount;
-                lightSrc.color = glow;
-                lightSrc.intensity = Mathf.Lerp(0.5f, 2.2f, Mathf.Clamp01(radius)) * rev * fade * bright * flicker * (1f + 1.5f * pulse) * intensityMul;
+                lightSrc.color = VfxKit.Warm(glow);
+                lightSrc.intensity = Mathf.Lerp(0.5f, 2.2f, Mathf.Clamp01(radius)) * rev * fade * bright * flicker * (1f + 1.5f * pulse) * intensityMul * LookGain;
+                // The charge circle hangs a hand's width from the palm.
+                if (chargeDriven && VfxArt.Realistic) lightSrc.intensity *= 0.1f;
             }
             if (motes != null && !dismissing)
                 moteEmission.rateOverTime = moteBase * (chargeDriven ? Mathf.Lerp(0.2f, 1f, charge) : 1f);
@@ -311,6 +323,7 @@ namespace CyclingToWalking.HandSpells
 
         private static Material LayerMat(int i)
         {
+            VfxArt.Sync();
             if (mats[i] != null) return mats[i];
             Texture tex;
             switch (i)

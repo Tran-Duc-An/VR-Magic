@@ -51,13 +51,18 @@ namespace CyclingToWalking.HandSpells
             blade.transform.SetParent(transform, false);
 
             float width = 0.9f * S * T.size;
-            Trail(blade, width, 0.4f, CoreLdr, GlowLdr);
-            var inner = new GameObject("Inner");
-            inner.transform.SetParent(blade.transform, false);
-            inner.transform.localPosition = Vector3.up * 0.12f;
-            Trail(inner, width * 0.5f, 0.35f, AccentLdr, GlowLdr);
+            // Realistic fire is a crescent of flame, not a glowing line.
+            bool fire = VfxArt.Realistic && (Env & EnvFlags.Heat) != 0;
+            if (!fire)
+            {
+                Trail(blade, width, 0.4f, CoreLdr, GlowLdr);
+                var inner = new GameObject("Inner");
+                inner.transform.SetParent(blade.transform, false);
+                inner.transform.localPosition = Vector3.up * 0.12f;
+                Trail(inner, width * 0.5f, 0.35f, AccentLdr, GlowLdr);
+            }
             var sparks = Embers(blade.transform, 160f * P, 0.06f * S);
-            VfxKit.Stretch(sparks);
+            if (!fire) VfxKit.Stretch(sparks);
             var light = AttachLight(blade.transform, 3f * P, 4f * S);
 
             float startRadius = 1.5f;
@@ -65,6 +70,7 @@ namespace CyclingToWalking.HandSpells
             float arcHalf = T.angle;
             float duration = (T.duration > 0f ? T.duration : 0.32f) / Mathf.Sqrt(Tr.SpeedMul);
             Vector3 lastPos = center;
+            bool wake = false;
 
             for (float t = 0f; t <= duration; t += Time.deltaTime)
             {
@@ -76,6 +82,12 @@ namespace CyclingToWalking.HandSpells
                 blade.transform.position = p;
                 blade.transform.rotation = Quaternion.LookRotation(p - lastPos + fwd * 1e-3f);
                 lastPos = p;
+                // Added once the blade is in place, so no fire is laid between the origin and the arc.
+                if (fire && !wake)
+                {
+                    VfxArt.FireCrescent(blade.transform, S * T.size);
+                    wake = true;
+                }
 
                 int before = hit.Count;
                 Damage(p, T.radius * S * Tr.RadiusMul, T.damage * P, T.knockback + P, hit);

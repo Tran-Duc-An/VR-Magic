@@ -17,11 +17,12 @@ namespace CyclingToWalking.HandSpells
             Vector3 origin = Spec.Origin + dir * 0.35f;
 
             // Charge: energy converging into the hands.
+            bool real = VfxArt.Realistic, fire = real && (Env & EnvFlags.Heat) != 0;
             var charge = VfxKit.Burst(origin, Quaternion.identity, new BurstSpec
             {
-                Count = Mathf.RoundToInt(40 * P), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(-6f, -3f), Size = new Vector2(0.03f, 0.07f), Life = new Vector2(0.15f, 0.2f),
-                Radius = 0.8f, Stretched = true, Material = VfxKit.Hot
+                Count = Mathf.RoundToInt((real ? 24 : 40) * P), ColorA = fire ? VfxArt.EmberHot : CoreLdr, ColorB = fire ? VfxArt.EmberCool : GlowLdr,
+                Speed = real ? new Vector2(-3f, -1.5f) : new Vector2(-6f, -3f), Size = real ? new Vector2(0.012f, 0.028f) : new Vector2(0.03f, 0.07f),
+                Life = new Vector2(0.15f, 0.2f), Radius = real ? 0.4f : 0.8f, Stretched = true, Material = real ? VfxArt.EmberMat : VfxKit.Hot
             });
             var chargeLight = FlashLight.Spawn(origin, Glow, 1.5f * P, 2f, 0.25f);
             Sound(SfxKind.Ready, origin, 0.8f, 0.7f);
@@ -42,12 +43,23 @@ namespace CyclingToWalking.HandSpells
             VfxKit.Emitter(muzzle.transform, VfxKit.Soft, 30f, new Vector2(0.1f, 0.2f), Vector2.zero,
                 new Vector2(0.18f * S, 0.3f * S), CoreLdr, GlowLdr, true, 0.02f);
             var muzzleLight = AttachLight(muzzle.transform, 1.5f * P, 3f);
+            ProceduralAudio.StartLoop(SfxKind.Stream, muzzle.transform, 0.9f, 1f, El); // fades out with the muzzle
 
             var end = new GameObject("End");
             end.transform.SetParent(transform, false);
             var endSparks = Embers(end.transform, 200f * P, 0.08f * S);
             VfxKit.Stretch(endSparks);
             var endLight = AttachLight(end.transform, 4f * P, 5f * S);
+
+            // Realistic fire: a jet of burning gas around a thin hot thread, not a neon tube.
+            ParticleSystem jet = fire ? VfxArt.FireJet(muzzle.transform, dir, S * T.size / 0.7f) : null;
+            float thread = fire ? 0.22f : 1f;
+            if (fire)
+            {
+                // Orange, not white-yellow: the thread must not read as a laser inside the flame.
+                core.startColor = VfxArt.EmberHot;
+                core.endColor = VfxArt.EmberCool;
+            }
 
             float duration = (T.duration > 0f ? T.duration : 1f) + 0.2f * P;
             float w = T.size;
@@ -77,9 +89,10 @@ namespace CyclingToWalking.HandSpells
                     if (i > 0 && i < Points - 1) p += Random.insideUnitSphere * jitter + Vector3.up * wobble;
                     positions[i] = p;
                 }
-                Apply(glow, positions, 0.4f * S * w * pulse * fade);
-                Apply(core, positions, 0.11f * S * w * pulse * fade);
+                Apply(glow, positions, 0.4f * S * w * pulse * fade * thread);
+                Apply(core, positions, 0.11f * S * w * pulse * fade * thread);
                 if (accent != null) Apply(accent, positions, 0.3f * S * w * (2f - pulse) * fade);
+                if (jet != null) VfxArt.AimJet(jet, Vector3.Distance(origin, endPoint), t < duration);
 
                 end.transform.SetPositionAndRotation(endPoint, Quaternion.LookRotation(normal));
                 endLight.intensity = (hit ? 4f : 1.5f) * P * fade;

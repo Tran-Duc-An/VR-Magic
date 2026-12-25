@@ -11,8 +11,10 @@ namespace CyclingToWalking.HandSpells
     /// CircleRelease circle completes: reversed swell, deep sub hit, bell cluster, shimmer; long reverb.
     /// RuneWhisper   breathy, syllabic whispered "incantation" noise; quiet, airy.
     /// Shimmer       glassy high inharmonic partials with sparkle pings (glintstone feel).
+    /// Recorded only, silent without clips in <see cref="VfxLibrary.sounds"/>: Travel (projectile in flight, loop),
+    /// Stream (beam or cone, loop), Burning (fire left on the ground, loop). Break (target falls apart) falls back to Thump.
     /// </summary>
-    public enum SfxKind { Thump, Whoosh, Ready, Crackle, Zap, Rumble, Splash, Chime, CircleHum, CircleRelease, RuneWhisper, Shimmer }
+    public enum SfxKind { Thump, Whoosh, Ready, Crackle, Zap, Rumble, Splash, Chime, CircleHum, CircleRelease, RuneWhisper, Shimmer, Travel, Stream, Burning, Break }
 
     /// <summary>
     /// Procedurally baked sound design (44.1 kHz mono, no audio assets). Each kind is built lazily on first use
@@ -20,7 +22,7 @@ namespace CyclingToWalking.HandSpells
     /// Layers: sub-bass body (pitch drop) + transient crack + mid body + element texture + inharmonic high partials.
     /// Play() adds random pitch/volume variation (+-4%) and picks a random variant; one-shots reuse pooled AudioSources.
     /// </summary>
-    public static class ProceduralAudio
+    public static partial class ProceduralAudio
     {
         private const int Variants = 3;
         private static readonly Dictionary<SfxKind, AudioClip[]> Cache = new Dictionary<SfxKind, AudioClip[]>();
@@ -64,14 +66,32 @@ namespace CyclingToWalking.HandSpells
         /// <summary>Build every kind now (about a second total on desktop) to avoid a hitch on first cast.</summary>
         public static void Warmup()
         {
-            foreach (SfxKind k in Enum.GetValues(typeof(SfxKind))) Variant(k, 0);
+            foreach (SfxKind k in Enum.GetValues(typeof(SfxKind)))
+                if (k < SfxKind.Travel) Variant(k, 0);
         }
 
         // -------------------------------------------------------------- playback
 
-        public static void Play(SfxKind kind, Vector3 position, float volume = 1f, float pitch = 1f)
+        public static void Play(SfxKind kind, Vector3 position, float volume = 1f, float pitch = 1f, ElementDef element = null)
         {
-            var clip = Get(kind);
+            var authored = Find(kind, element);
+            if (authored == null)
+            {
+                if (kind == SfxKind.Break) kind = SfxKind.Thump;
+                if (!IsRecordedOnly(kind)) PlayClip(Get(kind), position, volume, pitch);
+                return;
+            }
+            // Recordings turn unnatural when shifted far, so only follow the pitch request part of the way.
+            pitch = Mathf.Lerp(1f, pitch, 0.35f);
+            volume *= authored.volume;
+            if (!authored.layered) PlayClip(PickClip(authored), position, volume, pitch);
+            else
+                foreach (var c in authored.clips)
+                    if (c != null) PlayClip(c, position, volume, pitch);
+        }
+
+        private static void PlayClip(AudioClip clip, Vector3 position, float volume, float pitch)
+        {
             var src = Acquire();
             float pv = 1f + ((float)Pick.NextDouble() * 2f - 1f) * 0.04f;
             float vv = 1f + ((float)Pick.NextDouble() * 2f - 1f) * 0.04f;
@@ -141,14 +161,19 @@ namespace CyclingToWalking.HandSpells
         /// Start a looped sound that follows a transform (null = stays at world origin; set position via handle.transform).
         /// Fades in over ~0.15 s. Intended kind: CircleHum. Control with SetVolume / SetPitch / Stop(fade).
         /// </summary>
-        public static AudioLoop StartLoop(SfxKind kind, Transform follow, float volume = 1f, float pitch = 1f)
+        /// <returns>Null when the kind has neither a recording nor a procedural version.</returns>
+        public static AudioLoop StartLoop(SfxKind kind, Transform follow, float volume = 1f, float pitch = 1f, ElementDef element = null)
         {
+            var authored = Find(kind, element);
+            if (authored == null && IsRecordedOnly(kind)) return null;
+            var clip = authored != null ? PickClip(authored) : Variant(kind, 0);
+            if (authored != null) volume *= authored.volume;
             var go = new GameObject("Loop " + kind);
             go.transform.SetParent(Root(), false);
             if (follow != null) go.transform.position = follow.position;
             var src = go.AddComponent<AudioSource>();
             src.playOnAwake = false;
-            src.clip = Variant(kind, 0);
+            src.clip = clip;
             src.loop = true;
             src.volume = 0f;
             src.pitch = Mathf.Clamp(pitch, 0.3f, 3f);

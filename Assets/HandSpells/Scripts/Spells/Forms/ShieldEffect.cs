@@ -33,7 +33,10 @@ namespace CyclingToWalking.HandSpells
             mr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
 
             // Bright rim: particles orbiting the shield edge.
-            var rim = VfxKit.NewSystem("Rim", VfxKit.Hot, root.transform);
+            // Realistic fire: the barrier is a ring of real flame and embers; the lattice is only a hint.
+            bool real = VfxArt.Realistic, fire = real && (Env & EnvFlags.Heat) != 0;
+            float latticeScale = fire ? 0.1f : real ? 0.4f : 1f;
+            var rim = VfxKit.NewSystem("Rim", fire ? VfxArt.FlameMat : VfxKit.Hot, root.transform);
             var main = rim.main;
             main.loop = true;
             main.simulationSpace = ParticleSystemSimulationSpace.Local;
@@ -57,10 +60,43 @@ namespace CyclingToWalking.HandSpells
             vel.orbitalY = new ParticleSystem.MinMaxCurve(0f);
             vel.orbitalZ = new ParticleSystem.MinMaxCurve(3f);
             VfxKit.FadeOut(rim);
+            if (fire)
+            {
+                main.simulationSpace = ParticleSystemSimulationSpace.World; // flames lick upward off the ring
+                // Many small overlapping tongues read as one fire; a few big ones read as cut-out triangles.
+                main.startLifetime = new ParticleSystem.MinMaxCurve(0.3f, 0.75f);
+                main.startSize = new ParticleSystem.MinMaxCurve(0.16f * S, 0.42f * S);
+                main.startColor = new ParticleSystem.MinMaxGradient(new Color(1f, 0.7f, 0.42f, 0.5f), new Color(0.95f, 0.4f, 0.16f, 0.35f));
+                main.gravityModifier = -0.16f;
+                em.rateOverTime = 420f * S;
+                shape.radiusThickness = 0.12f;
+                VfxKit.OverLife(rim, VfxArt.FlameMat);
+                VfxKit.AddNoise(rim, 0.35f, 2f);
+                // Tilt and desynchronise the sheet, or every tongue shows the same pointed frame at once.
+                main.startRotation = new ParticleSystem.MinMaxCurve(-0.9f, 0.9f);
+                var sheet = rim.textureSheetAnimation;
+                sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 1f);
+                em.rateOverTime = 260f * S;
+            }
             rim.Play();
+            if (fire)
+            {
+                // Boiling fire along the same ring breaks up the tongues' outlines.
+                var churn = VfxArt.ChurnEmitter(root.transform, 110f * S, new Vector2(0.35f, 0.7f), Vector2.zero,
+                    new Vector2(0.55f * S, 1.05f * S), false, r);
+                if (churn != null)
+                {
+                    var cs = churn.shape;
+                    cs.shapeType = ParticleSystemShapeType.Circle;
+                    cs.radius = r;
+                    cs.radiusThickness = 0.08f;
+                    var cm = churn.main;
+                    cm.gravityModifier = -0.12f;
+                }
+            }
 
-            var sparkle = VfxKit.Emitter(root.transform, VfxKit.Hot, 60f * S, new Vector2(0.3f, 0.6f), new Vector2(0f, 0.2f),
-                new Vector2(0.03f, 0.07f), Color.white, GlowLdr, true, 1.1f * S);
+            var sparkle = VfxKit.Emitter(root.transform, real ? VfxArt.EmberMat : VfxKit.Hot, (real ? 30f : 60f) * S, new Vector2(0.3f, 0.6f), new Vector2(0f, 0.2f),
+                new Vector2(0.03f, 0.07f) * (real ? 0.4f : 1f), fire ? VfxArt.EmberHot : Color.white, fire ? VfxArt.EmberCool : GlowLdr, true, 1.1f * S);
             var light = AttachLight(root.transform, 2f * P, 4f * S);
 
             // Pop in + repel wave.
@@ -88,7 +124,7 @@ namespace CyclingToWalking.HandSpells
                 if (dome) ForEachTarget(center, r * 1.1f, d => { Vector3 a = d.Center - center; a.y = 0f; d.Push(a.normalized * 8f * Time.deltaTime); });
                 // Low alpha: the shell sits close to the eyes and must not wash out the view.
                 float shimmer = 0.16f + 0.05f * Mathf.Sin(t * 9f) + 0.05f * Mathf.PerlinNoise(t * 6f, 0.3f);
-                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, shimmer));
+                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, shimmer * latticeScale));
                 light.intensity = 2f * P * (0.8f + 0.2f * Mathf.Sin(t * 7f));
                 yield return null;
             }
@@ -100,7 +136,7 @@ namespace CyclingToWalking.HandSpells
             for (float t = 0f; t < 0.2f; t += Time.deltaTime)
             {
                 shell.transform.localScale = shellScale * (1f + t * 1.5f);
-                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, 0.2f * (1f - t / 0.2f)));
+                shellMat.SetColor("_BaseColor", VfxKit.Ldr(Glow, 0.2f * latticeScale * (1f - t / 0.2f)));
                 yield return null;
             }
             shell.SetActive(false);

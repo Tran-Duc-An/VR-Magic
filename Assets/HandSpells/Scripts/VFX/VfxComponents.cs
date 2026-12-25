@@ -15,7 +15,7 @@ namespace CyclingToWalking.HandSpells
             var f = go.AddComponent<FlashLight>();
             f.lightSource = go.AddComponent<Light>();
             f.lightSource.type = LightType.Point;
-            f.lightSource.color = VfxKit.Ldr(color);
+            f.lightSource.color = VfxKit.Warm(VfxKit.Ldr(color));
             f.lightSource.range = range;
             f.lightSource.intensity = intensity;
             f.lightSource.shadows = LightShadows.None;
@@ -49,6 +49,16 @@ namespace CyclingToWalking.HandSpells
         public static FadingQuad Spawn(Vector3 position, Vector3 normal, Material source, Color color,
             float startSize, float endSize, float duration, bool easeOut = true)
         {
+            if (VfxArt.Realistic && source == VfxKit.RingMat)
+            {
+                // No glowing ring sweeping outward: kick up dust instead (returns null). Telegraphs stay, faint.
+                if (endSize > startSize)
+                {
+                    VfxArt.DustRing(position, normal, endSize * 0.5f);
+                    return null;
+                }
+                color.a *= 0.3f;
+            }
             var go = GameObject.CreatePrimitive(PrimitiveType.Quad);
             go.name = "FadingQuad";
             Object.Destroy(go.GetComponent<Collider>());
@@ -250,6 +260,7 @@ namespace CyclingToWalking.HandSpells
             shape.rotation = new Vector3(-90f, 0f, 0f);
             var main = em.main;
             main.gravityModifier = -0.1f * spec.Element.upwardDrift;
+            ProceduralAudio.StartLoop(SfxKind.Burning, go.transform, 0.7f, 1f, spec.Element); // fades out with the zone
             return z;
         }
 

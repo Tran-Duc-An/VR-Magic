@@ -118,7 +118,7 @@ namespace CyclingToWalking.HandSpells
                 Vector3 c = target.Center;
                 Reacted?.Invoke(r, c);
                 Color col = VfxKit.Ldr(r.color);
-                FloatingText.Spawn(c + Vector3.up * 0.9f, r.displayName, col, 1.4f);
+                if (VfxArt.ShowDamageNumbers) FloatingText.Spawn(c + Vector3.up * 0.9f, r.displayName, col, 1.4f);
                 FlashLight.Spawn(c, r.color, 5f, 5f + r.areaRadius, 0.3f);
                 FadingQuad.Spawn(c, Vector3.up, VfxKit.RingMat, col, 0.3f, Mathf.Max(1.5f, r.areaRadius * 2f), 0.4f);
                 VfxKit.Burst(c, Quaternion.identity, new BurstSpec

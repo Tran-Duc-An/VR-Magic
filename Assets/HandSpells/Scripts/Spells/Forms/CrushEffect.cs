@@ -22,12 +22,30 @@ namespace CyclingToWalking.HandSpells
             var env = Env;
             bool stone = Tr.Solid || (env & EnvFlags.Solid) != 0;
             bool ice = !stone && (env & EnvFlags.Cold) != 0;
+            // Realistic fire clamps with burning dark rock, not glowing crystals.
+            bool burning = VfxArt.Realistic && !ice && (env & EnvFlags.Heat) != 0;
+            if (burning) stone = true;
             Material mat = stone
-                ? ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * 0.22f) : null)
+                ? ((env & (EnvFlags.Heat | EnvFlags.Shock | EnvFlags.Radiant)) != 0 ? VfxArt.HotRock(Glow * (burning ? 0.025f : 0.22f)) : null)
                 : ice ? null : VfxKit.MakeLit(VfxKit.Ldr(Glow) * 0.35f, Glow * 1.6f, 0.9f);
             Material use = mat != null ? mat : stone ? VfxArt.RockMat : VfxArt.IceMat;
-            var left = Slab(size, use, stone);
-            var rightSlab = Slab(size, use, stone);
+            // Burning rock is visibly thick, so it stops just short of merging at the clap.
+            if (burning) size = new Vector3(0.62f * S, height, 1.7f * S);
+            var left = burning ? VfxArt.RockSlab(transform, size, use) : Slab(size, use, stone);
+            var rightSlab = burning ? VfxArt.RockSlab(transform, size, use) : Slab(size, use, stone);
+            if (burning)
+                foreach (var slab in new[] { left, rightSlab })
+                {
+                    slab.rotation = Quaternion.LookRotation(Caster.BodyForward);
+                    slab.position = Vector3.down * 10f;
+                }
+            if (burning)
+                foreach (var slab in new[] { left, rightSlab })
+                {
+                    VfxArt.FireCling(slab, size.y, size.z);
+                    var glow = AttachLight(slab, 1f * P, 2.5f * S);
+                    glow.color = VfxKit.Warm(new Color(1f, 0.44f, 0.12f));
+                }
 
             ReleaseBurst(Spec.Origin, Vector3.up, 0.6f); GroundCircle(GroundPoint(point), gap * 1.3f);
             Sound(SfxKind.Rumble, point, 0.9f, 1.1f);
@@ -84,6 +102,11 @@ namespace CyclingToWalking.HandSpells
             }
             if (stone)
                 foreach (var slab in new[] { left, rightSlab }) Debris(slab.position, Vector3.up, Mathf.RoundToInt(6 * S), 2.5f);
+            if (burning)
+            {
+                VfxKit.StopEmitting(left);
+                VfxKit.StopEmitting(rightSlab);
+            }
             for (float t = 0f; t < 0.5f; t += Time.deltaTime)
             {
                 left.position += Vector3.down * height * 2.2f * Time.deltaTime;

@@ -47,6 +47,7 @@ namespace CyclingToWalking.HandSpells
 
             float size = 0.28f * S * T.size;
             var env = Env;
+            bool realFire = VfxArt.Realistic && (env & EnvFlags.Heat) != 0;
             if (Tr.Solid || (env & EnvFlags.Solid) != 0)
             {
                 // A tumbling boulder; glowing from inside if it also carries heat/lightning/light.
@@ -66,12 +67,32 @@ namespace CyclingToWalking.HandSpells
                 VfxKit.Emitter(orb.transform, VfxKit.Hot, 40f, new Vector2(0.1f, 0.18f), Vector2.zero,
                     new Vector2(size * 0.5f, size * 0.8f), Color.white, CoreLdr, true, 0.02f);
             }
+            else if (realFire) VfxArt.FireCore(orb.transform, size, CoreLdr, GlowLdr);
             else
             {
                 VfxKit.Emitter(orb.transform, VfxKit.Hot, 70f, new Vector2(0.12f, 0.2f), Vector2.zero,
                     new Vector2(size * 0.8f, size * 1.1f), CoreLdr, Color.white, true, 0.02f);
             }
-            if ((env & EnvFlags.Heat) != 0)
+            if (realFire)
+            {
+                var tongues = VfxKit.Emitter(orb.transform, VfxArt.FlameMat, 30f * P, new Vector2(0.12f, 0.3f), new Vector2(0.1f, 0.7f),
+                    new Vector2(size * 0.8f, size * 1.5f), new Color(1f, 0.85f, 0.65f, 0.8f), new Color(1f, 0.55f, 0.3f, 0.7f), false, size * 0.25f);
+                VfxKit.AddNoise(tongues, 0.6f, 1.5f);
+                var tm = tongues.main;
+                tm.startRotation = new ParticleSystem.MinMaxCurve(0f, Mathf.PI * 2f); // torn off the ball, any way up
+                // The ball itself: a boiling crust of soot split by bright cracks.
+                VfxArt.ChurnEmitter(orb.transform, 34f, new Vector2(0.16f, 0.3f), Vector2.zero,
+                    new Vector2(size * 3.2f, size * 4.4f), true, size * 0.15f);
+                VfxArt.ChurnEmitter(orb.transform, 16f * P, new Vector2(0.25f, 0.5f), new Vector2(0.1f, 0.4f),
+                    new Vector2(size * 2f, size * 3.4f), false, size * 0.25f);
+                var soot = VfxKit.Emitter(orb.transform, VfxArt.SmokeMat, 34f, new Vector2(1f, 2.2f), new Vector2(0.05f, 0.3f),
+                    new Vector2(size * 2.2f, size * 4f), new Color(0.24f, 0.16f, 0.13f, 0.75f), new Color(0.12f, 0.09f, 0.085f, 0.6f), false, size * 0.4f);
+                var sootMain = soot.main;
+                sootMain.gravityModifier = -0.05f;
+                VfxArt.Behind(soot);
+                VfxArt.HazeEmitter(orb.transform, size * 3f, 14f);
+            }
+            else if ((env & EnvFlags.Heat) != 0)
             {
                 // Licking flames and a dark smoke trail.
                 bool rf = VfxArt.HasRealFire; // rendered sheet needs longer life and bigger quads to read
@@ -92,8 +113,9 @@ namespace CyclingToWalking.HandSpells
             }
             if ((env & EnvFlags.Shock) != 0) orb.AddComponent<ArcFlicker>().Init(GlowLdr, size * 2.5f);
             orb.AddComponent<ScaleIn>();
-            VfxKit.Emitter(orb.transform, VfxKit.Soft, 30f, new Vector2(0.15f, 0.25f), Vector2.zero,
-                new Vector2(size * 2.5f, size * 3.5f), GlowLdr, AccentLdr, true, 0.02f);
+            if (!realFire)
+                VfxKit.Emitter(orb.transform, VfxKit.Soft, 30f, new Vector2(0.15f, 0.25f), Vector2.zero,
+                    new Vector2(size * 2.5f, size * 3.5f), GlowLdr, AccentLdr, true, 0.02f);
             Embers(orb.transform, 50f * P * T.size, 0.08f * S * T.size);
             Trail(orb, size * 1.6f, T.pull ? 0.6f : 0.22f, GlowLdr, AccentLdr);
             if (Spec.Accent != null)
@@ -104,6 +126,8 @@ namespace CyclingToWalking.HandSpells
                 accentGo.AddComponent<Orbiter>().Init(0.18f * S, 22f);
             }
             var light = AttachLight(orb.transform, 2.5f * P, 4f * S);
+            float lightPeak = light.intensity;
+            ProceduralAudio.StartLoop(SfxKind.Travel, orb.transform, 0.8f, 1f, El); // fades out with the orb
 
             float speed = (T.speed + 3f * P) * Tr.SpeedMul;
             float gravity = T.gravity + Tr.Gravity;
@@ -158,7 +182,7 @@ namespace CyclingToWalking.HandSpells
                 Vector3 jitter = El.jitter > 0f ? Random.insideUnitSphere * (El.jitter * 0.12f) : Vector3.zero;
                 orb.transform.position = pos + jitter;
                 if (step.sqrMagnitude > 0f) orb.transform.rotation = Quaternion.LookRotation(step);
-                light.intensity = 2.5f * P * (0.85f + 0.3f * Random.value * El.jitter + 0.15f * Mathf.Sin(Time.time * 30f));
+                light.intensity = lightPeak * (0.85f + 0.3f * Random.value * El.jitter + 0.15f * Mathf.Sin(Time.time * 30f));
                 if (pos.y < -0.5f) break;
                 yield return null;
             }

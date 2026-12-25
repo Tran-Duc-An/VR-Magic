@@ -445,7 +445,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             return a;
         }
 
-        private static void EnsureFolder(string folder)
+        internal static void EnsureFolder(string folder)
         {
             if (string.IsNullOrEmpty(folder) || AssetDatabase.IsValidFolder(folder)) return;
             string parent = Path.GetDirectoryName(folder)?.Replace('\\', '/');
@@ -744,7 +744,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
         }
 
         /// <summary>Instantiates a model (or one named child of it), standing on the ground at <paramref name="pos"/>.</summary>
-        private static Transform Place(GameObject parent, string fbx, string part, Vector3 pos, float yaw, float scale, float sink = 0f)
+        internal static Transform Place(GameObject parent, string fbx, string part, Vector3 pos, float yaw, float scale, float sink = 0f)
         {
             var model = AssetDatabase.LoadAssetAtPath<GameObject>(fbx);
             if (model == null)
@@ -799,7 +799,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             }
         }
 
-        private static Bounds WorldBounds(Transform t)
+        internal static Bounds WorldBounds(Transform t)
         {
             var rs = t.GetComponentsInChildren<Renderer>();
             if (rs.Length == 0) return new Bounds(t.position, Vector3.one);
@@ -838,7 +838,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             SetFloat(prop, "force", mass * 2.2f);
         }
 
-        private static void PuddleAt(GameObject parent, Vector3 pos, float radius)
+        internal static void PuddleAt(GameObject parent, Vector3 pos, float radius)
         {
             var go = new GameObject("Puddle");
             go.transform.SetParent(parent.transform, false);
@@ -895,7 +895,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             return lib;
         }
 
-        private static void SetFloat(Object target, string field, float value)
+        internal static void SetFloat(Object target, string field, float value)
         {
             var so = new SerializedObject(target);
             var p = so.FindProperty(field);
@@ -915,7 +915,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
 
         #endregion
 
-        private static void BuildRig(Library lib, Camera cam)
+        internal static void BuildRig(Library lib, Camera cam, VfxLibrary vfx = null)
         {
             // Hand Spells rig.
             var rig = new GameObject("[HandSpells]");
@@ -948,7 +948,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             Set(loadout, "right", lib.Fire);
             Set(caster, "engine", engine);
             Set(caster, "spellBook", lib.Book);
-            Set(caster, "vfxLibrary", VfxLibraryAsset());
+            Set(caster, "vfxLibrary", vfx != null ? vfx : VfxLibraryAsset());
             Set(charge, "engine", engine);
             Set(hands, "hub", hub);
             Set(hands, "engine", engine);
@@ -1051,7 +1051,7 @@ namespace CyclingToWalking.HandSpells.EditorTools
             return profile;
         }
 
-        private static void Set(Object target, string field, Object value)
+        internal static void Set(Object target, string field, Object value)
         {
             var so = new SerializedObject(target);
             var p = so.FindProperty(field);

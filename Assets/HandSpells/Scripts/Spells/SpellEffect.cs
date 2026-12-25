@@ -51,14 +51,19 @@ namespace CyclingToWalking.HandSpells
 
         protected void ReleaseBurst(Vector3 pos, Vector3 dir, float countScale = 1f)
         {
-            FlashLight.Spawn(pos, Glow, 2.2f * P, 3f * S, 0.12f);
+            bool real = VfxArt.Realistic;
+            FlashLight.Spawn(pos, Glow, (real ? 4f : 2.2f) * P, (real ? 6f : 3f) * S, real ? 0.25f : 0.12f);
             CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
             // Snap: a few hard glints thrown forward, falling quickly.
+            bool warm = real && (Env & EnvFlags.Heat) != 0; // embers, not white-yellow glints
             VfxKit.Burst(pos, Quaternion.LookRotation(dir), new BurstSpec
             {
-                Count = Mathf.RoundToInt(12 * P * countScale), ColorA = CoreLdr, ColorB = GlowLdr,
-                Speed = new Vector2(3f, 8f), Size = new Vector2(0.012f, 0.035f), Life = new Vector2(0.2f, 0.5f),
-                ConeAngle = 22f, Radius = 0.04f, Stretched = true, Drag = 1.6f, Gravity = 0.5f, Material = VfxKit.Hot
+                Count = Mathf.RoundToInt((real ? 5 : 12) * P * countScale),
+                ColorA = warm ? VfxArt.EmberHot : CoreLdr, ColorB = warm ? VfxArt.EmberCool : GlowLdr,
+                Speed = new Vector2(3f, 8f), Size = real ? new Vector2(0.007f, 0.018f) : new Vector2(0.012f, 0.035f), Life = new Vector2(0.2f, 0.5f),
+                // Realistic: specks, never streaks. They leave from right in front of the face.
+                ConeAngle = 22f, Radius = 0.04f, Stretched = !real, Drag = 1.6f, Gravity = 0.5f,
+                Material = real ? VfxArt.EmberMat : VfxKit.Hot
             });
             Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
         }
@@ -68,7 +73,15 @@ namespace CyclingToWalking.HandSpells
         {
             if (facing.sqrMagnitude < 0.0001f) facing = Vector3.forward;
             float r = 0.26f * Mathf.Sqrt(S) * (0.85f + 0.15f * P) * radiusScale;
+            bool real = VfxArt.Realistic;
+            if (real)
+            {
+                // It sits at arm's length: any larger or longer and it covers the view.
+                r *= 0.3f;
+                life = Mathf.Min(life, 0.25f);
+            }
             var c = MagicCircle.Spawn(pos + facing.normalized * 0.06f, Quaternion.LookRotation(facing), r, GlowLdr, AccentLdr, life);
+            if (real) c.AutoFade = 0.25f;
             c.Release();
             return c;
         }
@@ -87,8 +100,9 @@ namespace CyclingToWalking.HandSpells
         {
             Caster.Hitstop((0.035f + 0.02f * P) * weight);
             // Blinding snap, then a longer warm afterglow that dies away.
-            FlashLight.Spawn(point + normal * 0.5f, Glow, 4.5f * P * weight, 7f * S * weight, 0.2f);
-            FlashLight.Spawn(point + normal * 0.5f, Glow * 0.5f, 1.6f * P * weight, 5f * S * weight, 1.1f);
+            bool real = VfxArt.Realistic; // stronger and wider, so the surroundings visibly take the light
+            FlashLight.Spawn(point + normal * 0.5f, Glow, (real ? 9f : 4.5f) * P * weight, (real ? 11f : 7f) * S * weight, real ? 0.3f : 0.2f);
+            FlashLight.Spawn(point + normal * 0.5f, Glow * 0.5f, (real ? 5f : 1.6f) * P * weight, (real ? 9f : 5f) * S * weight, real ? 2.6f : 1.1f);
             Shockwave(point + normal * 0.04f, normal, Glow, radius * 1.4f, 0.4f);
             Sparks(point, normal, Mathf.RoundToInt(30 * P * weight), 7f * weight);
             Debris(point, normal, Mathf.RoundToInt(14 * weight * S), 4.5f * weight);
@@ -127,7 +141,8 @@ namespace CyclingToWalking.HandSpells
             var env = Env;
             float w = Mathf.Clamp(weight * S, 0.4f, 3f);
             Quaternion up = Quaternion.LookRotation(normal.sqrMagnitude > 0f ? normal : Vector3.up);
-            if ((env & EnvFlags.Heat) != 0)
+            if ((env & EnvFlags.Heat) != 0 && VfxArt.Realistic) VfxArt.FireImpact(point, normal, radius, w);
+            else if ((env & EnvFlags.Heat) != 0)
             {
                 bool realFire = VfxArt.HasRealFire;
                 if (VfxArt.ExplosionMat != null)
@@ -304,6 +319,11 @@ namespace CyclingToWalking.HandSpells
 
         protected void Shockwave(Vector3 pos, Vector3 normal, Color color, float radius, float duration)
         {
+            if (VfxArt.Realistic)
+            {
+                VfxArt.DustRing(pos, normal, radius);
+                return;
+            }
             // A faint, broken ring of displaced air plus a rolling dust skirt: no solid expanding disc.
             Color c = VfxKit.Ldr(color, 0.35f);
             FadingQuad.Spawn(pos, normal, VfxKit.RingMat, c, radius * 0.3f, radius * 2f, duration);
@@ -333,13 +353,19 @@ namespace CyclingToWalking.HandSpells
         protected void Sparks(Vector3 pos, Vector3 dir, int count, float speed, Color? tint = null)
         {
             float rise = -0.25f * El.upwardDrift;
+            bool real = VfxArt.Realistic; // sparse, dimmer, cooling
+            if (real)
+            {
+                count = Mathf.CeilToInt(count * ((Env & EnvFlags.Heat) != 0 ? 0.45f : 0.3f));
+                if (tint.HasValue) tint = tint.Value * 0.8f;
+            }
             VfxKit.Burst(pos, Quaternion.LookRotation(dir.sqrMagnitude > 0 ? dir : Vector3.up), new BurstSpec
             {
                 Count = count,
                 ColorA = tint ?? CoreLdr, ColorB = tint.HasValue ? Color.white : GlowLdr,
                 Speed = new Vector2(speed * 0.3f, speed), Size = new Vector2(0.012f, 0.045f), Life = new Vector2(0.4f, 1.3f),
                 Gravity = El.solidDebris ? 1.4f : rise + 1.1f, ConeAngle = 70f, Radius = 0.1f,
-                Stretched = true, Drag = 1.2f, Noise = El.turbulence * 0.5f, Collide = true, Material = VfxKit.Hot
+                Stretched = true, Drag = 1.2f, Noise = El.turbulence * 0.5f, Collide = true, Material = real ? VfxArt.EmberMat : VfxKit.Hot
             });
         }
 
@@ -349,6 +375,14 @@ namespace CyclingToWalking.HandSpells
             bool solid = El.solidDebris;
             Color a = solid ? El.debrisColor : GlowLdr;
             Color b = solid ? El.debrisColor * 0.6f : AccentLdr;
+            if (VfxArt.Realistic && !solid)
+            {
+                // Whatever the spell, what flies off the floor is stone, not light.
+                solid = true;
+                count = Mathf.CeilToInt(count * 0.6f);
+                a = new Color(0.45f, 0.4f, 0.35f);
+                b = new Color(0.2f, 0.18f, 0.16f);
+            }
             a.a = b.a = 1f;
             var ps = VfxKit.Burst(pos, Quaternion.LookRotation(dir.sqrMagnitude > 0 ? dir : Vector3.up), new BurstSpec
             {
@@ -367,19 +401,32 @@ namespace CyclingToWalking.HandSpells
             // Lit, alpha-blended: dust or a pale mist lightly tinted by the spell, never an additive blob.
             Color a = dusty ? new Color(0.45f, 0.4f, 0.33f, 0.55f) : Color.Lerp(new Color(0.55f, 0.56f, 0.6f, 0.4f), VfxKit.Ldr(Glow, 0.4f), 0.25f);
             Color b = dusty ? new Color(0.3f, 0.27f, 0.22f, 0.4f) : new Color(0.35f, 0.36f, 0.4f, 0.3f);
-            VfxKit.Burst(pos, Quaternion.identity, new BurstSpec
+            if (VfxArt.Realistic && (Env & EnvFlags.Heat) != 0)
+            {
+                a = new Color(0.15f, 0.1f, 0.085f, 0.8f);
+                b = new Color(0.08f, 0.06f, 0.055f, 0.65f);
+            }
+            var ps = VfxKit.Burst(pos, Quaternion.identity, new BurstSpec
             {
                 Count = count, ColorA = a, ColorB = b,
                 Speed = new Vector2(0.3f, 1.4f), Size = new Vector2(size * 0.6f, size * 1.4f), Life = new Vector2(1.6f, 3.2f),
                 Gravity = -0.03f * El.upwardDrift, Radius = 0.3f * size, Drag = 1.5f, Noise = 0.3f + El.turbulence,
                 Material = dusty ? VfxArt.DustMat : VfxArt.SmokeMat
             });
+            if (VfxArt.Realistic) VfxArt.Behind(ps);
         }
 
         protected ParticleSystem Embers(Transform parent, float rate, float size = 0.06f)
         {
-            var ps = VfxKit.Emitter(parent, VfxKit.Hot, rate, new Vector2(0.35f, 0.8f), new Vector2(0.2f, 1.2f),
-                new Vector2(size * 0.5f, size), CoreLdr, GlowLdr, false, 0.12f * S);
+            bool real = VfxArt.Realistic;
+            if (real)
+            {
+                bool hot = (Env & EnvFlags.Heat) != 0;
+                rate *= hot ? 0.5f : 0.3f;
+                size *= hot ? 0.65f : 0.55f;
+            }
+            var ps = VfxKit.Emitter(parent, real ? VfxArt.EmberMat : VfxKit.Hot, rate, real ? new Vector2(0.6f, 1.6f) : new Vector2(0.35f, 0.8f),
+                new Vector2(0.2f, 1.2f), new Vector2(size * 0.5f, size), CoreLdr, GlowLdr, false, 0.12f * S);
             var main = ps.main;
             main.gravityModifier = El.solidDebris ? 0.8f : -0.15f * El.upwardDrift;
             VfxKit.AddNoise(ps, El.turbulence);
@@ -388,6 +435,11 @@ namespace CyclingToWalking.HandSpells
 
         protected TrailRenderer Trail(GameObject go, float width, float time, Color head, Color tail)
         {
+            if (VfxArt.Realistic)
+            {
+                width *= 0.45f;
+                time *= 0.75f;
+            }
             var tr = go.AddComponent<TrailRenderer>();
             // A thin streak with a hot core, not a fat glowing rope.
             tr.sharedMaterial = VfxKit.BeamMat;
@@ -407,15 +459,15 @@ namespace CyclingToWalking.HandSpells
             go.transform.SetParent(parent, false);
             var l = go.AddComponent<Light>();
             l.type = LightType.Point;
-            l.color = GlowLdr;
-            l.intensity = intensity;
-            l.range = range;
+            l.color = VfxKit.Warm(GlowLdr);
+            l.intensity = VfxArt.Realistic ? intensity * 2f : intensity;
+            l.range = VfxArt.Realistic ? range * 1.8f : range;
             l.shadows = LightShadows.None;
             return l;
         }
 
         protected void Sound(SfxKind kind, Vector3 pos, float volume, float pitch) =>
-            ProceduralAudio.Play(kind, pos, volume, pitch);
+            ProceduralAudio.Play(kind, pos, volume, pitch, El);
 
         #endregion
 

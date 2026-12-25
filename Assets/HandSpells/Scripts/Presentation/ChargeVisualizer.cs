@@ -153,10 +153,28 @@ namespace CyclingToWalking.HandSpells
                 float p = ch.ChargeProgress;
                 bool charged = ch.State == HandGestureState.Charged;
                 em.rateOverTime = charged ? 90f : Mathf.Lerp(15f, 70f, p);
+                // Realistic: a few short dim motes drawn in, not bright streaks, and a light that does not
+                // bleach the hand it sits on. Checked here because the look is only known after Awake.
+                bool real = VfxArt.Realistic;
+                if (real)
+                {
+                    em.rateOverTime = charged ? 30f : Mathf.Lerp(8f, 26f, p);
+                    var renderer = f.Converge.GetComponent<ParticleSystemRenderer>();
+                    renderer.sharedMaterial = VfxArt.EmberMat;
+                    VfxKit.Stretch(f.Converge, 0.04f, 1f);
+                    main.startSize = new ParticleSystem.MinMaxCurve(0.006f, 0.014f);
+                    main.startColor = new ParticleSystem.MinMaxGradient(glow * 0.5f, glow * 0.3f);
+                    am.startColor = new Color(glow.r, glow.g, glow.b, 0.2f);
+                }
                 ae.rateOverTime = charged ? 30f : 10f * p;
+                if (real) ae.rateOverTime = charged ? 10f : 4f * p;
                 am.startSize = charged ? 0.16f + 0.03f * Mathf.Sin(Time.unscaledTime * 14f) : 0.06f + 0.08f * p;
-                f.Light.color = glow;
+                f.Light.color = VfxKit.Warm(glow);
                 f.Light.intensity = charged ? 1.8f + 0.5f * Mathf.Sin(Time.unscaledTime * 12f) : 1.2f * p;
+                // A point light a few centimetres off the palm burns it white (inverse square), so the
+                // realistic one is held further out and much weaker.
+                f.Light.transform.position = f.Root.position + (real ? palmNormal * 0.14f : Vector3.zero);
+                if (real) f.Light.intensity *= 0.018f;
             }
         }
 
@@ -185,7 +203,7 @@ namespace CyclingToWalking.HandSpells
             f.Circle.SetCharge(charge);
             float hold = HoldProgress(ch);
             f.Circle.SetHold(hold);
-            if (f.Hum == null || !f.Hum.IsPlaying) f.Hum = ProceduralAudio.StartLoop(SfxKind.CircleHum, f.Circle.transform, 0.2f, 0.9f);
+            if (f.Hum == null || !f.Hum.IsPlaying) f.Hum = ProceduralAudio.StartLoop(SfxKind.CircleHum, f.Circle.transform, 0.2f, 0.9f, el);
             if (f.Hum != null)
             {
                 f.Hum.SetVolume(Mathf.Lerp(0.15f, 0.6f, charge) + 0.25f * hold);
@@ -211,7 +229,7 @@ namespace CyclingToWalking.HandSpells
         {
             var ch = engine.Get(side);
             Vector3 pos = TryAnchor(side, out Vector3 anchorPos, out _, out _) ? anchorPos : ch.Features.PalmPosWorld;
-            ProceduralAudio.Play(SfxKind.Ready, pos, 0.35f, side == HandSide.Left ? 0.9f : 1f);
+            ProceduralAudio.Play(SfxKind.Ready, pos, 0.35f, side == HandSide.Left ? 0.9f : 1f, Element(side));
         }
 
         private HandLoadout loadout;

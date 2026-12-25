@@ -87,7 +87,19 @@ namespace CyclingToWalking.HandSpells
             float r = Mathf.Clamp(hit.Radius, 0.4f, 6f) * (hit.Strong ? 1f : 0.7f);
             float spin = Random.Range(0f, 360f);
 
-            if (hit.Has(EnvFlags.Heat))
+            if (hit.Has(EnvFlags.Heat) && VfxArt.Realistic)
+            {
+                GroundMark.Spawn(ground, normal, VfxArt.ScorchTex, false, new Color(1f, 1f, 1f, 0.95f), r * 1.6f, spin, 45f);
+                if (hit.Strong)
+                {
+                    // Coals cooling from orange to deep red, with a wisp of smoke.
+                    // Green kept low: dim yellow added over black soot reads as olive.
+                    GroundMark.Spawn(ground, normal, VfxArt.EmberBedTex, true, new Color(2.6f, 0.52f, 0.06f, 0.9f), r * 1.2f, spin, 12f,
+                        fadeFast: true, coolTo: new Color(0.7f, 0.07f, 0.02f, 0.9f));
+                    VfxArt.Smolder(ground, Mathf.Min(r, 2.5f) * 0.6f, 5f);
+                }
+            }
+            else if (hit.Has(EnvFlags.Heat))
             {
                 GroundMark.Spawn(ground, normal, VfxArt.ScorchTex, false, new Color(1f, 1f, 1f, 0.92f), r * 1.5f, spin, 25f);
                 if (hit.Strong)
@@ -125,12 +137,13 @@ namespace CyclingToWalking.HandSpells
 
         private Material mat;
         private Color color;
+        private Color? cooled;
         private float life, t, rotate;
         private bool fadeFast;
         private LinkedListNode<GroundMark> node;
 
         public static GroundMark Spawn(Vector3 point, Vector3 normal, Texture tex, bool additive, Color color, float size, float spin,
-            float life, bool fadeFast = false, bool lit = false, float rotate = 0f)
+            float life, bool fadeFast = false, bool lit = false, float rotate = 0f, Color? coolTo = null)
         {
             while (Live.Count >= MaxMarks && Live.First != null)
             {
@@ -160,6 +173,7 @@ namespace CyclingToWalking.HandSpells
             m.mat.renderQueue += counter % 24;
             r.sharedMaterial = m.mat;
             m.color = color;
+            m.cooled = coolTo;
             m.life = life;
             m.fadeFast = fadeFast;
             m.rotate = rotate;
@@ -181,7 +195,7 @@ namespace CyclingToWalking.HandSpells
             float fadeIn = Mathf.Clamp01(time / 0.12f);
             float u = time / life;
             float fadeOut = fadeFast ? Mathf.Pow(1f - Mathf.Clamp01(u), 1.5f) : Mathf.Clamp01((1f - u) / 0.35f);
-            var c = color;
+            var c = cooled.HasValue ? Color.Lerp(color, cooled.Value, u) : color;
             c.a *= fadeIn * fadeOut;
             mat.SetColor("_BaseColor", c);
         }

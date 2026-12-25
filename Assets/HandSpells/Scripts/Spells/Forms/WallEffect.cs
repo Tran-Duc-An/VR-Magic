@@ -301,6 +301,18 @@ namespace CyclingToWalking.HandSpells
             }
             ps.Play();
 
+            if (kind == Kind.Fire)
+                VfxArt.ChurnEmitter(root, 9f * P, new Vector2(0.45f, 0.8f), new Vector2(0f, 0.2f),
+                    new Vector2(w * 1.6f, w * 2.8f), true, w * 0.35f);
+            if (kind == Kind.Fire && VfxArt.Realistic)
+                for (int i = 1; i < 3; i++)
+                {
+                    // Churn at mid and upper height too, so the column is torn all the way up.
+                    var c = VfxArt.ChurnEmitter(root, 4f * P, new Vector2(0.4f, 0.8f), new Vector2(0f, 0.2f),
+                        new Vector2(w * 1.2f, w * 2.4f), true, w * 0.4f);
+                    if (c != null) c.transform.localPosition = Vector3.up * height * 0.3f * i;
+                }
+
             if (kind == Kind.Fire || kind == Kind.Water)
             {
                 // A dark smoke or bright mist plume on top.
@@ -312,7 +324,9 @@ namespace CyclingToWalking.HandSpells
                 var pm = plume.main;
                 pm.gravityModifier = kind == Kind.Fire ? -0.05f : 0.02f;
             }
-            var light = AttachLight(root, kind == Kind.Fire ? 2.5f * P : 0.8f * P, 3f * S);
+            // Realistic lights are doubled by AttachLight and a wall stacks five or more: keep the floor below white.
+            float share = VfxArt.Realistic && kind == Kind.Fire ? 0.5f : 1f;
+            var light = AttachLight(root, (kind == Kind.Fire ? 2.5f * P : 0.8f * P) * share, 3f * S);
             light.transform.localPosition = Vector3.up * height * 0.5f;
         }
     }

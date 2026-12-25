@@ -60,7 +60,8 @@ namespace CyclingToWalking.HandSpells
 
         private void Awake()
         {
-            if (vfxLibrary != null) VfxArt.Lib = vfxLibrary;
+            // Without a library of our own, never inherit another scene's realistic look.
+            if (vfxLibrary != null || VfxArt.Realistic) VfxArt.Lib = vfxLibrary;
             VfxArt.Warmup();
             MagicCircle.Warmup();
             ProceduralAudio.Warmup();
@@ -169,6 +170,7 @@ namespace CyclingToWalking.HandSpells
         public void Hitstop(float seconds)
         {
             if (!enableHitstop || seconds <= 0f) return;
+            if (VfxArt.Realistic) seconds = Mathf.Min(seconds * 0.6f, 0.05f);
             hitstopUntil = Mathf.Max(hitstopUntil, Time.unscaledTime + seconds);
             if (!hitstopRunning) StartCoroutine(HitstopRoutine());
         }

@@ -33,7 +33,7 @@ namespace CyclingToWalking.HandSpells
         private const string LitShader = "Universal Render Pipeline/Lit";
 
         /// <summary>How a particle material behaves over a particle's life (see <see cref="OverLife"/>).</summary>
-        public enum Kind { Spark, Flame, Smoke, Blast }
+        public enum Kind { Spark, Flame, Smoke, Blast, Ember }
 
         private static Texture2D softDot, hotDot, ring, beam, white;
         private static Material hot, soft, smoke, ringMat, beamMat, flat;
@@ -62,24 +62,31 @@ namespace CyclingToWalking.HandSpells
         public static Texture2D White => white ? white : white = MakeRadial(4, (r, x, y) => 1f);
 
         /// <summary>Bright additive: cores, sparks. HDR tint so it blooms.</summary>
-        public static Material Hot => hot ? hot : hot = MakeParticleMaterial("HS_Hot", HotDot, true, 2.4f);
+        public static Material Hot { get { VfxArt.Sync(); return hot ? hot : hot = MakeParticleMaterial("HS_Hot", HotDot, true, VfxArt.Realistic ? 2f : 2.4f); } }
         /// <summary>Gentle additive: glows, auras.</summary>
-        public static Material Soft => soft ? soft : soft = MakeParticleMaterial("HS_Soft", SoftDot, true, 0.9f);
+        public static Material Soft { get { VfxArt.Sync(); return soft ? soft : soft = MakeParticleMaterial("HS_Soft", SoftDot, true, VfxArt.Realistic ? 0.4f : 0.9f); } }
         /// <summary>Alpha-blended: dust, smoke, scorch, solid debris.</summary>
         public static Material Smoke
         {
             get
             {
+                VfxArt.Sync();
                 if (smoke) return smoke;
-                smoke = MakeParticleMaterial("HS_Smoke", SoftDot, false, 1f);
+                smoke = VfxArt.Realistic ? MakeLitParticle("HS_Smoke", SoftDot, 1f) : MakeParticleMaterial("HS_Smoke", SoftDot, false, 1f);
                 Register(smoke, Kind.Smoke);
                 return smoke;
             }
         }
-        public static Material RingMat => ringMat ? ringMat : ringMat = MakeParticleMaterial("HS_Ring", Ring, true, 1.5f);
+        public static Material RingMat { get { VfxArt.Sync(); return ringMat ? ringMat : ringMat = MakeParticleMaterial("HS_Ring", Ring, true, 1.5f); } }
         /// <summary>Untextured additive (shield shells).</summary>
-        public static Material Flat => flat ? flat : flat = MakeParticleMaterial("HS_Flat", White, true, 1f);
-        public static Material BeamMat => beamMat ? beamMat : beamMat = MakeParticleMaterial("HS_Beam", BeamTex, true, 2.2f);
+        public static Material Flat { get { VfxArt.Sync(); return flat ? flat : flat = MakeParticleMaterial("HS_Flat", White, true, 1f); } }
+        public static Material BeamMat { get { VfxArt.Sync(); return beamMat ? beamMat : beamMat = MakeParticleMaterial("HS_Beam", BeamTex, true, VfxArt.Realistic ? 1.3f : 2.2f); } }
+
+        /// <summary>Forget cached materials (the look changed). Live objects keep the ones they hold.</summary>
+        internal static void ResetMaterials() => hot = soft = smoke = ringMat = beamMat = flat = null;
+
+        /// <summary>Lit particle materials need normals in their vertex stream.</summary>
+        private static readonly HashSet<Material> litSheets = new HashSet<Material>();
 
         /// <summary>Tag a material: life behavior, and an optional flipbook grid (n x n frames).</summary>
         public static void Register(Material m, Kind kind, int grid = 0, bool real = false)
@@ -95,6 +102,17 @@ namespace CyclingToWalking.HandSpells
         {
             ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Color, ParticleSystemVertexStream.UV,
             ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend
+        };
+
+        private static readonly List<ParticleSystemVertexStream> litStreams = new List<ParticleSystemVertexStream>
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV
+        };
+        private static readonly List<ParticleSystemVertexStream> litBlendStreams = new List<ParticleSystemVertexStream>
+        {
+            ParticleSystemVertexStream.Position, ParticleSystemVertexStream.Normal, ParticleSystemVertexStream.Color,
+            ParticleSystemVertexStream.UV, ParticleSystemVertexStream.UV2, ParticleSystemVertexStream.AnimBlend
         };
 
         /// <summary>Turn on frame interpolation (needs the AnimBlend vertex stream, set up in <see cref="NewSystem"/>).</summary>
@@ -188,6 +206,18 @@ namespace CyclingToWalking.HandSpells
             }
         }
 
+        /// <summary>True when the active URP asset copies the opaque scene color (heat haze needs it).</summary>
+        public static bool OpaqueTextureAvailable
+        {
+            get
+            {
+                var rp = GraphicsSettings.currentRenderPipeline;
+                if (rp == null) return false;
+                var prop = rp.GetType().GetProperty("supportsCameraOpaqueTexture");
+                return prop != null && (bool)prop.GetValue(rp);
+            }
+        }
+
         /// <summary>Fade particle edges where they intersect geometry (no-op without a depth texture).</summary>
         public static void EnableSoft(Material m, float near = 0f, float far = 0.6f)
         {
@@ -205,9 +235,10 @@ namespace CyclingToWalking.HandSpells
         /// </summary>
         public static Material MakeLitParticle(string name, Texture tex, float tint)
         {
-            var shader = UseLitSmoke ? Shader.Find(SimpleLitParticleShader) : null;
+            var shader = UseLitSmoke || VfxArt.Realistic ? Shader.Find(SimpleLitParticleShader) : null;
             if (shader == null) return MakeParticleMaterial(name, tex, false, tint);
             var m = new Material(shader) { name = name };
+            litSheets.Add(m);
             m.SetFloat("_Surface", 1f);
             m.SetFloat("_Blend", 0f);
             m.SetFloat("_SrcBlend", (float)BlendMode.SrcAlpha);
@@ -224,6 +255,16 @@ namespace CyclingToWalking.HandSpells
             m.SetColor("_SpecColor", Color.black);
             m.SetFloat("_Smoothness", 0f);
             return m;
+        }
+
+        /// <summary>
+        /// Realistic look: red-orange light on cool blue-grey stone reads pink, so fire light is pushed
+        /// to a yellower orange. Other hues pass through unchanged.
+        /// </summary>
+        public static Color Warm(Color c)
+        {
+            if (!VfxArt.Realistic || c.r < 0.5f || c.g > c.r * 0.6f || c.g < c.b || c.b > c.r * 0.4f) return c;
+            return new Color(c.r, c.r * 0.6f, c.r * 0.14f, c.a);
         }
 
         public static bool UseLitSmoke = false;
@@ -307,6 +348,12 @@ namespace CyclingToWalking.HandSpells
                         r.SetActiveVertexStreams(blendStreams);
                 }
             }
+            if (material != null && litSheets.Contains(material))
+            {
+                r.SetActiveVertexStreams(material.IsKeywordEnabled("_FLIPBOOKBLENDING_ON") ? litBlendStreams : litStreams);
+                // Bend normals outward so a puff shades like a ball, not a flat card.
+                r.normalDirection = 0.5f;
+            }
             return ps;
         }
 
@@ -320,6 +367,10 @@ namespace CyclingToWalking.HandSpells
             sol.enabled = true;
             var g = new Gradient();
             bool real = mat != null && realSheets.Contains(mat);
+            if (real && VfxArt.Realistic && k != Kind.Ember)
+            {
+                if (VfxArt.PhotoSheet(ps, k)) return;
+            }
             if (real && k == Kind.Flame)
             {
                 // Rendered flames are upright: keep them near vertical instead of spinning them.
@@ -351,6 +402,16 @@ namespace CyclingToWalking.HandSpells
             }
             switch (k)
             {
+                case Kind.Ember:
+                    // Cools as it drifts: bright, orange, dull red, out.
+                    g.SetKeys(new[]
+                        {
+                            new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(1f, 0.6f, 0.35f), 0.35f),
+                            new GradientColorKey(new Color(0.55f, 0.12f, 0.05f), 1f)
+                        },
+                        new[] { new GradientAlphaKey(1f, 0f), new GradientAlphaKey(0.9f, 0.6f), new GradientAlphaKey(0f, 1f) });
+                    sol.size = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 1f, 1f, 0.45f));
+                    break;
                 case Kind.Smoke:
                     // Swells as it rises and thins out; never pops.
                     g.SetKeys(new[] { new GradientColorKey(Color.white, 0f), new GradientColorKey(new Color(0.8f, 0.8f, 0.8f), 1f) },
@@ -472,7 +533,9 @@ namespace CyclingToWalking.HandSpells
 
             OverLife(ps, s.Material);
             AddNoise(ps, s.Noise);
-            if (s.Stretched) Stretch(ps);
+            // Realistic embers leave a short smear, not a half-meter yellow streak next to the hand.
+            if (s.Stretched && VfxArt.Realistic && s.Material == VfxArt.EmberMat) Stretch(ps, 0.014f, 1.3f);
+            else if (s.Stretched) Stretch(ps);
             if (s.Collide) Collide(ps);
 
             ps.Play();

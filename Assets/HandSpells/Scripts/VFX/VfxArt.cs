@@ -9,11 +9,8 @@ namespace CyclingToWalking.HandSpells
     /// ground-mark textures (scorch, cracks, wet, frost, sigil), faceted rock and ice meshes, and
     /// lit materials for solid spell bodies. Scanned rocks from <see cref="Lib"/> are used when present.
     /// </summary>
-    public static class VfxArt
+    public static partial class VfxArt
     {
-        /// <summary>Authored art (set by the caster). May be null.</summary>
-        public static VfxLibrary Lib;
-
         private const string ParticleShader = "Universal Render Pipeline/Particles/Unlit";
         private const string LitShader = "Universal Render Pipeline/Lit";
 
@@ -326,6 +323,7 @@ namespace CyclingToWalking.HandSpells
         {
             get
             {
+                Sync();
                 if (smokeMat) return smokeMat;
                 smokeMat = MakeSmoke("HS_SmokeNoise");
                 return smokeMat;
@@ -336,6 +334,7 @@ namespace CyclingToWalking.HandSpells
         {
             get
             {
+                Sync();
                 if (dustMat) return dustMat;
                 dustMat = MakeSmoke("HS_Dust");
                 return dustMat;
@@ -363,9 +362,12 @@ namespace CyclingToWalking.HandSpells
         {
             get
             {
+                Sync();
                 if (flameMat) return flameMat;
                 bool real = HasRealFire;
-                flameMat = VfxKit.MakeParticleMaterial("HS_Flame", real ? Lib.fireFlipbook : FlameSheet, true, real ? 1.3f : 1.9f);
+                float gain = real ? 1.3f : 1.9f;
+                if (Realistic) gain *= 0.8f;
+                flameMat = VfxKit.MakeParticleMaterial("HS_Flame", real ? Lib.fireFlipbook : FlameSheet, true, gain);
                 if (real) VfxKit.EnableFrameBlend(flameMat);
                 VfxKit.Register(flameMat, VfxKit.Kind.Flame, real ? LibGrid : SheetGrid, real);
                 VfxKit.EnableSoft(flameMat, 0f, 0.4f);
@@ -382,9 +384,10 @@ namespace CyclingToWalking.HandSpells
         {
             get
             {
+                Sync();
                 if (explosionMat) return explosionMat;
                 if (!HasRealExplosion) return null;
-                explosionMat = VfxKit.MakeParticleMaterial("HS_Explosion", Lib.explosionFlipbook, false, 1.8f);
+                explosionMat = VfxKit.MakeParticleMaterial("HS_Explosion", Lib.explosionFlipbook, false, Realistic ? 2.2f : 1.8f);
                 VfxKit.EnableFrameBlend(explosionMat);
                 VfxKit.Register(explosionMat, VfxKit.Kind.Blast, LibGrid, true);
                 VfxKit.EnableSoft(explosionMat, 0f, 0.5f);
@@ -392,19 +395,27 @@ namespace CyclingToWalking.HandSpells
             }
         }
         /// <summary>Additive thin streak (rays, wind lines).</summary>
-        public static Material StreakMat => streakMat ? streakMat : streakMat = VfxKit.MakeParticleMaterial("HS_Streak", StreakTex, true, 2f);
+        public static Material StreakMat { get { Sync(); return streakMat ? streakMat : streakMat = VfxKit.MakeParticleMaterial("HS_Streak", StreakTex, true, 2f); } }
         /// <summary>Alpha-blended water droplets.</summary>
-        public static Material DropletMat => dropletMat ? dropletMat : dropletMat = VfxKit.MakeParticleMaterial("HS_Droplet", DropletTex, false, 1f);
+        public static Material DropletMat { get { Sync(); return dropletMat ? dropletMat : dropletMat = VfxKit.MakeParticleMaterial("HS_Droplet", DropletTex, false, 1f); } }
         /// <summary>Additive sigil (telegraphs, light marks).</summary>
-        public static Material SigilMat => sigilMat ? sigilMat : sigilMat = VfxKit.MakeParticleMaterial("HS_Sigil", SigilTex, true, 2.5f);
+        public static Material SigilMat { get { Sync(); return sigilMat ? sigilMat : sigilMat = VfxKit.MakeParticleMaterial("HS_Sigil", SigilTex, true, 2.5f); } }
 
         /// <summary>Translucent glossy ice.</summary>
         public static Material IceMat => iceMat ? iceMat : iceMat = MakeLitTransparent("HS_Ice",
             new Color(0.62f, 0.85f, 1f, 0.62f), 0.95f, new Color(0.08f, 0.25f, 0.4f));
 
         /// <summary>Dark, glossy water for puddles and wet ground.</summary>
-        public static Material WaterMat => waterMat ? waterMat : waterMat = MakeLitTransparent("HS_Water",
-            new Color(0.04f, 0.06f, 0.08f, 0.55f), 0.97f, Color.black, SplatTex);
+        public static Material WaterMat
+        {
+            get
+            {
+                Sync();
+                // Under an overcast sky a mirror-smooth puddle reads as a white patch: duller in the realistic look.
+                return waterMat ? waterMat : waterMat = MakeLitTransparent("HS_Water",
+                    new Color(0.04f, 0.06f, 0.08f, Realistic ? 0.4f : 0.55f), Realistic ? 0.86f : 0.97f, Color.black, SplatTex);
+            }
+        }
 
         /// <summary>Rock: scanned material if available, else a plain lit grey.</summary>
         public static Material RockMat
