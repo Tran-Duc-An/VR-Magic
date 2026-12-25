@@ -105,7 +105,9 @@ namespace CyclingToWalking.HandSpells
             var traits = ElementTraits.From(hit.Element, 1);
             traits.Chain = 0;
             Color c = VfxKit.Ldr(hit.Element != null ? hit.Element.glow : new Color(0.6f, 0.7f, 1f));
-            var glow = GroundMark.Spawn(transform.position, Vector3.up, VfxArt.SplatTex, true, VfxKit.Ldr(c, 0.8f), radius * 2.2f, 0f, 1.6f, fadeFast: true);
+            // Realistic: the water carries arcs, it does not light up as a sheet.
+            if (!VfxArt.Realistic)
+                GroundMark.Spawn(transform.position, Vector3.up, VfxArt.SplatTex, true, VfxKit.Ldr(c, 0.8f), radius * 2.2f, 0f, 1.6f, fadeFast: true);
             ProceduralAudio.Play(SfxKind.Zap, transform.position, 0.9f, 0.8f);
             float tick = 0f;
             for (float t = 0f; t < 1.6f; t += Time.deltaTime)
@@ -195,8 +197,10 @@ namespace CyclingToWalking.HandSpells
             surface.localScale = Vector3.one * radius * 2.3f * Mathf.Lerp(0.2f, 1f, Mathf.Sqrt(level));
             if (state == State.Frozen)
             {
-                mat.SetColor("_BaseColor", new Color(0.75f, 0.88f, 0.98f, 0.8f * level));
-                mat.SetFloat("_Smoothness", 0.98f);
+                // Realistic: dull grey ice on dark stone, not a white blot.
+                bool real = VfxArt.Realistic;
+                mat.SetColor("_BaseColor", real ? new Color(0.3f, 0.38f, 0.44f, 0.6f * level) : new Color(0.75f, 0.88f, 0.98f, 0.8f * level));
+                mat.SetFloat("_Smoothness", real ? 0.82f : 0.98f);
             }
             else
             {

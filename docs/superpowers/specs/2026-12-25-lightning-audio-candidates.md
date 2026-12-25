@@ -1,7 +1,7 @@
-# Lightning audio candidates (waiting for approval)
+# Lightning audio candidates (approved 2026-12-25)
 
 Every sound page links Creative Commons 0 (checked on 2026-12-25). They were chosen by title and length;
-nobody has listened to them yet. The plan is to use Freesound's public high-quality previews, as for Fire.
+nobody has listened to them yet. Freesound's public high-quality previews are used, as for Fire.
 
 | Use | Sound | Author | Length | Link |
 |---|---|---|---|---|

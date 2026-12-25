@@ -26,6 +26,20 @@ namespace CyclingToWalking.HandSpells
 
         public static bool ShowDamageNumbers => lib == null || lib.showDamageNumbers;
 
+        /// <summary>
+        /// How much of a near surface (a ward) may be drawn at a world point: 0 in the middle of the view
+        /// or right at the eyes, 1 out toward the edge of the view.
+        /// </summary>
+        public static float ViewClear(Vector3 point)
+        {
+            var cam = Camera.main;
+            if (cam == null) return 1f;
+            Vector3 to = point - cam.transform.position;
+            float distance = to.magnitude;
+            float angle = Vector3.Angle(cam.transform.forward, to);
+            return Smooth(17f, 40f, angle) * Smooth(0.35f, 0.9f, distance);
+        }
+
         /// <summary>Drops every cached material when the library or the look changed since it was built.</summary>
         internal static void Sync()
         {
@@ -33,6 +47,7 @@ namespace CyclingToWalking.HandSpells
             builtLib = lib;
             builtRealistic = Realistic;
             fireBodyMat = null;
+            sparkMat = boltCore = boltHalo = ionMat = null;
             smokeMat = dustMat = flameMat = explosionMat = streakMat = dropletMat = sigilMat = emberMat = waterMat = null;
             VfxKit.ResetMaterials();
             RuneArt.SetLineScale(builtRealistic ? 0.55f : 1f);
@@ -319,8 +334,9 @@ namespace CyclingToWalking.HandSpells
         }
 
         /// <summary>Dust kicked outward along the surface (replaces the glowing shockwave ring).</summary>
-        public static void DustRing(Vector3 point, Vector3 normal, float radius)
+        public static void DustRing(Vector3 point, Vector3 normal, float radius, bool dry = false)
         {
+            // Dry (earth, wind): paler lit dust, or the ring reads as a black smudge under this sky.
             if (radius < 0.2f) return;
             if (normal.sqrMagnitude < 1e-4f) normal = Vector3.up;
             float k = Mathf.Clamp(radius * 0.5f, 0.45f, 1.6f);
@@ -328,10 +344,11 @@ namespace CyclingToWalking.HandSpells
             {
                 Count = Mathf.Clamp(Mathf.RoundToInt(10 + radius * 7f), 12, 36),
                 // Near-neutral: a tan dust goes olive under orange fire light.
-                ColorA = new Color(0.39f, 0.35f, 0.32f, 0.55f), ColorB = new Color(0.26f, 0.23f, 0.215f, 0.4f),
+                ColorA = dry ? new Color(0.56f, 0.52f, 0.46f, 0.6f) : new Color(0.39f, 0.35f, 0.32f, 0.55f),
+                ColorB = dry ? new Color(0.39f, 0.36f, 0.32f, 0.45f) : new Color(0.26f, 0.23f, 0.215f, 0.4f),
                 Speed = new Vector2(radius * 2f, radius * 2.8f), Size = new Vector2(0.55f, 1f) * k,
                 Life = new Vector2(0.9f, 1.8f), Gravity = -0.01f, Radius = radius * 0.2f, Drag = 3f, Noise = 0.2f,
-                Material = DustMat
+                Material = dry ? EarthDustMat : DustMat
             });
             var shape = ps.shape;
             shape.shapeType = ParticleSystemShapeType.Circle;
@@ -639,7 +656,7 @@ namespace CyclingToWalking.HandSpells
         {
             public Part Part;
             public ParticleSystem Ps;
-            public float Rate, Owed;
+            public float Rate, Owed, SizeMul = 1f;
         }
 
         private const int Strands = 3;
@@ -650,10 +667,14 @@ namespace CyclingToWalking.HandSpells
         private float height, scale, smokeOwed, emberOwed, clock;
         private float grow, thin;
         private Vector3 travel;
-        private bool fire, released;
+        private bool fire, released, storm;
         private Color colorA, colorB;
+        private int matter; // 0 = none of these, 1 = water, 2 = ice, 3/4 = dry dust, 5 = holy light
 
-        public static Whirl Spawn(Transform parent, float height, float scale, bool fire, Color a, Color b)
+        /// <param name="storm">Without fire: a dark dust column with a skirt on the ground and dust left behind.</param>
+        /// <param name="matter">1 = waterspout, 2 = blizzard column (colors are ignored).</param>
+        public static Whirl Spawn(Transform parent, float height, float scale, bool fire, Color a, Color b, bool storm = false,
+            int matter = 0)
         {
             var go = new GameObject("Whirl");
             go.transform.SetParent(parent, false);
@@ -663,6 +684,8 @@ namespace CyclingToWalking.HandSpells
             w.fire = fire;
             w.colorA = a;
             w.colorB = b;
+            w.storm = storm && !fire;
+            w.matter = matter;
             w.Build();
             return w;
         }
@@ -670,6 +693,90 @@ namespace CyclingToWalking.HandSpells
         private void Build()
         {
             float density = Mathf.Sqrt(scale);
+            if (matter == 5)
+            {
+                // Light: circling grains, thin luminous haze, no dark matter at all.
+                Add(Part.Body, VfxArt.HolyHazeMat, 45f * density, new Vector2(1f, 1.5f), colorA, colorB);
+                Grains(Part.Body, 190f * density, new Vector2(0.9f, 1.6f), 0.055f);
+                Grains(Part.Skirt, 80f * density, new Vector2(0.7f, 1.2f), 0.065f);
+                Add(Part.Dust, VfxArt.HolyHazeMat, 9f * density, new Vector2(1.2f, 1.8f), colorA, colorB);
+                return;
+            }
+            if (matter == 1)
+            {
+                // Waterspout: torn water carried round the column, spray at the foot, dull mist above.
+                Water(Part.Body, 130f * density, new Vector2(0.6f, 1f), 0.25f, 0.9f, 0.36f);
+                Water(Part.Body, 90f * density, new Vector2(0.6f, 0.9f), 0.7f, 1f, 0.09f);
+                Add(Part.Body, VfxArt.SmokeMat, 30f * density, new Vector2(0.8f, 1.2f), new Color(0.68f, 0.75f, 0.8f, 0.2f),
+                    new Color(0.4f, 0.47f, 0.54f, 0.15f));
+                Add(Part.Skirt, VfxArt.SprayMat, 45f * density, new Vector2(0.5f, 0.8f), new Color(0.92f, 0.96f, 1f, 0.8f),
+                    new Color(0.7f, 0.77f, 0.83f, 0.6f));
+                Add(Part.Dust, VfxArt.SprayMat, 14f * density, new Vector2(0.8f, 1.2f), new Color(0.8f, 0.86f, 0.9f, 0.6f),
+                    new Color(0.6f, 0.67f, 0.74f, 0.45f));
+                smoke = World(VfxArt.SmokeMat, new Vector2(1.6f, 2.8f), 0.02f);
+                VfxArt.Behind(smoke);
+                return;
+            }
+            if (matter == 2)
+            {
+                // Blizzard: mostly hard grains and clots of snow whipping round, very little fog.
+                Add(Part.Body, VfxArt.SmokeMat, 28f * density, new Vector2(0.8f, 1.2f), new Color(0.55f, 0.66f, 0.78f, 0.2f),
+                    new Color(0.26f, 0.35f, 0.47f, 0.18f));
+                Add(Part.Body, VfxArt.SprayMat, 85f * density, new Vector2(0.5f, 0.8f), new Color(0.9f, 0.95f, 1f, 0.8f),
+                    new Color(0.6f, 0.7f, 0.82f, 0.65f));
+                layers[layers.Count - 1].SizeMul = 0.45f;
+                Water(Part.Body, 330f * density, new Vector2(0.5f, 0.9f), 0.7f, 1f, 0.055f);
+                Water(Part.Skirt, 80f * density, new Vector2(0.5f, 0.8f), 0.7f, 1f, 0.09f);
+                Add(Part.Dust, VfxArt.SprayMat, 22f * density, new Vector2(0.8f, 1.2f), new Color(0.82f, 0.88f, 0.94f, 0.55f),
+                    new Color(0.55f, 0.64f, 0.74f, 0.4f));
+                layers[layers.Count - 1].SizeMul = 0.5f;
+                smoke = World(VfxArt.SprayMat, new Vector2(0.4f, 1f), 0.25f);
+                VfxArt.Behind(smoke);
+                VfxKit.AddNoise(smoke, 0.35f, 0.5f);
+                return;
+            }
+            if (storm && matter >= 3)
+            {
+                // Dry dust devil (3) or tornado (4): pale lit dust in the caller's colors.
+                float thick = matter == 3 ? 1f : 0.75f;
+                var foot = new Color(colorA.r, colorA.g, colorA.b, colorA.a * 1.3f);
+                Add(Part.Body, VfxArt.EarthDustMat, (matter == 3 ? 100f : 150f * thick) * density, new Vector2(0.9f, 1.3f), colorA, colorB);
+                if (matter == 3)
+                {
+                    // Earth: torn dust (later, broken frames of the sheet) with chips of stone whipping in it.
+                    var torn = layers[layers.Count - 1].Ps.textureSheetAnimation;
+                    torn.startFrame = new ParticleSystem.MinMaxCurve(0.3f, 0.6f);
+                    Add(Part.Body, VfxArt.GritMat, 150f * density, new Vector2(0.6f, 1f), new Color(0.75f, 0.64f, 0.5f), new Color(0.3f, 0.25f, 0.2f));
+                    var chips = layers[layers.Count - 1];
+                    chips.SizeMul = 0.11f;
+                    var sheet = chips.Ps.textureSheetAnimation;
+                    sheet.enabled = true;
+                    sheet.numTilesX = sheet.numTilesY = 2;
+                    sheet.animation = ParticleSystemAnimationType.WholeSheet;
+                    sheet.startFrame = new ParticleSystem.MinMaxCurve(0f, 0.99f);
+                    sheet.frameOverTime = new ParticleSystem.MinMaxCurve(0f);
+                    var whole = chips.Ps.sizeOverLifetime;
+                    whole.enabled = false;
+                }
+                Add(Part.Skirt,VfxArt.EarthDustMat, 36f * density, new Vector2(0.6f, 1f), foot, colorB);
+                Add(Part.Dust, VfxArt.EarthDustMat, 14f * density, new Vector2(1f, 1.5f), colorA, colorB);
+                smoke = World(VfxArt.EarthDustMat, new Vector2(1.6f, 3f), -0.01f);
+                VfxArt.Behind(smoke);
+                VfxKit.AddNoise(smoke, 0.35f, 0.5f);
+                return;
+            }
+            if (storm)
+            {
+                Add(Part.Body, VfxArt.SmokeMat, 170f * density,new Vector2(0.9f, 1.3f), colorA, colorB);
+                Add(Part.Skirt, VfxArt.DustMat, 40f * density, new Vector2(0.6f, 1f),
+                    new Color(0.27f, 0.23f, 0.2f, 0.75f), new Color(0.16f, 0.14f, 0.13f, 0.6f));
+                Add(Part.Dust, VfxArt.DustMat, 14f * density, new Vector2(1f, 1.5f),
+                    new Color(0.24f, 0.21f, 0.19f, 0.6f), new Color(0.14f, 0.12f, 0.12f, 0.45f));
+                smoke = World(VfxArt.SmokeMat, new Vector2(1.6f, 3f), -0.01f);
+                VfxArt.Behind(smoke);
+                VfxKit.AddNoise(smoke, 0.35f, 0.5f);
+                return;
+            }
             if (!fire)
             {
                 Add(Part.Body, VfxArt.SmokeMat, 100f * density, new Vector2(0.9f, 1.3f), colorA, colorB);
@@ -700,6 +807,22 @@ namespace CyclingToWalking.HandSpells
             if (transform.childCount > before) transform.GetChild(before).localPosition = Vector3.up * height * 0.45f;
         }
 
+        private void Grains(Part part, float rate, Vector2 life, float sizeMul)
+        {
+            Add(part, VfxArt.HolyGrainMat, rate, life, VfxArt.Gold(1f), VfxArt.Pale(0.8f));
+            var layer = layers[layers.Count - 1];
+            layer.SizeMul = sizeMul;
+            VfxKit.FadeOut(layer.Ps);
+        }
+
+        private void Water(Part part, float rate, Vector2 life, float foamA, float foamB, float sizeMul)
+        {
+            Add(part, VfxArt.WaterDropMat, rate, life, VfxArt.Wet(foamA), VfxArt.Wet(foamB));
+            var layer = layers[layers.Count - 1];
+            layer.SizeMul = sizeMul;
+            VfxArt.AsWater(layer.Ps);
+        }
+
         private void Add(Part part, Material mat, float rate, Vector2 life, Color a, Color b)
         {
             var ps = VfxKit.Emitter(transform, mat, 0f, life, Vector2.zero, Vector2.one, a, b, true);
@@ -710,7 +833,14 @@ namespace CyclingToWalking.HandSpells
             // Mirroring would also flip the lean.
             ps.GetComponent<ParticleSystemRenderer>().flip = Vector3.zero;
             if (part == Part.Dust) VfxArt.Behind(ps);
-            if (fire && (part == Part.Body || part == Part.Skirt))
+            if (storm)
+            {
+                // Only the dense middle of the smoke sheet, or the column is mostly thin air.
+                var sheet = ps.textureSheetAnimation;
+                sheet.startFrame = new ParticleSystem.MinMaxCurve(0.18f, 0.34f);
+                sheet.frameOverTime = new ParticleSystem.MinMaxCurve(1f, AnimationCurve.Linear(0f, 0f, 1f, 0.3f));
+            }
+            if (fire &&(part == Part.Body || part == Part.Skirt))
             {
                 // The sheet's own slow fade-in would leave the foot of the column empty.
                 var col = ps.colorOverLifetime;
@@ -797,10 +927,19 @@ namespace CyclingToWalking.HandSpells
                     l.Ps.Emit(n);
                 }
                 int count = l.Ps.GetParticles(Buffer);
-                for (int i = 0; i < count; i++) Place(l.Part, ref Buffer[i], camRight);
+                for (int i = 0; i < count; i++)
+                {
+                    float spun = Buffer[i].rotation;
+                    Place(l.Part, ref Buffer[i], camRight);
+                    if (matter == 0 || matter == 4 || matter == 3 && l.SizeMul == 1f) continue;
+                    Buffer[i].startSize *= l.SizeMul;
+                    Buffer[i].rotation = spun; // water and ice have no up
+                }
                 l.Ps.SetParticles(Buffer, count);
             }
             if (!released && fire) Wake(dt);
+            if (!released && storm) Cloud(dt);
+            if (!released && (matter == 1 || matter == 2)) Mantle(dt);
         }
 
         /// <summary>Sideways offset of the column at height fraction h: it trails the travel and sways.</summary>
@@ -848,6 +987,7 @@ namespace CyclingToWalking.HandSpells
                     size *= 0.85f;
                 }
                 size *= shrink;
+                if (storm) size *= 1.55f;
                 // Tongues are pushed down at the foot: the sheet has an empty margin under the flame.
                 y = lift + h * (top - lift * 0.5f) + size * (part == Part.Body ? Mathf.Lerp(-0.08f, 0.12f, h * 4f) : 0f);
                 rise = 1.3f * Mathf.Pow(Mathf.Max(u, 0.05f), 0.3f) * top / life;
@@ -881,6 +1021,41 @@ namespace CyclingToWalking.HandSpells
                 float side = Vector3.Dot(tangent, camRight) * r * omega;
                 float lean = Mathf.Clamp(Mathf.Atan2(side, rise) * Mathf.Rad2Deg, -28f, 28f);
                 p.rotation = lean + (Hash(seed, 8) - 0.5f) * 14f;
+            }
+        }
+
+        /// <summary>Dark cloud spilling from the top of a storm column.</summary>
+        private void Cloud(float dt)
+        {
+            float top = Mathf.Max(0.3f, height * grow);
+            smokeOwed += 14f * Mathf.Sqrt(scale) * grow * (1f - thin) * dt;
+            while (smokeOwed >= 1f)
+            {
+                smokeOwed -= 1f;
+                Spit(smoke, Random.Range(0.8f, 1.1f), top, new Vector2(1f, 2.2f), new Vector2(0f, 0.4f), new Vector2(1.6f, 2.8f) * scale,
+                    Color.Lerp(colorA, colorB, Random.value));
+            }
+        }
+
+        /// <summary>The dull cloud of mist or snow spilling off the top of a water or ice column.</summary>
+        private void Mantle(float dt)
+        {
+            float top = Mathf.Max(0.3f, height * grow);
+            smokeOwed += (matter == 2 ? 30f : 12f) * Mathf.Sqrt(scale) * grow * (1f - thin) * dt;
+            if (matter == 2 && Random.value < 14f * dt * grow * (1f - thin))
+            {
+                // Lumps of broken ice torn out of the column.
+                float a = Random.value * Mathf.PI * 2f, h = Random.Range(0.1f, 0.8f);
+                var radial = new Vector3(Mathf.Cos(a), 0f, Mathf.Sin(a));
+                VfxArt.IceChips(transform.position + Bend(h) + radial * ColumnRadius(h) * 0.7f + Vector3.up * h * top,
+                    new Vector3(-radial.z, 0.3f, radial.x), 2, new Vector2(3f, 7f), new Vector2(0.06f, 0.2f), 20f, 0.1f);
+            }
+            while (smokeOwed >= 1f)
+            {
+                smokeOwed -= 1f;
+                Color c = matter == 1 ? new Color(0.45f, 0.53f, 0.6f, 0.35f) : new Color(0.68f, 0.76f, 0.83f, 0.42f);
+                Spit(smoke, Random.Range(0.75f, 1.1f), top, new Vector2(1f, 2.4f), new Vector2(0f, 0.4f), new Vector2(1.2f, 2.4f) * scale,
+                    c * Random.Range(0.85f, 1.05f));
             }
         }
 

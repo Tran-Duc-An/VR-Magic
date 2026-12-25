@@ -32,10 +32,32 @@ namespace CyclingToWalking.HandSpells
         protected Color GlowLdr => VfxKit.Ldr(Glow);
         protected Color AccentLdr => VfxKit.Ldr(AccentGlow);
 
+        /// <summary>Electric element in the realistic look: discharges instead of glows.</summary>
+        protected bool Volt => VfxArt.Volt(Env);
+        /// <summary>Water in the realistic look: refraction and foam instead of glows.</summary>
+        protected bool Aqua => VfxArt.Aqua(Env);
+        /// <summary>Ice in the realistic look: broken ice and cold vapour instead of glows.</summary>
+        protected bool Frost => VfxArt.Frost(Env);
+        /// <summary>Water or ice in the realistic look: they give off no light of their own.</summary>
+        protected bool Liquid => Aqua || Frost;
+        /// <summary>Plain stone in the realistic look: broken rock and dust, no glow.</summary>
+        protected bool Terra => VfxArt.Terra(Env);
+        /// <summary>Plain wind in the realistic look: refraction and carried matter, no glow.</summary>
+        protected bool Gale => VfxArt.Gale(Env);
+        /// <summary>Stone or wind in the realistic look: they give off no light of their own.</summary>
+        protected bool Inert => Terra || Gale;
+        /// <summary>Plain Light in the realistic look: shafts, grains and haze (see VfxArtLight).</summary>
+        protected bool Holy => VfxArt.Holy(Env);
+
         public void Init(SpellSpec spec, SpellCaster caster)
         {
             Spec = spec;
             Caster = caster;
+            if (Holy)
+            {
+                VfxArt.TintHoly(El);
+                HolyLights.Dim(1.2f);
+            }
             StartCoroutine(RunThenDie());
         }
 
@@ -52,6 +74,62 @@ namespace CyclingToWalking.HandSpells
         protected void ReleaseBurst(Vector3 pos, Vector3 dir, float countScale = 1f)
         {
             bool real = VfxArt.Realistic;
+            if (Holy)
+            {
+                CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
+                VfxArt.HolyGather(pos, P * countScale);
+                Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
+                return;
+            }
+            if (Volt)
+            {
+                CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
+                var snap = BoltSpec.Default(GlowLdr);
+                snap.Width = 0.0018f; // at arm's length from the eyes
+                snap.Branches = 1;
+                snap.Afterglow = 0.07f;
+                for (int i = 0; i < 4; i++)
+                {
+
+                    LightningBolt.Fire(pos, pos + (dir.normalized * 0.7f + Random.insideUnitSphere).normalized * 0.11f * countScale, snap);
+                }
+                Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
+                return;
+            }
+            if (Liquid)
+            {
+                CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
+                // Thrown off the hand: small, short, well ahead of the eyes.
+                if (Aqua) VfxArt.Drops(pos + dir.normalized * 0.1f, dir, Mathf.RoundToInt(10 * P * countScale), new Vector2(1f, 3.5f),
+                    new Vector2(0.012f, 0.03f), new Vector2(0.25f, 0.55f), 28f, 0.05f, 0.4f, 0.025f, 1.2f);
+                else
+                {
+                    VfxArt.IceGrains(pos + dir.normalized * 0.1f, dir, Mathf.RoundToInt(12 * P * countScale), new Vector2(1f, 4f), 26f, 0.05f);
+                    VfxArt.Vapour(pos + dir.normalized * 0.25f, 2, 0.05f, new Vector2(0.12f, 0.28f), new Vector2(0.2f, 0.8f), 0.3f, 0.03f);
+                }
+                Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
+                return;
+            }
+            if (Inert)
+            {
+                CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
+                Vector3 front = pos + dir.normalized * 0.15f;
+                if (Terra)
+                {
+                    VfxArt.Grit(front, dir, Mathf.RoundToInt(12 * P * countScale), new Vector2(1f, 3.5f), new Vector2(0.008f, 0.022f),
+                        new Vector2(0.3f, 0.6f), 30f, 0.05f);
+                    VfxArt.Dust(front + dir.normalized * 0.15f, dir, 3, new Vector2(0.3f, 1.2f), new Vector2(0.1f, 0.24f),
+                        new Vector2(0.4f, 0.9f), 35f, 0.05f, 0.6f);
+                }
+                else
+                {
+                    VfxArt.Air(front + dir.normalized * 0.2f, dir, 3, new Vector2(1f, 4f), new Vector2(0.15f, 0.35f), new Vector2(0.2f, 0.4f), 20f, 0.05f);
+                    VfxArt.Wisps(front, dir, Mathf.RoundToInt(5 * P * countScale), new Vector2(2f, 6f), new Vector2(0.04f, 0.1f),
+                        new Vector2(0.2f, 0.45f), 24f, 0.06f, 0.4f, 3f, 0.6f);
+                }
+                Sound(SfxKind.Whoosh, pos, 0.55f, 1.25f);
+                return;
+            }
             FlashLight.Spawn(pos, Glow, (real ? 4f : 2.2f) * P, (real ? 6f : 3f) * S, real ? 0.25f : 0.12f);
             CastCircle(pos, Spec.Direction.sqrMagnitude > 0.01f ? Spec.Direction : dir);
             // Snap: a few hard glints thrown forward, falling quickly.
@@ -80,8 +158,11 @@ namespace CyclingToWalking.HandSpells
                 r *= 0.3f;
                 life = Mathf.Min(life, 0.25f);
             }
-            var c = MagicCircle.Spawn(pos + facing.normalized * 0.06f, Quaternion.LookRotation(facing), r, GlowLdr, AccentLdr, life);
+            var c = MagicCircle.Spawn(pos + facing.normalized * 0.06f, Quaternion.LookRotation(facing), r,
+                Liquid || Inert || Holy ? Sigil(1f) : GlowLdr, Liquid || Inert || Holy ? Sigil(1f) : AccentLdr, life);
             if (real) c.AutoFade = 0.25f;
+            // A tinted lamp at the hand makes stone and water near it glow: matter is lit by the scene only.
+            if (Holy || Inert || Liquid && real) c.RemoveLight();
             c.Release();
             return c;
         }
@@ -90,10 +171,14 @@ namespace CyclingToWalking.HandSpells
         protected MagicCircle GroundCircle(Vector3 point, float radius, float life = 1.2f)
         {
             var c = MagicCircle.Spawn(point + Vector3.up * 0.03f, Quaternion.LookRotation(Vector3.up, Vector3.forward),
-                Mathf.Max(0.3f, radius), GlowLdr, AccentLdr, life);
+                Mathf.Max(0.3f, radius), Liquid || Inert || Holy ? Sigil(0.45f) : GlowLdr, Liquid || Inert || Holy ? Sigil(0.45f) : AccentLdr, life);
+            if (Holy) c.RemoveLight();
             c.Release();
             return c;
         }
+
+        private Color Sigil(float alpha) => Holy ? VfxArt.HolySigil(alpha * 0.75f) : Terra ? new Color(0.42f, 0.34f, 0.24f, alpha * 0.8f)
+            : Gale ? new Color(0.48f, 0.5f, 0.5f, alpha * 0.7f) : VfxArt.PaleSigil(alpha);
 
         /// <summary>The big moment: hit-stop, flash, ring, sparks, debris, smoke, sound, damage.</summary>
         protected void Impact(Vector3 point, Vector3 normal, float radius, float damage, float push, float weight = 1f)
@@ -101,13 +186,22 @@ namespace CyclingToWalking.HandSpells
             Caster.Hitstop((0.035f + 0.02f * P) * weight);
             // Blinding snap, then a longer warm afterglow that dies away.
             bool real = VfxArt.Realistic; // stronger and wider, so the surroundings visibly take the light
-            FlashLight.Spawn(point + normal * 0.5f, Glow, (real ? 9f : 4.5f) * P * weight, (real ? 11f : 7f) * S * weight, real ? 0.3f : 0.2f);
-            FlashLight.Spawn(point + normal * 0.5f, Glow * 0.5f, (real ? 5f : 1.6f) * P * weight, (real ? 9f : 5f) * S * weight, real ? 2.6f : 1.1f);
-            Shockwave(point + normal * 0.04f, normal, Glow, radius * 1.4f, 0.4f);
-            Sparks(point, normal, Mathf.RoundToInt(30 * P * weight), 7f * weight);
-            Debris(point, normal, Mathf.RoundToInt(14 * weight * S), 4.5f * weight);
-            Smoke(point, Mathf.RoundToInt(7 * weight), 1.1f * S * weight);
-            if (Spec.Accent != null)
+            bool volt = Volt; // its own strikes carry the light: hard, short, then dark
+            bool liquid = Liquid || Inert;
+            bool holy = Holy; // its bloom (see ElementFlourish) is light, haze and grains: nothing else
+            if (!volt && !liquid && !holy)
+            {
+                FlashLight.Spawn(point + normal * 0.5f, Glow,(real ? 9f : 4.5f) * P * weight, (real ? 11f : 7f) * S * weight, real ? 0.3f : 0.2f);
+                FlashLight.Spawn(point + normal * 0.5f, Glow * 0.5f, (real ? 5f : 1.6f) * P * weight, (real ? 9f : 5f) * S * weight, real ? 2.6f : 1.1f);
+            }
+            if (!holy)
+            {
+                Shockwave(point + normal * 0.04f, normal, Glow, radius * (volt ? 0.6f : 1.4f), 0.4f);
+                Sparks(point, normal, Mathf.RoundToInt(30 * P * weight), 7f * weight);
+                Debris(point, normal, Mathf.RoundToInt(14 * weight * S), 4.5f * weight);
+                if (!volt && !liquid) Smoke(point, Mathf.RoundToInt(7 * weight), 1.1f * S * weight);
+            }
+            if (Spec.Accent != null && !holy)
                 Sparks(point, normal, Mathf.RoundToInt(18 * P * weight), 5f * weight, AccentLdr);
 
             // Explosive elements blow up bigger than the technique's own radius.
@@ -173,7 +267,8 @@ namespace CyclingToWalking.HandSpells
                 Motes(point + normal * 0.2f, up, Mathf.RoundToInt(16 * w), new Color(1f, 0.7f, 0.3f), new Color(1f, 0.35f, 0.1f),
                     radius * 0.4f, 0.9f, -0.08f, true);
             }
-            if ((env & EnvFlags.Wet) != 0)
+            if (VfxArt.Aqua(env)) VfxArt.Splash(point, normal, radius, w);
+            else if ((env & EnvFlags.Wet) != 0)
             {
                 Color wa = VfxKit.Ldr(Color.Lerp(El.core, Color.white, 0.5f), 0.9f), wb = VfxKit.Ldr(El.glow, 0.7f);
                 VfxKit.Burst(point, up, new BurstSpec
@@ -189,7 +284,8 @@ namespace CyclingToWalking.HandSpells
                     Gravity = -0.02f, ConeAngle = 70f, Radius = radius * 0.4f, Drag = 2f, Noise = 0.3f, Material = VfxArt.SmokeMat
                 });
             }
-            if ((env & EnvFlags.Cold) != 0)
+            if (VfxArt.Frost(env)) VfxArt.IceImpact(point, normal, radius, w);
+            else if ((env & EnvFlags.Cold) != 0)
             {
                 var ice = VfxKit.Burst(point, up, new BurstSpec
                 {
@@ -208,7 +304,8 @@ namespace CyclingToWalking.HandSpells
                 Motes(point + normal * 0.3f, up, Mathf.RoundToInt(14 * w), Color.white, new Color(0.65f, 0.82f, 1f),
                     radius * 0.5f, 0.6f, 0.02f, false);
             }
-            if ((env & EnvFlags.Shock) != 0)
+            if (VfxArt.Volt(env)) VfxArt.ShockImpact(point, normal, radius, w, P, GlowLdr);
+            else if ((env & EnvFlags.Shock) != 0)
             {
                 Color c = GlowLdr;
                 int arcs = Mathf.RoundToInt(Mathf.Clamp(3f * w, 2f, 7f));
@@ -219,7 +316,8 @@ namespace CyclingToWalking.HandSpells
                     LightningArc.Spawn(point + normal * 0.3f, end, c, Random.Range(0.12f, 0.25f));
                 }
             }
-            if ((env & EnvFlags.Solid) != 0)
+            if (VfxArt.Terra(env)) VfxArt.EarthImpact(point, normal, radius, w);
+            else if ((env & EnvFlags.Solid) != 0)
             {
                 VfxKit.Burst(point, up, new BurstSpec
                 {
@@ -228,7 +326,8 @@ namespace CyclingToWalking.HandSpells
                     Gravity = 0.05f, ConeAngle = 80f, Radius = radius * 0.4f, Drag = 2.5f, Noise = 0.3f, Material = VfxArt.DustMat
                 });
             }
-            if ((env & EnvFlags.Gust) != 0)
+            if (VfxArt.Gale(env)) VfxArt.WindImpact(point, normal, radius, w);
+            else if ((env & EnvFlags.Gust) != 0)
             {
                 var swirl = VfxKit.Burst(point + normal * 0.3f, up, new BurstSpec
                 {
@@ -243,7 +342,8 @@ namespace CyclingToWalking.HandSpells
                 vel.orbitalY = new ParticleSystem.MinMaxCurve(4f, 7f);
                 vel.orbitalZ = new ParticleSystem.MinMaxCurve(0f, 0f);
             }
-            if ((env & EnvFlags.Radiant) != 0)
+            if (VfxArt.Holy(env)) VfxArt.HolyBloom(point, normal, radius, P, weight);
+            else if ((env & EnvFlags.Radiant) != 0)
             {
                 VfxKit.Burst(point, up, new BurstSpec
                 {
@@ -319,9 +419,27 @@ namespace CyclingToWalking.HandSpells
 
         protected void Shockwave(Vector3 pos, Vector3 normal, Color color, float radius, float duration)
         {
+            if (Holy)
+            {
+                if (radius >= 0.3f)
+                    VfxArt.HolyHaze(pos, normal, Mathf.Clamp(Mathf.RoundToInt(radius * 3f), 3, 10), new Vector2(radius * 0.6f, radius * 1.6f),
+                        new Vector2(0.5f, 1.1f), new Vector2(0.7f, 1.4f), 85f, radius * 0.2f, 0.14f);
+                return;
+            }
+            if (Liquid)
+            {
+                // No dust: water and ice push out spray or cold air instead.
+                if (radius < 0.3f) return;
+                if (Aqua) VfxArt.Spray(pos, normal, Mathf.Clamp(Mathf.RoundToInt(radius * 3f), 3, 12), new Vector2(radius, radius * 2.5f),
+                    new Vector2(0.3f, 0.7f), new Vector2(0.35f, 0.7f), 85f, radius * 0.2f, 0.6f);
+                else VfxArt.Vapour(pos, Mathf.Clamp(Mathf.RoundToInt(radius * 3f), 3, 10), radius * 0.2f, new Vector2(0.4f, 0.9f),
+                    new Vector2(radius, radius * 2f), 0.28f, 0.02f, 88f);
+                return;
+            }
             if (VfxArt.Realistic)
             {
-                VfxArt.DustRing(pos, normal, radius);
+                VfxArt.DustRing(pos, normal, radius, Inert);
+                if (Gale) DriftingMist.Disturb(pos, radius * 2f, 2f, 0.4f);
                 return;
             }
             // A faint, broken ring of displaced air plus a rolling dust skirt: no solid expanding disc.
@@ -352,6 +470,40 @@ namespace CyclingToWalking.HandSpells
 
         protected void Sparks(Vector3 pos, Vector3 dir, int count, float speed, Color? tint = null)
         {
+            if (Holy)
+            {
+                VfxArt.HolyGrains(pos, dir, Mathf.CeilToInt(count * 0.4f), new Vector2(speed * 0.15f, speed * 0.55f), new Vector2(0.01f, 0.028f),
+                    new Vector2(0.6f, 1.6f), 70f, 0.1f);
+                return;
+            }
+            if (Volt)
+            {
+                VfxArt.SparkSpray(pos, dir, Mathf.CeilToInt(count * 0.4f), speed);
+                return;
+            }
+            if (Aqua)
+            {
+                VfxArt.Drops(pos, dir, Mathf.CeilToInt(count * 0.6f), new Vector2(speed * 0.3f, speed * 0.9f), new Vector2(0.015f, 0.045f),
+                    new Vector2(0.35f, 0.9f), 70f, 0.1f, 0.55f, 0.025f, 1.3f);
+                return;
+            }
+            if (Frost)
+            {
+                VfxArt.IceGrains(pos, dir, Mathf.CeilToInt(count * 0.6f), new Vector2(speed * 0.3f, speed), 70f, 0.1f, 1f);
+                return;
+            }
+            if (Terra)
+            {
+                VfxArt.Grit(pos, dir, Mathf.CeilToInt(count * 0.5f), new Vector2(speed * 0.3f, speed), new Vector2(0.015f, 0.05f),
+                    new Vector2(0.35f, 0.9f), 65f, 0.1f);
+                return;
+            }
+            if (Gale)
+            {
+                VfxArt.Wisps(pos, dir, Mathf.CeilToInt(count * 0.25f), new Vector2(speed * 0.5f, speed * 1.5f), new Vector2(0.06f, 0.18f),
+                    new Vector2(0.2f, 0.5f), 75f, 0.1f, 0.45f, 3f, 1f);
+                return;
+            }
             float rise = -0.25f * El.upwardDrift;
             bool real = VfxArt.Realistic; // sparse, dimmer, cooling
             if (real)
@@ -371,7 +523,17 @@ namespace CyclingToWalking.HandSpells
 
         protected void Debris(Vector3 pos, Vector3 dir, int count, float speed)
         {
-            if (count <= 0) return;
+            if (count <= 0 || Holy) return; // light throws no stones
+            if (Terra)
+            {
+                VfxArt.Gravel(pos, dir, count, new Vector2(speed * 0.4f, speed), new Vector2(0.035f, 0.12f), 55f);
+                return;
+            }
+            if (Gale)
+            {
+                VfxArt.Litter(pos, dir, count, new Vector2(speed * 0.4f, speed * 1.2f), 60f, 0.2f);
+                return;
+            }
             bool solid = El.solidDebris;
             Color a = solid ? El.debrisColor : GlowLdr;
             Color b = solid ? El.debrisColor * 0.6f : AccentLdr;
@@ -379,7 +541,7 @@ namespace CyclingToWalking.HandSpells
             {
                 // Whatever the spell, what flies off the floor is stone, not light.
                 solid = true;
-                count = Mathf.CeilToInt(count * 0.6f);
+                count = Mathf.CeilToInt(count * (Liquid ? 0.25f : 0.6f));
                 a = new Color(0.45f, 0.4f, 0.35f);
                 b = new Color(0.2f, 0.18f, 0.16f);
             }
@@ -397,6 +559,24 @@ namespace CyclingToWalking.HandSpells
         protected void Smoke(Vector3 pos, int count, float size)
         {
             if (count <= 0) return;
+            if (Holy)
+            {
+                VfxArt.HolyHaze(pos, Vector3.up, count, new Vector2(0.1f, 0.6f), new Vector2(size * 0.6f, size * 1.3f), new Vector2(1.2f, 2.4f),
+                    80f, 0.3f * size, 0.12f);
+                return;
+            }
+            if (Inert)
+            {
+                VfxArt.Dust(pos, Vector3.up, count, new Vector2(0.3f, 1.4f), new Vector2(size * 0.6f, size * 1.4f), new Vector2(1.6f, 3.4f),
+                    80f, 0.3f * size, Gale ? 0.5f : 0.85f);
+                return;
+            }
+            if (Liquid)
+            {
+                VfxArt.Vapour(pos, count, 0.3f * size, new Vector2(size * 0.6f, size * 1.3f), new Vector2(0.3f, 1.2f),
+                    Frost ? 0.32f : 0.18f, Frost ? 0.025f : -0.01f);
+                return;
+            }
             bool dusty = El.solidDebris || Tr.Solid;
             // Lit, alpha-blended: dust or a pale mist lightly tinted by the spell, never an additive blob.
             Color a = dusty ? new Color(0.45f, 0.4f, 0.33f, 0.55f) : Color.Lerp(new Color(0.55f, 0.56f, 0.6f, 0.4f), VfxKit.Ldr(Glow, 0.4f), 0.25f);
@@ -418,6 +598,18 @@ namespace CyclingToWalking.HandSpells
 
         protected ParticleSystem Embers(Transform parent, float rate, float size = 0.06f)
         {
+            if (Holy) return VfxArt.HolyGrainEmitter(parent, rate * 0.3f, new Vector2(0.6f, 1.6f), new Vector2(0.05f, 0.5f),
+                new Vector2(size * 0.15f, size * 0.38f), 0.12f * S, 0.12f);
+            // Water sheds drops and ice sheds grains: both fall.
+            if (Aqua) return VfxArt.DropEmitter(parent, rate * 0.35f, new Vector2(0.35f, 0.8f), new Vector2(0.2f, 1.2f),
+                new Vector2(size * 0.3f, size * 0.8f), 0.4f, 0.12f * S, 1.1f, 0.02f);
+            if (Frost) return VfxArt.DropEmitter(parent, rate * 0.35f, new Vector2(0.3f, 0.7f), new Vector2(0.2f, 1.2f),
+                new Vector2(size * 0.2f, size * 0.45f), 0.95f, 0.12f * S, 0.7f, 0.015f);
+            // Stone sheds gravel and wind drags threads of dust.
+            if (Terra) return VfxArt.GritEmitter(parent, rate * 0.35f, new Vector2(0.35f, 0.8f), new Vector2(0.2f, 1f),
+                new Vector2(size * 0.25f, size * 0.7f), 0.12f * S);
+            if (Gale) return VfxArt.WispEmitter(parent, rate * 0.12f, new Vector2(0.25f, 0.55f), new Vector2(0.2f, 1.2f),
+                new Vector2(size * 1.2f, size * 2.6f), 0.14f * S, 0.35f);
             bool real = VfxArt.Realistic;
             if (real)
             {
@@ -425,10 +617,13 @@ namespace CyclingToWalking.HandSpells
                 rate *= hot ? 0.5f : 0.3f;
                 size *= hot ? 0.65f : 0.55f;
             }
-            var ps = VfxKit.Emitter(parent, real ? VfxArt.EmberMat : VfxKit.Hot, rate, real ? new Vector2(0.6f, 1.6f) : new Vector2(0.35f, 0.8f),
-                new Vector2(0.2f, 1.2f), new Vector2(size * 0.5f, size), CoreLdr, GlowLdr, false, 0.12f * S);
+            bool volt = Volt; // falling hot sparks rather than floating motes
+            var ps = VfxKit.Emitter(parent, volt ? VfxArt.SparkMat : real ? VfxArt.EmberMat : VfxKit.Hot, volt ? rate * 0.35f : rate,
+                real ? new Vector2(0.6f, 1.6f) : new Vector2(0.35f, 0.8f),
+                new Vector2(0.2f, 1.2f), new Vector2(size * 0.5f, size) * (volt ? 0.6f : 1f), volt ? Color.white : CoreLdr,
+                volt ? new Color(1f, 0.8f, 0.55f) : GlowLdr, false, 0.12f * S);
             var main = ps.main;
-            main.gravityModifier = El.solidDebris ? 0.8f : -0.15f * El.upwardDrift;
+            main.gravityModifier = volt ? 1.2f : El.solidDebris ? 0.8f : -0.15f * El.upwardDrift;
             VfxKit.AddNoise(ps, El.turbulence);
             return ps;
         }
@@ -450,6 +645,10 @@ namespace CyclingToWalking.HandSpells
             tr.shadowCastingMode = UnityEngine.Rendering.ShadowCastingMode.Off;
             tr.receiveShadows = false;
             tr.numCapVertices = 4;
+            // Electricity never leaves a smooth curve: its trails are jagged arcs (ArcWake).
+            if (Volt) tr.enabled = false;
+            // Water and ice leave drops, grains and vapour behind, never a streak of light.
+            if (Liquid || Inert || Holy) tr.enabled = false;
             return tr;
         }
 
@@ -463,6 +662,9 @@ namespace CyclingToWalking.HandSpells
             l.intensity = VfxArt.Realistic ? intensity * 2f : intensity;
             l.range = VfxArt.Realistic ? range * 1.8f : range;
             l.shadows = LightShadows.None;
+            if (Volt) go.AddComponent<LightningFeed>();
+            if (Holy) go.AddComponent<HolyFeed>();
+            if (Liquid || Inert) l.enabled = false;
             return l;
         }
 
@@ -508,6 +710,8 @@ namespace CyclingToWalking.HandSpells
         protected void HitTarget(IDamageable d, float amount, Vector3 push)
         {
             SpellHits.Apply(d, amount * Tr.DamageMul, push * Tr.KnockbackMul, El, Tr);
+            if (Volt) VfxArt.CrawlTarget(d, 0.7f, GlowLdr);
+            if (Frost) VfxArt.FrostCling(d, 4f);
         }
 
         /// <summary>Lightning-like: jumps from target to the nearest unhit target.</summary>

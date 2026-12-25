@@ -41,6 +41,8 @@ namespace CyclingToWalking.HandSpells
             public Light Light;
             public MagicCircle Circle;
             public AudioLoop Hum;
+            public ParticleSystem[] Matter;
+            public int MatterKind = -1;
         }
 
         private readonly HandFx[] fx = new HandFx[2];
@@ -136,6 +138,7 @@ namespace CyclingToWalking.HandSpells
                 var ae = f.Aura.emission;
                 if (!active)
                 {
+                    StopMatter(f);
                     em.rateOverTime = 0f;
                     ae.rateOverTime = 0f;
                     f.Light.intensity = Mathf.MoveTowards(f.Light.intensity, 0f, Time.unscaledDeltaTime * 10f);
@@ -175,7 +178,153 @@ namespace CyclingToWalking.HandSpells
                 // realistic one is held further out and much weaker.
                 f.Light.transform.position = f.Root.position + (real ? palmNormal * 0.14f : Vector3.zero);
                 if (real) f.Light.intensity *= 0.018f;
+                if (Matter(f, el, charged ? 1f : p))
+                {
+                    em.rateOverTime = 0f;
+                    ae.rateOverTime = 0f;
+                }
+                if (el != null && VfxArt.Volt(ElementEnv.Of(el)))
+                {
+                    // Lightning gathers as hair-thin arcs between the fingers: no motes, no aura, no wash.
+                    em.rateOverTime = 0f;
+                    ae.rateOverTime = 0f;
+                    FingerArcs((HandSide)i, glow, charged ? 1f : p, f);
+                }
             }
+        }
+
+        private static void StopMatter(HandFx f)
+        {
+            if (f.Matter == null) return;
+            foreach (var ps in f.Matter)
+            {
+                if (ps == null) continue;
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+            }
+        }
+
+        /// <summary>
+        /// Realistic Light, Water, Earth and Wind: small dim matter of the element drawn to the hand,
+        /// in systems of their own, in place of the motes and the glow. False for any other element.
+        /// </summary>
+        private bool Matter(HandFx f, ElementDef el, float charge)
+        {
+            var env = el != null ? ElementEnv.Of(el) : EnvFlags.None;
+            int kind = VfxArt.Holy(env) ? 0 : VfxArt.Aqua(env) ? 1 : VfxArt.Terra(env) ? 2 : VfxArt.Gale(env) ? 3 : -1;
+            if (kind != f.MatterKind)
+            {
+                if (f.Matter != null)
+                    foreach (var ps in f.Matter)
+                        if (ps != null) Destroy(ps.gameObject);
+                f.Matter = null;
+                f.MatterKind = kind;
+                if (kind >= 0) f.Matter = BuildMatter(f.Root, el, kind);
+            }
+            if (kind < 0) return false;
+            float[] rate = kind == 0 ? new[] { 46f, 0f } : kind == 1 ? new[] { 26f, 7f } : kind == 2 ? new[] { 30f, 8f } : new[] { 34f, 0f };
+            for (int i = 0; i < f.Matter.Length; i++)
+            {
+                var em = f.Matter[i].emission;
+                em.rateOverTime = rate[i] * Mathf.Lerp(0.3f, 1f, charge);
+            }
+            // Only light itself lights the hand, faintly and steadily.
+            f.Light.intensity = kind == 0 ? 0.03f * charge : 0f;
+            return true;
+        }
+
+        private static ParticleSystem[] BuildMatter(Transform root, ElementDef el, int kind)
+        {
+            ParticleSystem Inward(Material mat, float speed, float life, float radius, float sizeMin, float sizeMax, Color a, Color b)
+            {
+                var ps = VfxKit.NewSystem("Matter", mat, root);
+                var main = ps.main;
+                main.loop = true;
+                main.simulationSpace = ParticleSystemSimulationSpace.Local;
+                main.startLifetime = new ParticleSystem.MinMaxCurve(life * 0.8f, life * 1.2f);
+                main.startSpeed = -speed; // spawn on a sphere, fly inward
+                main.startSize = new ParticleSystem.MinMaxCurve(sizeMin, sizeMax);
+                main.startColor = new ParticleSystem.MinMaxGradient(a, b);
+                var shape = ps.shape;
+                shape.enabled = true;
+                shape.shapeType = ParticleSystemShapeType.Sphere;
+                shape.radius = radius;
+                shape.radiusThickness = 0.3f;
+                var em = ps.emission;
+                em.rateOverTime = 0f;
+                VfxKit.FadeOut(ps);
+                ps.Play();
+                return ps;
+            }
+
+            switch (kind)
+            {
+                case 0: // golden grains
+                    VfxArt.TintHoly(el);
+                    return new[] { Inward(VfxArt.HolyGrainMat, 0.45f, 0.38f, 0.17f, 0.005f, 0.011f,
+                        new Color(1f, 0.68f, 0.28f, 0.75f), new Color(1f, 0.8f, 0.45f, 0.55f)) };
+                case 1: // droplets and mist
+                    var drops = Inward(VfxArt.WaterDropMat, 0.4f, 0.4f, 0.16f, 0.006f, 0.013f, VfxArt.Wet(0.2f), VfxArt.Wet(0.55f));
+                    VfxArt.AsWater(drops);
+                    var mist = Inward(VfxArt.SmokeMat, 0.2f, 0.55f, 0.11f, 0.06f, 0.11f,
+                        new Color(0.75f, 0.8f, 0.85f, 0.3f), new Color(0.65f, 0.72f, 0.8f, 0.18f));
+                    return new[] { drops, mist };
+                case 2: // dust and grit
+                    var grit = VfxArt.GritEmitter(root, 0f, new Vector2(0.34f, 0.5f), Vector2.zero, new Vector2(0.008f, 0.018f), 0.15f, 0f);
+                    var gm = grit.main;
+                    gm.simulationSpace = ParticleSystemSimulationSpace.Local;
+                    gm.startSpeed = -0.35f;
+                    var dust = Inward(VfxArt.EarthDustMat, 0.18f, 0.55f, 0.11f, 0.055f, 0.1f,
+                        new Color(0.5f, 0.42f, 0.33f, 0.38f), new Color(0.4f, 0.34f, 0.28f, 0.22f));
+                    return new[] { grit, dust };
+                default: // faint streaks of moving air
+                    var air = Inward(VfxKit.Soft, 0.55f, 0.32f, 0.19f, 0.01f, 0.018f,
+                        new Color(0.85f, 0.88f, 0.9f, 0.75f), new Color(0.7f, 0.75f, 0.8f, 0.45f));
+                    var swirl = air.velocityOverLifetime;
+                    swirl.enabled = true;
+                    swirl.space = ParticleSystemSimulationSpace.Local;
+                    swirl.orbitalX = 0f;
+                    swirl.orbitalY = 3.5f;
+                    swirl.orbitalZ = 2f;
+                    VfxKit.Stretch(air, 0.12f, 2.5f);
+                    return new[] { air };
+            }
+        }
+
+        private HandVisualizer hands;
+        private readonly Vector3[] tips = new Vector3[5];
+        private float nextArc;
+
+        private void FingerArcs(HandSide side, Color color, float charge, HandFx f)
+        {
+            if (Time.time >= nextArc)
+            {
+                nextArc = Time.time + Mathf.Lerp(0.16f, 0.05f, charge) * Random.Range(0.6f, 1.4f);
+                if (hands == null) hands = FindAnyObjectByType<HandVisualizer>();
+                bool shown = hands != null && !(side == HandSide.Right && rightHandAnchor != null) && hands.TryFingertips(side, tips);
+                var spec = BoltSpec.Default(color);
+                spec.Width = 0.0026f;
+                spec.Branches = 1;
+                spec.Strikes = Random.Range(1, 3);
+                spec.Afterglow = 0.16f;
+                spec.FadeIn = 0.04f;
+                spec.Roughness = 0.3f;
+                spec.Alpha = Mathf.Lerp(0.5f, 0.9f, charge);
+                Vector3 a, b;
+                if (shown)
+                {
+                    int i = Random.Range(0, 5);
+                    a = tips[i];
+                    b = tips[(i + (Random.value < 0.75f ? 1 : 2)) % 5];
+                }
+                else
+                {
+                    a = f.Root.position + Random.onUnitSphere * 0.05f;
+                    b = f.Root.position + Random.onUnitSphere * 0.07f;
+                }
+                LightningBolt.Fire(a, b, spec);
+            }
+            f.Light.intensity = 0.02f * charge; // steady: the arcs flicker in shape, the light does not
         }
 
         /// <summary>Hand-sized glyph circle floating in front of the palm; more layers appear as charge builds.</summary>

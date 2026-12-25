@@ -15,10 +15,54 @@ namespace CyclingToWalking.HandSpells
         [Tooltip("Keep the box well away from the player so mist never sweeps across the eyes.")]
         [SerializeField] private Vector3 wind = new Vector3(0.12f, 0f, 0.03f);
 
+        private static readonly System.Collections.Generic.List<DriftingMist> Banks = new System.Collections.Generic.List<DriftingMist>();
+        private static ParticleSystem.Particle[] buffer = new ParticleSystem.Particle[128];
+        private ParticleSystem mist;
+        private float stirred;
+
+        /// <summary>A gust shoves the mist banks away and round; they slow back to the breeze on their own.</summary>
+        public static void Disturb(Vector3 center, float radius, float strength, float swirl)
+        {
+            foreach (var bank in Banks)
+            {
+                if (bank == null || bank.mist == null) continue;
+                if (buffer.Length < bank.mist.main.maxParticles) buffer = new ParticleSystem.Particle[bank.mist.main.maxParticles];
+                int n = bank.mist.GetParticles(buffer);
+                float reach = radius + 3f; // banks are several meters wide
+                for (int i = 0; i < n; i++)
+                {
+                    Vector3 away = buffer[i].position - center;
+                    away.y = 0f;
+                    float d = away.magnitude;
+                    if (d > reach || d < 0.01f) continue;
+                    away /= d;
+                    Vector3 push = (away + Vector3.Cross(Vector3.up, away) * swirl) * strength * (1f - d / reach);
+                    buffer[i].velocity = Vector3.ClampMagnitude(buffer[i].velocity + push, 7f);
+                }
+                bank.mist.SetParticles(buffer, n);
+                bank.stirred = 3f;
+            }
+        }
+
+        private void OnEnable() => Banks.Add(this);
+        private void OnDisable() => Banks.Remove(this);
+
+        private void LateUpdate()
+        {
+            if (stirred <= 0f || mist == null) return;
+            stirred -= Time.deltaTime;
+            if (buffer.Length < mist.main.maxParticles) buffer = new ParticleSystem.Particle[mist.main.maxParticles];
+            int n = mist.GetParticles(buffer);
+            float keep = stirred <= 0f ? 0f : Mathf.Exp(-1.6f * Time.deltaTime);
+            for (int i = 0; i < n; i++) buffer[i].velocity *= keep;
+            mist.SetParticles(buffer, n);
+        }
+
         private void Start()
         {
             const float life = 24f;
             var ps = VfxKit.NewSystem("Mist", VfxArt.SmokeMat, transform);
+            mist = ps;
             var main = ps.main;
             main.loop = true;
             main.duration = life;

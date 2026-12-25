@@ -220,6 +220,16 @@ namespace CyclingToWalking.HandSpells
             }
         }
 
+        /// <summary>Drops this circle's own light, for effects whose light is rationed elsewhere.</summary>
+        public void RemoveLight()
+        {
+            if (!hasLight) return;
+            Destroy(lightSrc.gameObject);
+            lightSrc = null;
+            hasLight = false;
+            liveLights--;
+        }
+
         private void OnDestroy()
         {
             if (hasLight) liveLights--;

@@ -119,7 +119,8 @@ namespace CyclingToWalking.HandSpells
                 Reacted?.Invoke(r, c);
                 Color col = VfxKit.Ldr(r.color);
                 if (VfxArt.ShowDamageNumbers) FloatingText.Spawn(c + Vector3.up * 0.9f, r.displayName, col, 1.4f);
-                FlashLight.Spawn(c, r.color, 5f, 5f + r.areaRadius, 0.3f);
+                if (source != null && VfxArt.Volt(ElementEnv.Of(source))) LightningLights.Pulse(c, 5f, 5f + r.areaRadius);
+                else FlashLight.Spawn(c, r.color, 5f, 5f + r.areaRadius, 0.3f);
                 FadingQuad.Spawn(c, Vector3.up, VfxKit.RingMat, col, 0.3f, Mathf.Max(1.5f, r.areaRadius * 2f), 0.4f);
                 VfxKit.Burst(c, Quaternion.identity, new BurstSpec
                 {

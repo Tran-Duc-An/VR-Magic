@@ -44,6 +44,7 @@ namespace CyclingToWalking.HandSpells
             _ = SmokeTex; _ = FlameTex; _ = StreakTex; _ = DropletTex; _ = ScorchTex; _ = CrackTex; _ = SplatTex;
             _ = FrostTex; _ = SigilTex; _ = RockMesh(0); _ = ShardMesh;
             _ = SmokeMat; _ = DustMat; _ = FlameMat; _ = ExplosionMat; _ = VfxKit.Hot; _ = VfxKit.Soft; _ = VfxKit.Smoke; _ = VfxKit.RingMat;
+            if (Realistic) WarmLightning();
         }
 
         private static Texture2D MakeSheet(string name, System.Func<float, float, float, Color> pixel)
@@ -155,7 +156,7 @@ namespace CyclingToWalking.HandSpells
             return sum / norm;
         }
 
-        private static float Smooth(float e0, float e1, float x)
+        internal static float Smooth(float e0, float e1, float x)
         {
             float t = Mathf.Clamp01((x - e0) / (e1 - e0));
             return t * t * (3f - 2f * t);

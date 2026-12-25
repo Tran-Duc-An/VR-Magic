@@ -78,6 +78,19 @@ namespace CyclingToWalking.HandSpells
             return rig;
         }
 
+        /// <summary>World positions of the five fingertips of a shown hand (thumb first).</summary>
+        public bool TryFingertips(HandSide side, Vector3[] tips)
+        {
+            var rig = rigs[(int)side];
+            if (rig == null || !rig.Root.gameObject.activeInHierarchy) return false;
+            for (int f = 0; f < 5; f++)
+            {
+                float length = SegmentLength[2] * (f == 4 ? 0.8f : (f == 0 ? 0.9f : 1f));
+                tips[f] = rig.Joints[f][2].TransformPoint(0f, 0f, length);
+            }
+            return true;
+        }
+
         private void Box(Transform parent, Vector3 center, Vector3 size)
         {
             // Finger segments are capsules along local Z; the palm is a flattened sphere.

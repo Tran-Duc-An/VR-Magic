@@ -153,6 +153,11 @@ namespace CyclingToWalking.HandSpells
 
         public static void Spawn(Vector3 from, Vector3 to, Color color, float duration)
         {
+            if (VfxArt.Realistic)
+            {
+                VfxArt.Zap(from, to, color, duration);
+                return;
+            }
             var go = new GameObject("LightningArc");
             var arc = go.AddComponent<LightningArc>();
             arc.a = from;
@@ -240,6 +245,22 @@ namespace CyclingToWalking.HandSpells
             z.mask = mask;
             z.color = VfxKit.Ldr(spec.Glow);
 
+            // Realistic water / ice: a churning pool or a freezing patch, no glowing disc.
+            var env = ElementEnv.Of(spec.Element);
+            if (VfxArt.Holy(env | (spec.Accent != null ? ElementEnv.Of(spec.Accent) : EnvFlags.None)))
+            {
+                VfxArt.HolyField(go.transform, radius, duration);
+                ProceduralAudio.StartLoop(SfxKind.Burning, go.transform, 0.7f, 1f, spec.Element);
+                return z;
+            }
+            if (VfxArt.Aqua(env) || VfxArt.Frost(env))
+            {
+                if (VfxArt.Aqua(env)) VfxArt.WaterPool(go.transform, radius, duration);
+                else VfxArt.FrostField(go.transform, radius, duration);
+                ProceduralAudio.StartLoop(SfxKind.Burning, go.transform, 0.7f, 1f, spec.Element);
+                return z;
+            }
+
             var q = GameObject.CreatePrimitive(PrimitiveType.Quad);
             Destroy(q.GetComponent<Collider>());
             q.transform.SetParent(go.transform, false);
@@ -268,8 +289,11 @@ namespace CyclingToWalking.HandSpells
         {
             t += Time.deltaTime;
             float fade = Mathf.Clamp01((duration - t) / 0.5f) * Mathf.Clamp01(t / 0.2f);
-            discMat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.3f * fade * (0.8f + 0.2f * Mathf.PerlinNoise(t * 5f, 3f))));
-            disc.localRotation = Quaternion.Euler(90f, t * 4f, 0f);
+            if (discMat != null)
+            {
+                discMat.SetColor("_BaseColor", new Color(color.r, color.g, color.b, 0.3f * fade * (0.8f + 0.2f * Mathf.PerlinNoise(t * 5f, 3f))));
+                disc.localRotation = Quaternion.Euler(90f, t * 4f, 0f);
+            }
 
             tick += Time.deltaTime;
             if (tick >= 0.5f && t < duration)

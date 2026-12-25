@@ -105,9 +105,15 @@ namespace CyclingToWalking.HandSpells
                 if (hit.Strong)
                     GroundMark.Spawn(ground, normal, VfxArt.ScorchTex, true, VfxKit.Ldr(new Color(1f, 0.35f, 0.05f), 0.8f), r * 1.1f, spin, 3.5f, fadeFast: true);
             }
-            if (hit.Has(EnvFlags.Shock))
+            if (VfxArt.Volt(hit.Flags)) VfxArt.LichtenbergMark(ground, normal, r, hit.Strong);
+            else if (hit.Has(EnvFlags.Shock))
                 GroundMark.Spawn(ground, normal, VfxArt.CrackTex, false, new Color(0.25f, 0.25f, 0.35f, 0.75f), r * 1.2f, spin, 18f);
-            if (hit.Has(EnvFlags.Solid) && hit.Strong)
+            if (VfxArt.Terra(hit.Flags))
+            {
+                // Pooled rock comes from the element's own impact: here only the broken ground.
+                if (hit.Strong) VfxArt.CrackGround(ground, r * 0.8f);
+            }
+            else if (hit.Has(EnvFlags.Solid) && hit.Strong)
             {
                 GroundMark.Spawn(ground, normal, VfxArt.CrackTex, false, new Color(1f, 1f, 1f, 0.95f), r * 1.7f, spin, 25f);
                 Rubble.Spray(ground, normal, Mathf.RoundToInt(Mathf.Clamp(3f + hit.Power * 3f, 3f, 12f)), r);
@@ -119,10 +125,16 @@ namespace CyclingToWalking.HandSpells
             }
             if (hit.Has(EnvFlags.Cold))
             {
-                GroundMark.Spawn(ground, normal, VfxArt.FrostTex, false, new Color(0.8f, 0.93f, 1f, 0.85f), r * 1.6f, spin, 20f);
+                if (VfxArt.Frost(hit.Flags)) VfxArt.CreepingFrost(ground, r * 0.75f, 20f);
+                else GroundMark.Spawn(ground, normal, VfxArt.FrostTex, false, new Color(0.8f, 0.93f, 1f, 0.85f), r * 1.6f, spin, 20f);
                 if (hit.Strong && r >= 1.1f && !Puddle.AnyNear(ground, r)) Puddle.SpawnTemporary(ground, r * 0.7f, 20f, true);
             }
-            if (hit.Has(EnvFlags.Radiant))
+            if (VfxArt.Holy(hit.Flags))
+            {
+                VfxArt.HolyMark(ground, normal, r * 0.7f, hit.Strong ? 0.16f : 0.08f, hit.Strong ? 4f : 2f);
+                if (hit.Strong) VfxArt.HolyScript(ground, normal, r * 1.3f, 4f);
+            }
+            else if (hit.Has(EnvFlags.Radiant))
                 GroundMark.Spawn(ground, normal, VfxArt.SigilTex, true, VfxKit.Ldr(hit.Element != null ? hit.Element.glow : Color.white, 0.9f),
                     r * 1.4f, spin, hit.Strong ? 5f : 2f, fadeFast: true, rotate: 25f);
         }

@@ -32,7 +32,7 @@ namespace CyclingToWalking.HandSpells
         private bool broken;
         private readonly StatusSet statuses = new StatusSet();
         private TextMesh statusLabel;
-        private float dotTick;
+        private float dotTick, dripTick;
         private readonly System.Text.StringBuilder sb = new System.Text.StringBuilder();
 
         public StatusSet Statuses => statuses;
@@ -173,6 +173,7 @@ namespace CyclingToWalking.HandSpells
                     if (mats[i] == null || !mats[i].HasProperty("_BaseColor")) continue;
                     Color full = mats[i].GetColor("_BaseColor");
                     Color c = Color.Lerp(full, full * 0.1f, scorch);
+                    if (statuses.Has(StatusKind.Wet)) c = Color.Lerp(c, c * 0.55f, 0.8f); // soaked
                     c = Color.Lerp(c, new Color(0.62f, 0.76f, 0.9f), frost * 0.65f);
                     c.a = full.a;
                     r.GetPropertyBlock(mpb, i);
@@ -188,6 +189,14 @@ namespace CyclingToWalking.HandSpells
         private void UpdateStatuses(float dt)
         {
             statuses.Prune();
+            // Realistic: water keeps running off a soaked target.
+            if (VfxArt.Realistic && !broken && statuses.Has(StatusKind.Wet) && (dripTick += dt) > 0.12f)
+            {
+                dripTick = 0f;
+                Vector2 d = Random.insideUnitCircle.normalized * 0.22f;
+                VfxArt.Drops(Center + new Vector3(d.x, Random.Range(-0.3f, 0.5f), d.y), Vector3.down, 1, new Vector2(0f, 0.3f),
+                    new Vector2(0.018f, 0.032f), new Vector2(0.35f, 0.55f), 5f, 0.02f, 0.45f, 0.06f, 1f);
+            }
             dotTick += dt;
             if (dotTick < 0.5f || broken) return;
             dotTick = 0f;
@@ -198,6 +207,7 @@ namespace CyclingToWalking.HandSpells
                 if (dmg <= 0f) continue;
                 health -= dmg;
                 if (kv.Key == StatusKind.Burn) AddScorch(dmg);
+                if (kv.Key == StatusKind.Shock && VfxArt.Realistic) VfxArt.CrawlTarget(this, 0.2f, new Color(0.45f, 0.5f, 1f));
                 if (VfxArt.ShowDamageNumbers)
                     FloatingText.Spawn(Center + Vector3.up * 0.2f + Random.insideUnitSphere * 0.25f,
                         Mathf.CeilToInt(dmg).ToString(), StatusSet.ColorOf(kv.Key), 0.6f);
