@@ -11,7 +11,7 @@ namespace LHAN.Combat
         [SerializeField] private Transform firePoint;
         [SerializeField] private ProjectilePool projectilePool;
         [SerializeField] private Animator animator;
-        private float nextFireAt, nextLowEnergyToast;
+        private float nextFireAt, nextTiredToast;
         private readonly System.Random critRandom = LHAN.Core.Rng.For(System.Environment.TickCount, 0, LHAN.Core.RngStream.Ui, 71);
         private bool held, rangedHold;
         private float rallyRateMultiplier = 1f;
@@ -38,8 +38,7 @@ namespace LHAN.Combat
             var projectile = GetProjectile(null, origin, direction);
             if (projectile == null) return;
             projectile.Launch(new ProjectileSpec { speed = speed, radius = 0.15f, lifetime = range / speed },
-                origin, direction, null, Team.Player, damage, DamageKind.Projectile,
-                inventory != null && inventory.BurnOnHit ? StatusKind.Burn : null, 0f, SfxId.Swing);
+                origin, direction, null, Team.Player, damage, DamageKind.Projectile, 0f, SfxId.Swing);
         }
 
         private int ConsumeAttackMultiplier()
@@ -79,6 +78,8 @@ namespace LHAN.Combat
             bool CanAttack { get; }
             void Push(Vector3 direction, float distance);
             void SpendStamina(float amount);
+            /// <summary>False, and nothing spent, when there is not enough.</summary>
+            bool TrySpendStamina(float amount);
         }
 
         public void Link(PlayerControllerLink value, FighterAnimator animatorValue)
@@ -165,16 +166,14 @@ namespace LHAN.Combat
             int damage = attack.damage + (inventory != null ? inventory.DamageBonus(WeaponKind.Melee) : 0);
             if (crit) damage *= 2;
             damage *= ConsumeAttackMultiplier();
-            int touched = hitbox.Swing(weapon, attack, Team.Player, damage, crit,
-                inventory != null && inventory.BurnOnHit ? StatusKind.Burn : null);
-            if (inventory != null && inventory.MeleeSpark) FireSpark();
-            return touched;
+            return hitbox.Swing(weapon, attack, Team.Player, damage, crit);
         }
 
         public void BeginHold(bool ranged)
         {
             held = true;
             rangedHold = ranged;
+            if (swing == null && inventory != null) inventory.Hold(ranged ? WeaponKind.Ranged : WeaponKind.Melee); // draws the one the blow needs
             FireIfReady(true);
         }
 
@@ -191,33 +190,30 @@ namespace LHAN.Combat
         {
             var weapon = inventory != null ? inventory.ActiveWeapon : null;
             if (weapon == null || weapon.rate <= 0f) return;
-            bool spark = rangedHold && weapon.kind == WeaponKind.Melee;
             bool shove = !rangedHold && weapon.kind == WeaponKind.Ranged;
-            if (!spark && !shove && (rangedHold != (weapon.kind == WeaponKind.Ranged))) return;
-            if (!spark && !shove && weapon.kind == WeaponKind.Melee)
+            if (!shove && (rangedHold != (weapon.kind == WeaponKind.Ranged))) return;
+            if (!shove && weapon.kind == WeaponKind.Melee)
             {
                 if (swing == null) swing = StartCoroutine(SwingRoutine(weapon, nextType));
                 return;
             }
             if (swing != null || (link != null && !link.CanAttack)) return;
             if (Time.time < nextFireAt) return;
-            if (!spark && !shove && weapon.energyCost > 0 && (inventory == null
-                || !inventory.ConsumeEnergy(inventory.EffectiveEnergyCost(weapon.energyCost))))
+            if (!shove && link != null && !link.TrySpendStamina(weapon.staminaCost))
             {
-                if (Time.time >= nextLowEnergyToast)
+                if (Time.time >= nextTiredToast)
                 {
-                    nextLowEnergyToast = Time.time + 5f;
-                    LHAN.UI.Toasts.Show(LHAN.UI.Strings.LowEnergy);
+                    nextTiredToast = Time.time + 5f;
+                    LHAN.UI.Toasts.Show(LHAN.UI.Strings.LowStamina);
                 }
                 return;
             }
-            float rate = spark ? 2f : shove ? (1f / 0.6f) : weapon.rate * RateMultiplier;
+            float rate = shove ? (1f / 0.6f) : weapon.rate * RateMultiplier;
             nextFireAt = Time.time + 1f / Mathf.Max(0.01f, rate);
-            if (spark) { FireSpark(); return; }
             if (shove) { fighter?.Play("Throw", 0.5f, upperOnly: true); Shove(); return; }
             AudioManager.Instance?.Play(weapon.fireSfx, transform.position);
             CombatEvents.RaiseNoise(transform.position, 7f);
-            fighter?.Play(string.IsNullOrEmpty(weapon.animClip) ? "Cast" : weapon.animClip, Mathf.Min(0.6f, 1f / rate), upperOnly: true);
+            fighter?.Play(string.IsNullOrEmpty(weapon.animClip) ? "Shoot" : weapon.animClip, Mathf.Min(0.6f, 1f / rate), upperOnly: true);
             FireProjectile(weapon);
         }
 
@@ -242,23 +238,9 @@ namespace LHAN.Combat
                 if (spec.lifetime <= 0f)
                     spec.lifetime = weapon.range * (weapon.returns ? 2f : 1f) / Mathf.Max(1f, spec.speed);
                 projectile.Launch(spec, origin, direction, target, Team.Player, damage,
-                    DamageKind.Projectile, weapon.status ?? (inventory != null && inventory.BurnOnHit
-                        ? StatusKind.Burn : (StatusKind?)null), weapon.knockback, weapon.hitSfx,
+                    DamageKind.Projectile, weapon.knockback, weapon.hitSfx,
                     weapon.returns, firePoint != null ? firePoint : transform);
             }
-        }
-
-        private void FireSpark()
-        {
-            Vector3 origin = firePoint != null ? firePoint.position : transform.position + transform.forward * 0.5f + Vector3.up;
-            Vector3 direction = aimResolver != null ? aimResolver.DirectionTo(16f, out var _) : transform.forward;
-            var target = aimResolver != null ? aimResolver.Resolve(16f) : null;
-            var projectile = GetProjectile(null, origin, direction);
-            if (projectile == null) return;
-            projectile.Launch(new ProjectileSpec { speed = 26f, radius = 0.12f, lifetime = 16f / 26f },
-                origin, direction, target, Team.Player, 2, DamageKind.Projectile,
-                inventory != null && inventory.BurnOnHit ? StatusKind.Burn : null, 0f, SfxId.Zap,
-                false, firePoint != null ? firePoint : transform);
         }
 
         private void Shove()
@@ -271,7 +253,7 @@ namespace LHAN.Combat
                 Vector3 direction = (target is Component component
                     ? component.transform.position - transform.position : transform.forward).normalized;
                 target.ApplyDamage(new DamageInfo(1, Team.Player, DamageKind.Melee, collider.ClosestPoint(origin),
-                    direction, 3f, null, false));
+                    direction, 3f, false));
             }
             AudioManager.Instance?.Play(SfxId.Swing, transform.position);
         }

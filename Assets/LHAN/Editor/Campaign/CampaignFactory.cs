@@ -82,13 +82,12 @@ namespace LHAN.EditorTools
             def.campaignOnly = true;
             def.id = id; def.nameLine = name; def.quipLine = quip; def.modelKey = model; def.rightHandProp = weapon; def.twoHanded = twoHanded;
             def.hp = hp; def.speed = speed; def.modelScale = scale; def.musicKey = "Music_Boss_Rattlebones";
-            def.immuneToKnockback = def.immuneToFreeze = true;
+            def.immuneToKnockback = true;
             def.phaseThresholds = new[] { 0.6f, 0.25f };
 
             var root = new GameObject(id);
             root.transform.localScale = Vector3.one * scale;
             var health = root.AddComponent<Health>();
-            var statuses = root.AddComponent<StatusEffects>();
             var brain = root.AddComponent<WarBossBrain>();
             brain.style = style; brain.coat = coat; brain.helmet = helmet;
             var fighter = root.AddComponent<FighterAnimator>();
@@ -108,7 +107,6 @@ namespace LHAN.EditorTools
             aim.localPosition = new Vector3(0f, 1.2f, 0f);
             SceneBuilder.SetSerialized(brain, "aimPoint", aim);
             SceneBuilder.SetSerialized(brain, "health", health);
-            SceneBuilder.SetSerialized(brain, "statuses", statuses);
             def.prefab = PrefabUtility.SaveAsPrefabAsset(root, Prefabs + "/" + id + ".prefab");
             Object.DestroyImmediate(root);
             AssetDatabase.CreateAsset(def, path);

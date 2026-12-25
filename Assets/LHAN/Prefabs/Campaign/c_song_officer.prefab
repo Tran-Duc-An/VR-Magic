@@ -104,7 +104,6 @@ GameObject:
   m_Component:
   - component: {fileID: 2925692575714658826}
   - component: {fileID: 3160615386167801463}
-  - component: {fileID: 5613411594001576886}
   - component: {fileID: 5405298969343243295}
   - component: {fileID: 6314081322894712451}
   - component: {fileID: 3320506206938516188}
@@ -147,22 +146,8 @@ MonoBehaviour:
   team: 1
   max: 6
   armor: 0
-  energy: 0
-  maxEnergy: 180
   usePlayerInvulnerability: 0
   invulnerabilitySeconds: 0.5
---- !u!114 &5613411594001576886
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 6951411339460671670}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d187453f241e487bb98da03339a7f9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.StatusEffects
 --- !u!114 &5405298969343243295
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -177,7 +162,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.WarBossBrain
   aimPoint: {fileID: 6387709357309071673}
   health: {fileID: 3160615386167801463}
-  statuses: {fileID: 5613411594001576886}
   Def: {fileID: 0}
   style: 0
   coat: {r: 0.4862745, g: 0.11372549, b: 0.101960786, a: 1}

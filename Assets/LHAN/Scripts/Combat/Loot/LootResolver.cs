@@ -10,7 +10,6 @@ namespace LHAN.Combat.Loot
         public Rarity Rarity;
         public ConsumableDef Consumable;
         public WeaponDef Weapon;
-        public SpellDef Spell;
         public BoonDef Boon;
     }
 
@@ -35,23 +34,19 @@ namespace LHAN.Combat.Loot
         {
             if (enemy == null || random == null) return new LootRoll { Kind = LootKind.Gold };
             int goldWeight = Math.Max(0, enemy.dropGold);
-            int orbWeight = Math.Max(0, enemy.dropOrb);
             int noneWeight = Math.Max(0, enemy.dropNone);
-            int total = goldWeight + orbWeight + noneWeight;
+            int total = goldWeight + noneWeight;
             if (total <= 0) return new LootRoll { Kind = LootKind.Gold, Amount = 1 };
             int value = random.Next(total);
             if (value < goldWeight)
                 return new LootRoll { Kind = LootKind.Gold, Amount = random.Next(100) < 70 ? 1 : 2 };
-            value -= goldWeight;
-            if (value < orbWeight) return new LootRoll { Kind = LootKind.Orb, Amount = 1 };
             return new LootRoll { Kind = LootKind.Chest, Amount = 0 };
         }
 
         public static LootRoll RollSmallChest(System.Random random, ConsumableDef[] potions = null)
         {
             int roll = random.Next(100);
-            if (roll < 45) return new LootRoll { Kind = LootKind.Gold, Amount = random.Next(10, 16) };
-            if (roll < 75) return new LootRoll { Kind = LootKind.Orb, Amount = 2 };
+            if (roll < 65) return new LootRoll { Kind = LootKind.Gold, Amount = random.Next(10, 16) };
             var potion = Choose(potions, random);
             return new LootRoll { Kind = LootKind.Potion, Amount = 1, Consumable = potion };
         }
@@ -59,8 +54,7 @@ namespace LHAN.Combat.Loot
         public static LootRoll RollWeaponChest(System.Random random)
         {
             int roll = random.Next(100);
-            if (roll < 65) return new LootRoll { Kind = LootKind.Weapon, Amount = 1 };
-            if (roll < 85) return new LootRoll { Kind = LootKind.Spell, Amount = 1 };
+            if (roll < 80) return new LootRoll { Kind = LootKind.Weapon, Amount = 1 };
             return new LootRoll { Kind = LootKind.Potion, Amount = 2 };
         }
 

@@ -645,7 +645,7 @@ namespace LHAN.Core
                 if (def != null && !def.campaignOnly) bosses.Add(def);
             if (bosses.Count == 0) return null;
             bosses.Sort((a, b) => string.CompareOrdinal(a.id, b.id));
-            // §2.15: one boss per run, chosen with Rng.Stream.Layout (50 / 50).
+            // §2.15: one boss per run. There is one now; more would be chosen by the run's seed.
             var random = Rng.For(Context.Seed, 3, RngStream.Layout, 55);
             return bosses[random.Next(bosses.Count)];
         }
@@ -677,9 +677,7 @@ namespace LHAN.Core
 
             BossBrain brain = activeBoss.GetComponent<BossBrain>();
             if (brain == null)
-                brain = chosen.id.Contains("hexley")
-                    ? activeBoss.AddComponent<HexleyBrain>()
-                    : activeBoss.AddComponent<RattlebonesBrain>();
+                brain = activeBoss.AddComponent<RattlebonesBrain>();
             brain.Def = chosen;
             audioManager?.HandleMusicEvent(MusicEvent.BossIntro, Context.FloorIndex, chosen.musicKey);
         }

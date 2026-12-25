@@ -19,7 +19,7 @@ namespace LHAN.Combat
         }
 
         /// <summary>Lands one blow on everyone it reaches (up to 6) by the shared melee rules.</summary>
-        public int Swing(WeaponDef weapon, in MeleeAttack attack, Team team, int damage, bool crit, StatusKind? statusOverride = null)
+        public int Swing(WeaponDef weapon, in MeleeAttack attack, Team team, int damage, bool crit)
         {
             hitThisSwing.Clear();
             Vector3 position = origin != null ? origin.position : transform.position;
@@ -51,14 +51,9 @@ namespace LHAN.Combat
                 Vector3 direction = body.transform.position - position;
                 direction.y = 0f;
                 var info = new DamageInfo(Mathf.Max(0, damage), team, DamageKind.Melee, point,
-                    direction.sqrMagnitude > 0.001f ? direction.normalized : forward, attack.knockback,
-                    statusOverride ?? (weapon != null ? weapon.status : null), crit);
-                var effects = body.GetComponent<StatusEffects>();
-                int shock = effects != null ? effects.ConsumeShockBonus() : 0;
-                if (shock > 0) info = info.WithAmount(info.Amount + shock);
+                    direction.sqrMagnitude > 0.001f ? direction.normalized : forward, attack.knockback, crit);
                 target.ApplyDamage(info);
                 if (weapon != null && weapon.alwaysStagger && body.TryGetComponent(out EnemyBrain brain)) brain.ForceStagger();
-                if (info.Status.HasValue) effects?.Apply(info.Status.Value, team);
                 TargetHit?.Invoke(target, point);
                 if (weapon != null) AudioManager.Instance?.Play(weapon.hitSfx, point);
             }

@@ -24,9 +24,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2469924615719559859}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00869613, y: 0.79120415, z: 0.6114531, w: 0.00674071}
-  m_LocalPosition: {x: 0.00031680454, y: 0.000727651, z: 0.000010169917}
-  m_LocalScale: {x: 0.010000005, y: 0.010000001, z: 0.0100000035}
+  m_LocalRotation: {x: 0.008695464, y: 0.79120475, z: 0.61145234, w: 0.006739685}
+  m_LocalPosition: {x: 0.00031680442, y: 0.00072765024, z: 0.000010169486}
+  m_LocalScale: {x: 0.010000003, y: 0.009999995, z: 0.010000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8887030747198857507}
@@ -87,9 +87,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 7812607135813457379}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.008696224, y: -0.7912045, z: -0.6114527, w: 0.006740954}
-  m_LocalPosition: {x: -0.00031680308, y: 0.000727651, z: 0.0000101693795}
-  m_LocalScale: {x: 0.010000006, y: 0.009999998, z: 0.010000007}
+  m_LocalRotation: {x: 0.008696705, y: -0.7912043, z: -0.611453, w: 0.0067390176}
+  m_LocalPosition: {x: -0.00031680227, y: 0.0007276506, z: 0.00001016834}
+  m_LocalScale: {x: 0.010000003, y: 0.009999996, z: 0.010000007}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 5272162088053354581}
@@ -147,16 +147,20 @@ PrefabInstance:
       value: Rig
       objectReference: {fileID: 0}
     - target: {fileID: 2507629549430958453, guid: 40287fa4605e74159963356336c64d55, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 40db9ac6f08854fef93227697ed72ab7, type: 2}
+    - target: {fileID: 2507629549430958453, guid: 40287fa4605e74159963356336c64d55, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.009913271
+      value: 0.009913272
       objectReference: {fileID: 0}
     - target: {fileID: 2507629549430958453, guid: 40287fa4605e74159963356336c64d55, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0030461338
+      value: 0.003046137
       objectReference: {fileID: 0}
     - target: {fileID: 2507629549430958453, guid: 40287fa4605e74159963356336c64d55, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.013062397
+      value: 0.013062393
       objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 40287fa4605e74159963356336c64d55, type: 3}
       propertyPath: m_Controller

@@ -5,22 +5,18 @@ namespace LHAN.Combat
 {
     public enum Rarity { Starter, Common, Rare, Epic, Legendary }
     public enum WeaponKind { Melee, Ranged }
-    public enum HitShape { Arc, Circle, ThrustBox, Projectile, ArcThrow, Homing }
-    public enum StatusKind { Burn, Chill, Freeze, Shock }
-    public enum SpellEffectKind { Fireball, Nova, Chain, Meteor, Barrier, Mend }
-    public enum EnemyAttackKind { Lunge, Chop, Dash, Bolt, Spread, Explode, Slam }
+    // Assets store these as numbers, so a number that is not used any more stays free.
+    public enum HitShape { Arc, Circle, ThrustBox, Projectile, ArcThrow }
+    public enum EnemyAttackKind { Lunge, Chop, Dash, Bolt, Explode = 5, Slam = 6 }
     public enum BoonEffect
     {
-        MaxHp, MaxArmor, MaxEnergy, MoveSpeed, MeleeDamage, RangedDamage, Magnet,
-        DodgeCharges, EnergyCostDown, Crit, BurnOnHit, FrostDodge, QuickCharge,
-        Vampire, ArmorRegen, SkillCooldown, EchoSpell, Angel, MeleeSpark, GoldRush
+        MaxHp = 0, MaxArmor = 1, MoveSpeed = 3, MeleeDamage = 4, RangedDamage = 5, Magnet = 6, DodgeCharges = 7,
+        Crit = 9, Vampire = 13, ArmorRegen = 14, SkillCooldown = 15, Angel = 17, GoldRush = 19
     }
-    public enum ConsumableKind { Heal, Energy, Armor }
 
     public enum SfxId
     {
-        Swing, HitBone, HitPlayer, ShotWand, ShotBow, Fireball, Explosion,
-        FrostCast, Zap, ChargeLoop, Coin, Orb, DoorClose, DoorOpen, ChestOpen,
+        Swing = 0, HitBone = 1, HitPlayer = 2, ShotBow = 4, Explosion = 6, Coin = 10, DoorClose = 12, DoorOpen, ChestOpen,
         Dodge, EnemySpawn, EnemyDie, BossRoar, UiTick, UiConfirm, SkillRally, Heal
     }
 
@@ -37,6 +33,6 @@ namespace LHAN.Combat
         public int pierce;
     }
 
-    public enum SpecialEventKind { BloodAltar, Fountain, Dice, WeaponRack, Ambush, Lectern, Presents }
-    public enum LootKind { Gold, Orb, Potion, Weapon, Boon, Chest, Spell, HealthOrb }
+    public enum SpecialEventKind { BloodAltar, Fountain, Dice, WeaponRack, Ambush, Presents = 6 }
+    public enum LootKind { Gold = 0, Potion = 2, Weapon = 3, Boon = 4, Chest = 5, HealthOrb = 7 }
 }

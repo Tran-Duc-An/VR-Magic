@@ -10,8 +10,6 @@ namespace LHAN.Combat
         [SerializeField] private Team team = LHAN.Combat.Team.Enemy;
         [SerializeField, Min(1)] private int max = 6;
         [SerializeField, Min(0)] private int armor;
-        [SerializeField, Min(0)] private int energy;
-        [SerializeField, Min(0)] private int maxEnergy = 180;
         [SerializeField] private bool usePlayerInvulnerability;
         [SerializeField] private float invulnerabilitySeconds = 0.5f;
         private float invulnerableUntil;
@@ -37,8 +35,6 @@ namespace LHAN.Combat
         public int Armor { get => armor; private set => armor = Mathf.Max(0, value); }
         /// <summary>Current armor maximum, including boon increases.</summary>
         public int MaxArmor => maxArmor;
-        public int Energy { get => energy; private set => energy = Mathf.Max(0, value); }
-        public int MaxEnergy { get => maxEnergy; set { maxEnergy = Mathf.Max(0, value); Energy = Mathf.Min(Energy, maxEnergy); RaiseVitals(); } }
         public Team Team => team;
         public bool IsAlive => Current > 0;
         public event Action<DamageInfo> Damaged;
@@ -59,30 +55,13 @@ namespace LHAN.Combat
             RaiseVitals();
         }
 
-        public void Configure(Team owner, int maxHealth, int armorPips = 0, int energyPoints = 0)
+        public void Configure(Team owner, int maxHealth, int armorPips = 0)
         {
             team = owner;
             max = Mathf.Max(1, maxHealth);
             Current = max;
             Armor = armorPips;
-            Energy = energyPoints;
-            maxEnergy = Mathf.Max(maxEnergy, energyPoints);
             usePlayerInvulnerability = owner == LHAN.Combat.Team.Player;
-            RaiseVitals();
-        }
-
-        public bool SpendEnergy(int amount)
-        {
-            amount = Mathf.Max(0, amount);
-            if (Energy < amount) return false;
-            Energy -= amount;
-            RaiseVitals();
-            return true;
-        }
-
-        public void RestoreEnergy(int amount)
-        {
-            Energy = Mathf.Min(MaxEnergy, Energy + Mathf.Max(0, amount));
             RaiseVitals();
         }
 
@@ -181,7 +160,7 @@ namespace LHAN.Combat
             if (team == LHAN.Combat.Team.Player)
                 GameEvents.RaiseVitalsChanged(new VitalsSnapshot
                 {
-                    Hp = Current, MaxHp = Max, Armor = Armor, Energy = Energy
+                    Hp = Current, MaxHp = Max, Armor = Armor
                 });
         }
     }

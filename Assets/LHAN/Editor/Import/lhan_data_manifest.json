@@ -14,7 +14,6 @@
       "damage": 9,
       "projectilesPerShot": 1,
       "rate": 0.87,
-      "energyCost": 0,
       "range": 2.0,
       "shape": 0,
       "arcDegrees": 100,
@@ -77,7 +76,6 @@
       "damage": 5,
       "projectilesPerShot": 1,
       "rate": 1.28,
-      "energyCost": 0,
       "range": 1.5,
       "shape": 0,
       "arcDegrees": 70,
@@ -140,7 +138,6 @@
       "damage": 18,
       "projectilesPerShot": 1,
       "rate": 0.56,
-      "energyCost": 0,
       "range": 2.2,
       "shape": 0,
       "arcDegrees": 120,
@@ -203,7 +200,6 @@
       "damage": 13,
       "projectilesPerShot": 1,
       "rate": 0.61,
-      "energyCost": 0,
       "range": 2.8,
       "shape": 0,
       "thrustBox": {
@@ -270,7 +266,6 @@
       "damage": 18,
       "projectilesPerShot": 1,
       "rate": 0.53,
-      "energyCost": 0,
       "range": 2.4,
       "shape": 1,
       "arcDegrees": 360,
@@ -320,35 +315,6 @@
       ]
     },
     {
-      "id": "w_appr_wand",
-      "displayName": "Apprentice Wand",
-      "flavor": "Free sparkles, no refunds.",
-      "kind": 1,
-      "rarity": 0,
-      "price": 0,
-      "modelKey": "Characters/w_appr_wand",
-      "grip": "R",
-      "iconPath": "Assets/LHAN/Art/Icons/Weapons/w_appr_wand.png",
-      "damage": 5,
-      "projectilesPerShot": 1,
-      "rate": 1.6,
-      "energyCost": 0,
-      "range": 16,
-      "shape": 3,
-      "knockback": 0.2,
-      "projectile": {
-        "speed": 26,
-        "radius": 0.15,
-        "gravity": 0,
-        "homingTurnRate": 0,
-        "explodeRadius": 0,
-        "lifetime": 0.615385
-      },
-      "animClip": "Cast",
-      "fireSfx": 3,
-      "hitSfx": 1
-    },
-    {
       "id": "w_crossbow",
       "displayName": "Pocket Crossbow",
       "flavor": "Point. Click. Ouch.",
@@ -361,7 +327,6 @@
       "damage": 10,
       "projectilesPerShot": 1,
       "rate": 0.8,
-      "energyCost": 1,
       "range": 18,
       "shape": 3,
       "knockback": 0.5,
@@ -375,7 +340,8 @@
       },
       "animClip": "Shoot",
       "fireSfx": 4,
-      "hitSfx": 1
+      "hitSfx": 1,
+      "staminaCost": 14
     },
     {
       "id": "w_longbow",
@@ -390,7 +356,6 @@
       "damage": 15,
       "projectilesPerShot": 1,
       "rate": 0.7,
-      "energyCost": 2,
       "range": 22,
       "shape": 3,
       "knockback": 1,
@@ -406,69 +371,8 @@
       },
       "animClip": "Bow",
       "fireSfx": 4,
-      "hitSfx": 1
-    },
-    {
-      "id": "w_ember_staff",
-      "displayName": "Ember Staff",
-      "flavor": "Warm hugs for cold people.",
-      "kind": 1,
-      "rarity": 2,
-      "price": 45,
-      "modelKey": "Characters/w_ember_staff",
-      "grip": "R",
-      "iconPath": "Assets/LHAN/Art/Icons/Weapons/w_ember_staff.png",
-      "damage": 11,
-      "projectilesPerShot": 1,
-      "rate": 0.9,
-      "energyCost": 3,
-      "range": 16,
-      "shape": 3,
-      "knockback": 1,
-      "hasStatus": true,
-      "status": 0,
-      "projectile": {
-        "speed": 18,
-        "radius": 0.3,
-        "gravity": 0,
-        "homingTurnRate": 0,
-        "explodeRadius": 1.5,
-        "lifetime": 0.888889
-      },
-      "animClip": "Cast",
-      "fireSfx": 5,
-      "hitSfx": 6
-    },
-    {
-      "id": "w_frost_staff",
-      "displayName": "Brr Staff",
-      "flavor": "Keeps your enemies fresh.",
-      "kind": 1,
-      "rarity": 2,
-      "price": 45,
-      "modelKey": "Characters/w_frost_staff",
-      "grip": "R",
-      "iconPath": "Assets/LHAN/Art/Icons/Weapons/w_frost_staff.png",
-      "damage": 7,
-      "projectilesPerShot": 1,
-      "rate": 1.3,
-      "energyCost": 2,
-      "range": 15,
-      "shape": 3,
-      "knockback": 0.3,
-      "hasStatus": true,
-      "status": 1,
-      "projectile": {
-        "speed": 22,
-        "radius": 0.2,
-        "gravity": 0,
-        "homingTurnRate": 0,
-        "explodeRadius": 0,
-        "lifetime": 0.681818
-      },
-      "animClip": "Cast",
-      "fireSfx": 7,
-      "hitSfx": 1
+      "hitSfx": 1,
+      "staminaCost": 16
     },
     {
       "id": "w_throw_axes",
@@ -483,7 +387,6 @@
       "damage": 12,
       "projectilesPerShot": 1,
       "rate": 0.7,
-      "energyCost": 2,
       "range": 14,
       "shape": 4,
       "knockback": 1.5,
@@ -498,36 +401,8 @@
       },
       "animClip": "Throw",
       "fireSfx": 0,
-      "hitSfx": 1
-    },
-    {
-      "id": "w_spellbook",
-      "displayName": "Homework Tome",
-      "flavor": "Due yesterday. Hits today.",
-      "kind": 1,
-      "rarity": 3,
-      "price": 70,
-      "modelKey": "Characters/w_spellbook",
-      "grip": "L",
-      "iconPath": "Assets/LHAN/Art/Icons/Weapons/w_spellbook.png",
-      "damage": 4,
-      "projectilesPerShot": 3,
-      "rate": 0.7,
-      "energyCost": 4,
-      "range": 18,
-      "shape": 5,
-      "knockback": 0.2,
-      "projectile": {
-        "speed": 14,
-        "radius": 0.2,
-        "gravity": 0,
-        "homingTurnRate": 240,
-        "explodeRadius": 0,
-        "lifetime": 1.285714
-      },
-      "animClip": "Cast",
-      "fireSfx": 3,
-      "hitSfx": 1
+      "hitSfx": 1,
+      "staminaCost": 14
     },
     {
       "id": "w_dao",
@@ -542,7 +417,6 @@
       "damage": 11,
       "projectilesPerShot": 1,
       "rate": 0.93,
-      "energyCost": 0,
       "range": 2.0,
       "shape": 0,
       "arcDegrees": 100,
@@ -604,7 +478,6 @@
       "damage": 8,
       "projectilesPerShot": 1,
       "rate": 0.65,
-      "energyCost": 0,
       "range": 2.6,
       "shape": 0,
       "arcDegrees": 100,
@@ -666,7 +539,6 @@
       "damage": 16,
       "projectilesPerShot": 1,
       "rate": 0.6,
-      "energyCost": 0,
       "range": 2.8,
       "shape": 0,
       "arcDegrees": 100,
@@ -716,142 +588,6 @@
       ]
     }
   ],
-  "spells": [
-    {
-      "id": "s_ember_burst",
-      "displayName": "Ember Burst",
-      "flavor": "Pocket sun. Aim away from face.",
-      "iconKey": "Main/Fire 2/Fire 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 0,
-      "price": 0,
-      "energyCost": 30,
-      "effect": 0,
-      "effectDescription": "Fireball to the aim target; explodes on impact. Damage 14 × charge power; explosion radius 3.0 × power; range 18 m. Burn on impact.",
-      "damage": 14,
-      "radius": 3.0,
-      "range": 18,
-      "hasStatus": true,
-      "status": 0,
-      "castSfx": 5
-    },
-    {
-      "id": "s_frost_nova",
-      "displayName": "Frost Nova",
-      "flavor": "Chill out. Literally.",
-      "iconKey": "Nature/Cloud/Cloud 1st 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 2,
-      "price": 40,
-      "energyCost": 35,
-      "effect": 1,
-      "effectDescription": "Ring around the knight. Damage 8 × power; radius 5.0 × power. Freeze instantly for 1.2 s.",
-      "damage": 8,
-      "radius": 5.0,
-      "range": 0,
-      "hasStatus": true,
-      "status": 2,
-      "castSfx": 7
-    },
-    {
-      "id": "s_chain_zap",
-      "displayName": "Chain Zap",
-      "flavor": "Shocking. Five times.",
-      "iconKey": "Main/Lighting/Blue Lighting 1st 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 2,
-      "price": 40,
-      "energyCost": 30,
-      "effect": 2,
-      "effectDescription": "Bolt to target, then jumps to four more targets within 6 m each; damage 10 × power (rounded) per hit. Shock. Range 16 m.",
-      "damage": 10,
-      "radius": 6,
-      "range": 16,
-      "chainCount": 4,
-      "hasStatus": true,
-      "status": 3,
-      "castSfx": 8
-    },
-    {
-      "id": "s_meteor",
-      "displayName": "Polite Meteor",
-      "flavor": "Knocks first. Then crushes.",
-      "iconKey": "Item/Bomb/Golden Bomb 1st 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 3,
-      "price": 55,
-      "energyCost": 50,
-      "effect": 3,
-      "effectDescription": "Marks the target spot; impact after 1.0 s. Damage 30 × power; radius 4.0 m; range 20 m. Applies Burn.",
-      "damage": 30,
-      "radius": 4.0,
-      "range": 20,
-      "delay": 1.0,
-      "hasStatus": true,
-      "status": 0,
-      "castSfx": 6
-    },
-    {
-      "id": "s_bone_shield",
-      "displayName": "Crank Barrier",
-      "flavor": "Bubble wrap for heroes.",
-      "iconKey": "Item/Shield/Shield 1st 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 2,
-      "price": 40,
-      "energyCost": 40,
-      "effect": 4,
-      "effectDescription": "Grants 3 temporary armor pips (may exceed max) for 8 s × power.",
-      "amount": 3,
-      "duration": 8,
-      "castSfx": 9
-    },
-    {
-      "id": "s_mend",
-      "displayName": "Pedal Prayer",
-      "flavor": "Free healthcare. Limited plan.",
-      "iconKey": "Main/Heart/Heart 1st 64px",
-      "castAnimation": "Ranged_Magic_Spellcasting",
-      "castAnimationSeconds": 0.45,
-      "cooldown": 1.5,
-      "chargeVfxBone": "handslot",
-      "chargeScaleMin": 0.1,
-      "chargeScaleMax": 0.25,
-      "rarity": 3,
-      "price": 55,
-      "energyCost": 60,
-      "effect": 5,
-      "effectDescription": "Self heal 2 HP (3 HP when power ≥ 1.4). Maximum 2 casts per floor.",
-      "amount": 2,
-      "maxCastsPerFloor": 2,
-      "castSfx": 22
-    }
-  ],
   "heroSkills": [
     {
       "id": "rally_crank",
@@ -864,7 +600,7 @@
       "refillDodgeCharges": true,
       "cooldown": 15,
       "cooldownStartsAfterEffect": true,
-      "iconKey": "Exclusive/Aura/Aura 1st 64px",
+      "iconKey": "Main/Upgrade/Golden Upgrade 1st 64px",
       "vfxKey": "Golden ring under the knight; trail on weapon",
       "sfx": 21,
       "effectDescription": "Weapon rate x1.6, move x1.2, dodges refilled.",
@@ -919,38 +655,6 @@
       "damage": 12,
       "radius": 5,
       "knockback": 4
-    },
-    {
-      "id": "free_refill",
-      "displayName": "Free Refill",
-      "trigger": "Horns held",
-      "triggerHoldSeconds": 0.4,
-      "duration": 5,
-      "cooldown": 18,
-      "cooldownStartsAfterEffect": true,
-      "iconKey": "Currency/Crystal/Crystal Blue 64px",
-      "vfxKey": "Golden ring",
-      "sfx": 21,
-      "effectDescription": "No energy costs. Faster spells.",
-      "flavor": "Bottomless sparkles."
-    },
-    {
-      "id": "static_field",
-      "displayName": "Static Field",
-      "trigger": "Horns held",
-      "triggerHoldSeconds": 0.4,
-      "duration": 5,
-      "cooldown": 15,
-      "cooldownStartsAfterEffect": true,
-      "iconKey": "Nature/Thunderstorm/Thunderstorm 1st 64px",
-      "vfxKey": "Golden ring",
-      "sfx": 21,
-      "effectDescription": "Zaps the 3 nearest enemies each second.",
-      "flavor": "Do not touch the wizard.",
-      "damage": 5,
-      "interval": 1,
-      "radius": 8,
-      "count": 3
     },
     {
       "id": "arrow_forecast",
@@ -1028,14 +732,6 @@
       "heal": 2
     },
     {
-      "id": "c_blue_potion",
-      "displayName": "Blue Potion",
-      "flavor": "Liquid sparkles. Shake well.",
-      "iconKey": "Item/Potion/Blue Potion 1st 64px",
-      "price": 15,
-      "energy": 80
-    },
-    {
       "id": "c_green_potion",
       "displayName": "Green Potion",
       "flavor": "Smells like a forest's armour.",
@@ -1069,8 +765,7 @@
       },
       "attackDescription": "Club: slash or overhead. Backs off when hurt.",
       "dropGold": 60,
-      "dropOrb": 25,
-      "dropNone": 15,
+      "dropNone": 40,
       "maxPerWave": 0,
       "rightHandProp": "p_club",
       "leftHandProp": "",
@@ -1126,8 +821,7 @@
       },
       "attackDescription": "Axe and shield: blocks what it sees coming.",
       "dropGold": 70,
-      "dropOrb": 25,
-      "dropNone": 5,
+      "dropNone": 30,
       "maxPerWave": 0,
       "walkSpeed": 1.3,
       "melee": [
@@ -1194,8 +888,7 @@
       },
       "attackDescription": "Long lunging thrust. Feints.",
       "dropGold": 60,
-      "dropOrb": 30,
-      "dropNone": 10,
+      "dropNone": 40,
       "maxPerWave": 0,
       "walkSpeed": 1.9,
       "melee": [
@@ -1252,8 +945,7 @@
       },
       "attackDescription": "Aims 0.85 s, bolt at 16 m/s, keeps 7-11 m.",
       "dropGold": 60,
-      "dropOrb": 30,
-      "dropNone": 10,
+      "dropNone": 40,
       "maxPerWave": 0,
       "leftHandProp": "",
       "walkSpeed": 1.5,
@@ -1261,43 +953,6 @@
       "scale": 1.0,
       "windupState": "Aim",
       "strikeState": "Shoot"
-    },
-    {
-      "id": "e_hex_skull",
-      "displayName": "Hexer",
-      "modelKey": "e_hex_skull",
-      "rightHandProp": "w_frost_staff",
-      "hp": 22,
-      "speed": 2.4,
-      "aggroRange": 30,
-      "budget": 3,
-      "attack": 4,
-      "damage": 1,
-      "telegraph": 1.0,
-      "recovery": 2.0,
-      "staggerThreshold": 12,
-      "attackRange": 14,
-      "preferredMin": 8,
-      "preferredMax": 12,
-      "projectileSpeed": 10,
-      "projectileCount": 3,
-      "spreadDegrees": 30,
-      "hitbox": {
-        "x": 0.2,
-        "y": 0,
-        "z": 0
-      },
-      "attackDescription": "Three slow bolts after a 1.0 s chant.",
-      "dropGold": 55,
-      "dropOrb": 40,
-      "dropNone": 5,
-      "maxPerWave": 0,
-      "leftHandProp": "",
-      "walkSpeed": 1.3,
-      "melee": [],
-      "scale": 1.0,
-      "windupState": "Cast_Hold",
-      "strikeState": "Cast"
     },
     {
       "id": "e_barrel_mimic",
@@ -1320,16 +975,15 @@
       },
       "attackDescription": "Runs in, lights the keg, blows up after 1.1 s in radius 2.5 m.",
       "dropGold": 80,
-      "dropOrb": 20,
-      "dropNone": 0,
+      "dropNone": 20,
       "maxPerWave": 0,
       "rightHandProp": "",
       "leftHandProp": "",
       "walkSpeed": 1.6,
       "melee": [],
       "scale": 1.0,
-      "windupState": "Cast_Raise",
-      "strikeState": "Cast_Raise"
+      "windupState": "Raise",
+      "strikeState": "Raise"
     },
     {
       "id": "e_bone_brute",
@@ -1353,7 +1007,6 @@
       },
       "attackDescription": "Great axe, all heavy blows. Never backs off.",
       "dropGold": 100,
-      "dropOrb": 0,
       "dropNone": 0,
       "dropGoldMultiplier": 3,
       "maxPerWave": 1,
@@ -1415,8 +1068,6 @@
       "modelScale": 1.25,
       "contactDamage": 1,
       "immuneToKnockback": true,
-      "immuneToFreeze": true,
-      "chillSlowMultiplier": 0.2,
       "phaseThresholds": [
         0.6,
         0.25
@@ -1424,27 +1075,6 @@
       "musicKey": "Music_Boss_Rattlebones",
       "movesetJson": "{\"phases\": [{\"threshold\": 0.6, \"moves\": [\"Chop + Cut\", \"Lunge\", \"Charge (stunned by walls 1.8 s)\"]}, {\"threshold\": 0.25, \"moves\": [\"Cut + low Reap\", \"Lunge + Cleave\", \"Hammer\", \"Charge\"]}, {\"threshold\": 0, \"moves\": [\"Chop + Cut + Reap\", \"Cleave + Lunge\", \"Cut + Hammer; wind-ups x0.85\"]}]}",
       "twoHanded": true
-    },
-    {
-      "id": "b_hexley",
-      "nameLine": "Chancellor Hexley",
-      "quipLine": "",
-      "modelKey": "b_hexley",
-      "rightHandProp": "w_ember_staff",
-      "hp": 240,
-      "speed": 2.0,
-      "modelScale": 1.2,
-      "hoverHeight": 0,
-      "contactDamage": 1,
-      "immuneToKnockback": true,
-      "immuneToFreeze": true,
-      "chillSlowMultiplier": 0.2,
-      "phaseThresholds": [
-        0.6,
-        0.25
-      ],
-      "musicKey": "Music_Boss_Hexley",
-      "movesetJson": "{\"phases\":[{\"threshold\":0.6,\"moves\":[\"Tax Bolts: 0.8 s telegraph; 5-bolt fan at 50 degrees, 11 m/s, damage 1; 3 volleys 0.5 s apart\",\"Audit Teleport: fade 0.5 s; reappear 8 m from player at random free spot\",\"Paper Trail: 6 homing skulls at 7 m/s, turn 90 degrees/s, lifetime 4 s, damage 1; each has 2 HP\"]},{\"threshold\":0.25,\"moves\":[\"Adds Floor Fine: 5 purple circles radius 2 m around player, explode after 1.2 s, damage 2\",\"Teleport every 6 s\",\"At 25 percent, two Hex Pylons spawn with 25 HP each; boss takes 50 percent damage while any remain\"]},{\"threshold\":0,\"moves\":[\"Telegraphs x0.8\",\"Bolt Spiral: fire one bolt every 0.08 s for 3 s at 8 m/s, damage 1\",\"Alternates Bolt Spiral with Tax Bolts and Floor Fine\"]}],\"transitions\":[\"At 60 percent: roar; summon 2 Hex Skulls and 2 Bone Archers\"],\"death\":\"Death animation and relic drop\"}"
     }
   ],
   "boons": [
@@ -1472,19 +1102,6 @@
       "effect": 1,
       "value": 1,
       "effectDescription": "Max Armor +1."
-    },
-    {
-      "id": "b_big_tank",
-      "displayName": "Big Juice Tank",
-      "flavor": "More sparkles per sip.",
-      "iconKey": "Currency/Crystal/Crystal Blue 64px",
-      "rarity": 1,
-      "weight": 10,
-      "maxStacks": 2,
-      "effect": 2,
-      "value": 40,
-      "effectDescription": "Max Energy +40 and refill energy.",
-      "value2": 40
     },
     {
       "id": "b_quick_calves",
@@ -1549,18 +1166,6 @@
       "effectDescription": "Dodge charges +1."
     },
     {
-      "id": "b_spark_plug",
-      "displayName": "Spark Plug",
-      "flavor": "Runs on vibes.",
-      "iconKey": "Main/Lighting/Lighting 1st 64px",
-      "rarity": 2,
-      "weight": 10,
-      "maxStacks": 1,
-      "effect": 8,
-      "value": 1,
-      "effectDescription": "Ranged weapon energy cost −1 (minimum 0)."
-    },
-    {
       "id": "b_crit_happens",
       "displayName": "Crit Happens",
       "flavor": "Lucky rolls only.",
@@ -1571,44 +1176,6 @@
       "effect": 9,
       "value": 0.15,
       "effectDescription": "Critical chance +15 percent."
-    },
-    {
-      "id": "b_hot_hands",
-      "displayName": "Hot Hands",
-      "flavor": "Do not high-five.",
-      "iconKey": "Main/Fire/Purple Fire 1st 64px",
-      "rarity": 2,
-      "weight": 10,
-      "maxStacks": 1,
-      "effect": 10,
-      "value": 1,
-      "effectDescription": "All attacks apply Burn."
-    },
-    {
-      "id": "b_cold_feet",
-      "displayName": "Cold Feet",
-      "flavor": "Chill exit strategy.",
-      "iconKey": "Main/Fire 2/Green Fire 64px",
-      "rarity": 2,
-      "weight": 10,
-      "maxStacks": 1,
-      "effect": 11,
-      "value": 2,
-      "value2": 2,
-      "effectDescription": "Dodge leaves a frost puddle, radius 2 m, lasting 2 s; applies Chill."
-    },
-    {
-      "id": "b_quick_charge",
-      "displayName": "Quick Charge",
-      "flavor": "Instant noodles, but magic.",
-      "iconKey": "Item/Clock/Clock 1st 64px",
-      "rarity": 2,
-      "weight": 10,
-      "maxStacks": 1,
-      "effect": 12,
-      "value": 0.35,
-      "value2": 1.0,
-      "effectDescription": "Spell minimum charge 0.60→0.35 s and maximum charge 1.50→1.00 s."
     },
     {
       "id": "b_vampire",
@@ -1639,26 +1206,13 @@
       "id": "b_rally_plus",
       "displayName": "Rally Plus",
       "flavor": "Hype on tap.",
-      "iconKey": "Exclusive/Aura/Blue Aura 1st 64px",
+      "iconKey": "Item/Clock/Clock 1st 64px",
       "rarity": 2,
       "weight": 6,
       "maxStacks": 1,
       "effect": 15,
       "value": 0.67,
       "effectDescription": "Hero skill cooldown x0.67."
-    },
-    {
-      "id": "b_double_cast",
-      "displayName": "Echo Spell",
-      "flavor": "Say it again, louder.",
-      "iconKey": "Item/Book/Purple Book 1st 64px",
-      "rarity": 4,
-      "weight": 10,
-      "maxStacks": 1,
-      "effect": 16,
-      "value": 0.3,
-      "value2": 0.6,
-      "effectDescription": "Spells cast twice; second cast 0.3 s later at 60 percent damage."
     },
     {
       "id": "b_angel",
@@ -1672,18 +1226,6 @@
       "value": 2,
       "value2": 2,
       "effectDescription": "Once per run, lethal damage sets HP to 2 and grants 2 s invulnerability."
-    },
-    {
-      "id": "b_dual_wield",
-      "displayName": "Two Hands Two Swords",
-      "flavor": "Why choose?",
-      "iconKey": "Player/Arm/Red Arm 1st 64px",
-      "rarity": 4,
-      "weight": 8,
-      "maxStacks": 1,
-      "effect": 18,
-      "value": 2,
-      "effectDescription": "Melee attacks also fire a Spark bolt toward the target for 2 damage."
     },
     {
       "id": "b_gold_rush",
@@ -1718,7 +1260,7 @@
       "kind": 1,
       "interaction": "Pinch tap once",
       "centrepieceKey": "Dungeon/barrel_large_decorated + floor_tile_grate_open + blue point light",
-      "effectDescription": "Heal 3 HP, refill armor and energy."
+      "effectDescription": "Heal 3 HP and refill armor."
     },
     {
       "id": "ev_dice",
@@ -1751,16 +1293,6 @@
       "effectDescription": "Champion encounter: one champion Rattle Guard plus budget 6 wave; reward gold chest."
     },
     {
-      "id": "ev_lectern",
-      "displayName": "Spell Lectern",
-      "flavor": "Read me. Out loud. Badly.",
-      "weight": 13,
-      "kind": 5,
-      "interaction": "Pinch-hold",
-      "centrepieceKey": "Adventurers/spellbook_open on Dungeon/table_small + candle_triple",
-      "effectDescription": "Replace equipped spell with a random different spell (Rare 70 / Epic 30)."
-    },
-    {
       "id": "ev_presents",
       "displayName": "Suspicious Presents",
       "flavor": "Which one is the mimic?",
@@ -1780,21 +1312,14 @@
         {
           "kind": 0,
           "itemId": "gold",
-          "weight": 45,
+          "weight": 65,
           "min": 10,
           "max": 15
         },
         {
-          "kind": 1,
-          "itemId": "energy_orb",
-          "weight": 30,
-          "min": 4,
-          "max": 4
-        },
-        {
           "kind": 2,
           "itemId": "random_potion",
-          "weight": 25,
+          "weight": 35,
           "min": 1,
           "max": 1
         }
@@ -1808,15 +1333,7 @@
         {
           "kind": 3,
           "itemId": "any_weapon",
-          "weight": 65,
-          "min": 1,
-          "max": 1,
-          "rollGroup": 0
-        },
-        {
-          "kind": 6,
-          "itemId": "any_spell",
-          "weight": 20,
+          "weight": 80,
           "min": 1,
           "max": 1,
           "rollGroup": 0
@@ -1824,7 +1341,7 @@
         {
           "kind": 2,
           "itemId": "random_potion",
-          "weight": 15,
+          "weight": 20,
           "min": 2,
           "max": 2,
           "rollGroup": 0
@@ -1986,19 +1503,12 @@
     {
       "id": "lt_shop_slot3_potion",
       "displayName": "Shop Slot 3",
-      "description": "Blue or Green Potion with equal chance, price 15.",
+      "description": "Fixed Green Potion, price 15.",
       "entries": [
         {
           "kind": 2,
-          "itemId": "c_blue_potion",
-          "weight": 50,
-          "min": 1,
-          "max": 1
-        },
-        {
-          "kind": 2,
           "itemId": "c_green_potion",
-          "weight": 50,
+          "weight": 100,
           "min": 1,
           "max": 1
         }
@@ -2007,19 +1517,12 @@
     {
       "id": "lt_shop_slot4",
       "displayName": "Shop Slot 4",
-      "description": "Spell (50 percent) or random Common/Rare boon (50 percent). Spell price 40, Epic 55; boon price 60.",
+      "description": "Random Common or Rare boon, price 60.",
       "entries": [
-        {
-          "kind": 6,
-          "itemId": "any_spell",
-          "weight": 50,
-          "min": 1,
-          "max": 1
-        },
         {
           "kind": 4,
           "itemId": "random_common_or_rare_boon",
-          "weight": 50,
+          "weight": 100,
           "min": 1,
           "max": 1
         }
@@ -2087,8 +1590,7 @@
         "e_sneak_bones",
         "e_bone_archer",
         "e_barrel_mimic",
-        "e_rattle_guard",
-        "e_hex_skull"
+        "e_rattle_guard"
       ],
       "enemyHpScale": 1.15,
       "floorMix": [
@@ -2130,7 +1632,6 @@
         "e_bone_archer",
         "e_barrel_mimic",
         "e_rattle_guard",
-        "e_hex_skull",
         "e_bone_brute"
       ],
       "enemyHpScale": 1.3,
@@ -2169,66 +1670,192 @@
       "firstPass": false
     },
     {
-      "id": "h_mage",
-      "displayName": "Mage",
-      "era": "Violet robe and gold trim",
-      "order": 2,
-      "firstPass": false
-    },
-    {
       "id": "h_ranger",
       "displayName": "Ranger",
       "era": "Green hood and leather",
-      "order": 3,
+      "order": 2,
       "firstPass": false
     },
     {
       "id": "h_rogue",
       "displayName": "Rogue",
       "era": "Dark leather and a red mask",
-      "order": 4,
+      "order": 3,
       "firstPass": false
+    },
+    {
+      "id": "v_dinh",
+      "displayName": "Ten Circuits Soldier",
+      "era": "Dinh dynasty, after a text on the year 974",
+      "order": 5,
+      "firstPass": true
     },
     {
       "id": "v_ly",
       "displayName": "Ly Guard",
       "era": "Ly dynasty, 11th-13th century",
-      "order": 5,
+      "order": 6,
+      "firstPass": true
+    },
+    {
+      "id": "v_ly_ungchau",
+      "displayName": "Ung Chau Veteran",
+      "era": "Ly dynasty, 11th century",
+      "order": 7,
+      "firstPass": true
+    },
+    {
+      "id": "v_ly_scale",
+      "displayName": "Scale Guard",
+      "era": "Ly-Tran, 11th-14th century",
+      "order": 8,
       "firstPass": true
     },
     {
       "id": "v_tran",
       "displayName": "Tran Vanguard",
       "era": "Tran dynasty, 13th-14th century",
-      "order": 6,
+      "order": 9,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran_tiger",
+      "displayName": "Tiger Helm Warrior",
+      "era": "Tran dynasty, 13th-14th century",
+      "order": 10,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran_archer",
+      "displayName": "Tran Archer",
+      "era": "Tran dynasty, 13th-14th century",
+      "order": 11,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran_shield",
+      "displayName": "Tran Swordsman",
+      "era": "Tran dynasty, 13th-14th century",
+      "order": 12,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran_polearm",
+      "displayName": "Tran Pole-arm Man",
+      "era": "Tran dynasty, 13th-14th century",
+      "order": 13,
+      "firstPass": true
+    },
+    {
+      "id": "v_tran_oarsman",
+      "displayName": "Tran Oarsman",
+      "era": "Tran dynasty, tattoos disputed",
+      "order": 14,
+      "firstPass": true
+    },
+    {
+      "id": "v_le_commander",
+      "displayName": "Lam Son Commander",
+      "era": "Early Le, 15th century",
+      "order": 15,
+      "firstPass": true
+    },
+    {
+      "id": "v_giaochi",
+      "displayName": "Giao Chi Soldier",
+      "era": "About 1590, after the Boxer Codex",
+      "order": 16,
       "firstPass": true
     },
     {
       "id": "v_letrunghung",
       "displayName": "Le Revival Soldier",
       "era": "Le Trung Hung era, 16th-18th century",
-      "order": 7,
+      "order": 17,
+      "firstPass": true
+    },
+    {
+      "id": "v_le_guard",
+      "displayName": "Imperial Guard",
+      "era": "Le Trung Hung era, 16th-18th century",
+      "order": 18,
+      "firstPass": true
+    },
+    {
+      "id": "v_le_armour",
+      "displayName": "Le Armoured Soldier",
+      "era": "Le Trung Hung era, 16th-18th century",
+      "order": 19,
+      "firstPass": true
+    },
+    {
+      "id": "v_le_tomb",
+      "displayName": "Tomb Guardian",
+      "era": "Le Revival, after tomb statues",
+      "order": 20,
+      "firstPass": true
+    },
+    {
+      "id": "v_le_mace",
+      "displayName": "Gate Guard",
+      "era": "Le Revival, after tomb statues",
+      "order": 21,
+      "firstPass": true
+    },
+    {
+      "id": "v_trinh_spear",
+      "displayName": "Trinh Spearman",
+      "era": "Trinh lords, 17th-18th century",
+      "order": 22,
+      "firstPass": true
+    },
+    {
+      "id": "v_trinh_musket",
+      "displayName": "Trinh Musketeer",
+      "era": "Trinh lords, 17th century",
+      "order": 23,
       "firstPass": true
     },
     {
       "id": "v_trinh",
       "displayName": "Trinh Household Guard",
       "era": "Trinh lords, 18th century",
-      "order": 8,
+      "order": 24,
+      "firstPass": true
+    },
+    {
+      "id": "v_trinh_lord",
+      "displayName": "Trinh Tac",
+      "era": "Trinh lord, died 1682",
+      "order": 25,
       "firstPass": true
     },
     {
       "id": "v_nguyen",
-      "displayName": "Nguyen Southern Soldier",
-      "era": "Nguyen lords of Dang Trong, partly guessed",
-      "order": 9,
+      "displayName": "Dang Trong Swordsman",
+      "era": "Nguyen lords, 17th century",
+      "order": 26,
+      "firstPass": true
+    },
+    {
+      "id": "v_ng_musket",
+      "displayName": "Dang Trong Musketeer",
+      "era": "Nguyen lords, 16th-17th century",
+      "order": 27,
+      "firstPass": true
+    },
+    {
+      "id": "v_ng_officer",
+      "displayName": "Dang Trong Officer",
+      "era": "Nguyen lords, 17th century",
+      "order": 28,
       "firstPass": true
     },
     {
       "id": "v_bau",
       "displayName": "Bau Highlander",
       "era": "Bau lords of Tuyen Quang, imagined",
-      "order": 10,
+      "order": 29,
       "firstPass": true
     }
   ]

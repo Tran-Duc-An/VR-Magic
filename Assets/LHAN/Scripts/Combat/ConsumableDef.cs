@@ -7,7 +7,7 @@ namespace LHAN.Combat
     {
         public string id, displayName, flavor, iconKey;
         public int price;
-        public int heal, energy, armorFill, tempArmor;
+        public int heal, armorFill, tempArmor;
         public float tempDuration;
         public bool fillArmorToMax;
         public GameObject pickupPrefab;

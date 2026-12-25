@@ -69,12 +69,6 @@ namespace LHAN.Dungeon.Interactables
                     .OrderBy(_ => random.Next()).FirstOrDefault();
                 if (result.Weapon != null) inventory.Equip(result.Weapon);
             }
-            else if (result.Kind == LootKind.Spell)
-            {
-                var candidates = FindAssets<SpellDef>().Where(item => item != inventory.Spell).ToArray();
-                result.Spell = LootResolver.Choose(candidates, random);
-                if (result.Spell != null) inventory.SetSpell(result.Spell);
-            }
             else if (result.Kind == LootKind.Potion)
             {
                 var potions = FindAssets<ConsumableDef>();
@@ -88,7 +82,6 @@ namespace LHAN.Dungeon.Interactables
             switch (result.Kind)
             {
                 case LootKind.Gold: inventory.AddGold(result.Amount); break;
-                case LootKind.Orb: inventory.RestoreEnergy(result.Amount * 8); break;
                 case LootKind.Potion:
                     if (result.Consumable == null) result.Consumable = LootResolver.Choose(FindAssets<ConsumableDef>(), random);
                     if (result.Consumable != null) inventory.AddPotion(result.Consumable, result.Amount);

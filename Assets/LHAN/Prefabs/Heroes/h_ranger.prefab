@@ -24,9 +24,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3233563748083956751}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.017235462, y: -0.7883063, z: -0.61495477, w: 0.010338281}
-  m_LocalPosition: {x: -0.0003407129, y: 0.0009933411, z: 0.000027718583}
-  m_LocalScale: {x: 0.010000003, y: 0.01, z: 0.010000004}
+  m_LocalRotation: {x: 0.017236013, y: -0.78830665, z: -0.6149541, w: 0.010340451}
+  m_LocalPosition: {x: -0.00034071293, y: 0.0009933427, z: 0.00002771686}
+  m_LocalScale: {x: 0.010000001, y: 0.009999996, z: 0.010000002}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 8249272071859443425}
@@ -55,9 +55,9 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 4346505428771684730}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.017235838, y: 0.78830636, z: 0.6149546, w: 0.010338744}
-  m_LocalPosition: {x: 0.00034071205, y: 0.0009933414, z: 0.0000277184}
-  m_LocalScale: {x: 0.01, y: 0.01, z: 0.010000003}
+  m_LocalRotation: {x: 0.017235814, y: 0.7883061, z: 0.614955, w: 0.010338672}
+  m_LocalPosition: {x: 0.000340713, y: 0.0009933437, z: 0.000027718059}
+  m_LocalScale: {x: 0.009999999, y: 0.009999996, z: 0.010000001}
   m_ConstrainProportionsScale: 0
   m_Children: []
   m_Father: {fileID: 4612852751809578903}
@@ -146,6 +146,22 @@ PrefabInstance:
       propertyPath: m_Name
       value: Rig
       objectReference: {fileID: 0}
+    - target: {fileID: 4199926540229896401, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.66399664
+      objectReference: {fileID: 0}
+    - target: {fileID: 4199926540229896401, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.52873755
+      objectReference: {fileID: 0}
+    - target: {fileID: 4199926540229896401, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0.32910195
+      objectReference: {fileID: 0}
+    - target: {fileID: 4199926540229896401, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0.41380805
+      objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
       propertyPath: m_Controller
       value: 
@@ -159,16 +175,36 @@ PrefabInstance:
       value: 0
       objectReference: {fileID: 0}
     - target: {fileID: 7948716595712344187, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 955e7f4f046b74aa4aac3e0c6d24ff3e, type: 2}
+    - target: {fileID: 7948716595712344187, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.012319556
+      value: 0.012319563
       objectReference: {fileID: 0}
     - target: {fileID: 7948716595712344187, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.0039109793
+      value: 0.003910979
       objectReference: {fileID: 0}
     - target: {fileID: 7948716595712344187, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.013485533
+      value: 0.013485535
+      objectReference: {fileID: 0}
+    - target: {fileID: 8890681495052048399, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 0.66399664
+      objectReference: {fileID: 0}
+    - target: {fileID: 8890681495052048399, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: -0.52873755
+      objectReference: {fileID: 0}
+    - target: {fileID: 8890681495052048399, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: -0.32910195
+      objectReference: {fileID: 0}
+    - target: {fileID: 8890681495052048399, guid: 4f9bdea7a56b44734833253d7f8ae238, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: -0.41380805
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []

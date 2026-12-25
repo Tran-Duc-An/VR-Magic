@@ -40,3 +40,4 @@ s=np.zeros((N,N)); f=fbm(4,70); st=np.sin((x*60+f*8)*2*np.pi)*.5+.5; save('fur',
 a=np.hypot(x-.5,y-.5); st=np.sin(a*2*np.pi*40)*.5+.5; save('wicker',.55+.4*(np.sin(y*2*np.pi*32+np.where(np.floor(x*16)%2,np.pi,0))*.5+.5),np.sin(y*2*np.pi*32+np.where(np.floor(x*16)%2,np.pi,0))*.5+.5,4)
 f=np.sin((x*14+fbm(3,80)*2.2)*2*np.pi)*.5+.5; save('wood',.62+.25*f+.2*(fbm(8,85)-.5),f*.6,2)
 Image.fromarray(np.full((4,4,3),255,'uint8')).save(OUT+'P_plain.png')
+f=fbm(4,90); g=np.abs(np.sin(f*2*np.pi*4.5)); ink=np.clip((.34-g)/.12,0,1)*np.clip((fbm(3,95)-.36)*9,0,1); alb=(.93+.06*(fbm(6,91)-.5))*(1-.72*ink); save('tattoo',alb,-ink*.15,1.0)

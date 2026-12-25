@@ -14,7 +14,6 @@ namespace LHAN.Core
         public float SfxVolume = 0.8f;
         public int DominantHand = 2;
         public string ProfileName;
-        public string CalibrationJson;
 
         public const string KeyHero = "LHAN.Hero.v1";
         public const string KeySkill = "LHAN.Skill.v1";
@@ -25,7 +24,6 @@ namespace LHAN.Core
         public const string KeySfx = "LHAN.Vol.Sfx";
         public const string KeyDominantHand = "LHAN.DominantHand";
         public const string KeyProfile = "LHAN.Profile";
-        public const string KeyCalibration = "LHAN.Calib.v2";
 
         public static SaveData Load()
         {
@@ -37,7 +35,6 @@ namespace LHAN.Core
             data.SfxVolume = PlayerPrefs.GetFloat(KeySfx, 0.8f);
             data.DominantHand = PlayerPrefs.GetInt(KeyDominantHand, 2);
             data.ProfileName = PlayerPrefs.GetString(KeyProfile, string.Empty);
-            data.CalibrationJson = PlayerPrefs.GetString(KeyCalibration, string.Empty);
             return data;
         }
 
@@ -50,7 +47,6 @@ namespace LHAN.Core
             PlayerPrefs.SetFloat(KeySfx, SfxVolume);
             PlayerPrefs.SetInt(KeyDominantHand, DominantHand);
             PlayerPrefs.SetString(KeyProfile, ProfileName ?? string.Empty);
-            PlayerPrefs.SetString(KeyCalibration, CalibrationJson ?? string.Empty);
             PlayerPrefs.Save();
         }
     }

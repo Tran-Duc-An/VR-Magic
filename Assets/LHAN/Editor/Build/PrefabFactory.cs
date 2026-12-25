@@ -65,7 +65,6 @@ namespace LHAN.EditorTools
             var vitals = go.AddComponent<PlayerVitals>();
             var inventory = go.AddComponent<Inventory>();
             var weaponRunner = go.AddComponent<WeaponRunner>();
-            var spellCaster = go.AddComponent<SpellCaster>();
             var armMirror = go.AddComponent<ArmMirror>();
             var stateMachine = go.AddComponent<PlayerStateMachine>();
             var heroSkill = go.AddComponent<HeroSkill>();
@@ -78,17 +77,13 @@ namespace LHAN.EditorTools
             SetSerialized(stateMachine, "vitals", vitals);
             SetSerialized(stateMachine, "heroSkill", heroSkill);
             SetSerialized(stateMachine, "weaponRunner", weaponRunner);
-            SetSerialized(stateMachine, "spellCaster", spellCaster);
             SetSerialized(gestureRouter, "stateMachine", stateMachine);
             SetSerialized(gestureRouter, "weaponRunner", weaponRunner);
-            SetSerialized(gestureRouter, "spellCaster", spellCaster);
             SetSerialized(gestureRouter, "inventory", inventory);
             SetSerialized(gestureRouter, "heroSkill", heroSkill);
             SetSerialized(gestureRouter, "vitals", vitals);
             SetSerialized(weaponRunner, "inventory", inventory);
             SetSerialized(weaponRunner, "aimResolver", aimResolver);
-            SetSerialized(spellCaster, "inventory", inventory);
-            SetSerialized(spellCaster, "aimResolver", aimResolver);
             SetSerialized(heroSkill, "weaponRunner", weaponRunner);
             SetSerialized(heroSkill, "inventory", inventory);
 
@@ -106,21 +101,18 @@ namespace LHAN.EditorTools
             SetSerialized(armMirror, "animator", modelAnimator);
             SetSerialized(controller, "animator", modelAnimator);
             SetSerialized(weaponRunner, "firePoint", rightHandSlot);
-            SetSerialized(spellCaster, "animator", modelAnimator);
-            SetSerialized(spellCaster, "castPoint", rightHandSlot);
             SetSerialized(weaponVisual, "inventory", inventory);
             SetSerialized(weaponVisual, "rightHandSlot", rightHandSlot);
             SetSerialized(weaponVisual, "leftHandSlot", leftHandSlot);
 
             var health = go.AddComponent<Health>();
-            health.Configure(Team.Player, 6, 4, 180);
+            health.Configure(Team.Player, 6, 4);
             SetSerialized(vitals, "health", health);
 
-            // §2.7 start loadout: Rusty Sword, Apprentice Wand, Ember Burst, 1 Red Potion.
+            // §2.7 start loadout: Rusty Sword, Pocket Crossbow, 1 Red Potion.
             SetSerialized(inventory, "health", health);
             SetSerialized(inventory, "activeWeapon", LoadAsset<WeaponDef>("Assets/LHAN/ScriptableObjects/Weapons/w_rusty_sword.asset"));
-            SetSerialized(inventory, "secondaryWeapon", LoadAsset<WeaponDef>("Assets/LHAN/ScriptableObjects/Weapons/w_appr_wand.asset"));
-            SetSerialized(inventory, "spell", LoadAsset<SpellDef>("Assets/LHAN/ScriptableObjects/Spells/s_ember_burst.asset"));
+            SetSerialized(inventory, "secondaryWeapon", LoadAsset<WeaponDef>("Assets/LHAN/ScriptableObjects/Weapons/w_crossbow.asset"));
             SetSerialized(inventory, "potion", LoadAsset<ConsumableDef>("Assets/LHAN/ScriptableObjects/Consumables/c_red_potion.asset"));
             SetSerialized(inventory, "potionCount", 1);
             SetSerialized(inventory, "gold", 0);
@@ -141,7 +133,6 @@ namespace LHAN.EditorTools
                 root.transform.localScale = Vector3.one * Mathf.Max(0.1f, def.scale);
 
                 var health = root.AddComponent<Health>();
-                var statuses = root.AddComponent<StatusEffects>();
                 var attacks = root.AddComponent<EnemyAttacks>();
                 var brain = root.AddComponent<EnemyBrain>();
 
@@ -168,7 +159,6 @@ namespace LHAN.EditorTools
 
                 SetSerialized(brain, "aimPoint", aimPoint.transform);
                 SetSerialized(brain, "health", health);
-                SetSerialized(brain, "statuses", statuses);
                 SetSerialized(brain, "attacks", attacks);
                 SetSerialized(brain, "animator", animator);
                 SetSerialized(brain, "fighter", fighter);
@@ -189,8 +179,7 @@ namespace LHAN.EditorTools
                 root.transform.localScale = Vector3.one * Mathf.Max(0.1f, def.modelScale);
 
                 var health = root.AddComponent<Health>();
-                var statuses = root.AddComponent<StatusEffects>();
-                BossBrain brain = def.id.Contains("hexley") ? (BossBrain)root.AddComponent<HexleyBrain>() : root.AddComponent<RattlebonesBrain>();
+                BossBrain brain = root.AddComponent<RattlebonesBrain>();
 
                 var fighter = root.AddComponent<FighterAnimator>();
                 fighter.TwoHanded = def.twoHanded;
@@ -214,7 +203,6 @@ namespace LHAN.EditorTools
                 aimPoint.transform.localPosition = new Vector3(0f, 1.2f, 0f);
                 SetSerialized(brain, "aimPoint", aimPoint.transform);
                 SetSerialized(brain, "health", health);
-                SetSerialized(brain, "statuses", statuses);
 
                 PrefabUtility.SaveAsPrefabAsset(root, path);
                 UnityEngine.Object.DestroyImmediate(root);
@@ -268,12 +256,10 @@ namespace LHAN.EditorTools
             PrefabUtility.SaveAsPrefabAsset(coin, PrefabRoot + "/Pickups/Coin.prefab");
             UnityEngine.Object.DestroyImmediate(coin);
 
-            CreateOrbPrefab("EnergyOrb", new Color(0x0A / 255f, 0x84 / 255f, 0xFF / 255f));
             CreateOrbPrefab("HpOrb", new Color(0xFF / 255f, 0x45 / 255f, 0x3A / 255f));
 
             // Potions: Dungeon bottles, 0.6x scale (§2.13).
             NormalizePotionPrefab("c_red_potion", "Dungeon/bottle_A_labeled_brown", new Color(1f, 0.27f, 0.23f));
-            NormalizePotionPrefab("c_blue_potion", "Dungeon/bottle_C_brown", new Color(0.04f, 0.52f, 1f));
             NormalizePotionPrefab("c_green_potion", "Dungeon/bottle_B_green", new Color(0.19f, 0.8f, 0.35f));
         }
 
@@ -488,7 +474,6 @@ namespace LHAN.EditorTools
             library.portal = LoadPrefab(PrefabRoot + "/Interactables/Portal.prefab");
             library.shopPedestal = LoadPrefab(PrefabRoot + "/Interactables/ShopPedestal.prefab");
             library.coin = LoadPrefab(PrefabRoot + "/Pickups/Coin.prefab");
-            library.energyOrb = LoadPrefab(PrefabRoot + "/Pickups/EnergyOrb.prefab");
             library.hpOrb = LoadPrefab(PrefabRoot + "/Pickups/HpOrb.prefab");
             EditorUtility.SetDirty(library);
             WorldPrefabs.ResetCache();
@@ -505,7 +490,6 @@ namespace LHAN.EditorTools
                 AssetDatabase.CreateAsset(catalog, path);
             }
             catalog.weapons = LoadAllAssets<WeaponDef>("Assets/LHAN/ScriptableObjects/Weapons").ToArray();
-            catalog.spells = LoadAllAssets<SpellDef>("Assets/LHAN/ScriptableObjects/Spells").ToArray();
             catalog.consumables = LoadAllAssets<ConsumableDef>("Assets/LHAN/ScriptableObjects/Consumables").ToArray();
             catalog.boons = LoadAllAssets<BoonDef>("Assets/LHAN/ScriptableObjects/Boons").ToArray();
             catalog.enemies = LoadAllAssets<EnemyDef>("Assets/LHAN/ScriptableObjects/Enemies").ToArray();

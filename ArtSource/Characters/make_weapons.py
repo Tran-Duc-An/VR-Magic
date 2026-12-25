@@ -41,8 +41,6 @@ def w_halberd(): rod(-.75,1.10,.017,WD); axehead(1.04,.17,.24,ST); plate([(.01,1
 @w
 def w_greataxe(): rod(-.46,.74,.019,WD); axehead(.62,.21,.34,ST); axehead(.62,.21,.34,ST,1); rod(.52,.76,.027,DK); rod(-.32,.05,.022,LE)
 @w
-def w_appr_wand(): rod(-.08,.30,.012,WD,.007); ball((0,0,.32),.022,'P_plain_7AC8FF_0_8'); rod(-.06,.04,.015,LE)
-@w
 def w_crossbow():
     rod(-.10,.02,.016,WD); cube((0,-.18,.05),(.035,.56,.045),WD); 
     for s in(-1,1): plate([],.0,ST) if False else cube((s*.13,-.42,.06),(.27,.022,.022),DK,None)
@@ -53,16 +51,8 @@ def w_longbow():
     for i in range(n):
         f=lambda t:(-.02+.22*(abs(t)**2),t*.78); t0,t1=-1+2*i/n,-1+2*(i+1)/n; (y0,z0),(y1,z1)=f(t0),f(t1); d=V((0,y1-y0,z1-z0)); bm=bmesh.new(); r=.015*(1-.55*abs((t0+t1)/2)); bmesh.ops.create_cone(bm,cap_ends=True,segments=8,radius1=r,radius2=r,depth=d.length*1.05); bmesh.ops.transform(bm,matrix=M.Translation((0,(y0+y1)/2,(z0+z1)/2))@d.to_track_quat('Z','Y').to_matrix().to_4x4(),verts=bm.verts); add(bm,WL,True)
     rod(-.78,.78,.0025,LE,y=.20); rod(-.07,.07,.019,LE,y=-.02)
-def staff(gem,cl): rod(-.70,.86,.016,WD,.019); ball((0,0,.96),.055,gem); [cube((math.cos(k*2.094)*.05,math.sin(k*2.094)*.05,.93),(.014,.014,.16),cl) for k in range(3)]; rod(-.12,.12,.020,LE)
-@w
-def w_ember_staff(): staff('P_plain_FF8030_0_8',GD)
-@w
-def w_frost_staff(): staff('P_plain_70D0FF_0_8',ST)
 @w
 def w_throw_axes(): rod(-.14,.34,.013,WD); axehead(.29,.12,.17,ST); rod(-.12,.02,.016,LE)
-@w
-def w_spellbook(): 
-    for s in(-1,1): cube((s*.085,-.02,.12),(.17,.018,.24),'P_leather_5A2030_0_3',M.Rotation(s*.22,4,'Z')); cube((s*.082,-.035,.12),(.155,.022,.215),'P_plain_E8DCC0_0_1',M.Rotation(s*.22,4,'Z'))
 @w
 def w_spear(): rod(-.85,1.0,.015,WD); blade(1.02,1.34,.055,.016,ST,.16); rod(.94,1.04,.02,DK); [cube((math.cos(k)*.03,math.sin(k)*.03,.93),(.012,.012,.10),RD) for k in range(0,6)]
 @w

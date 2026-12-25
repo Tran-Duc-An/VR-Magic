@@ -11,7 +11,7 @@ namespace LHAN.UI
     public sealed class HubScreen : MonoBehaviour
     {
         private TMP_Text bestRun, wins, heroName, tagline, stats, gear, skills, prompt;
-        private readonly Image[] bars = new Image[3];
+        private readonly Image[] bars = new Image[2];
         private GameObject card;
         private LHAN.Player.PlayerController player;
 
@@ -51,9 +51,9 @@ namespace LHAN.UI
             tagline = Line(root, "Tagline", 172f, 22);
             tagline.textWrappingMode = TextWrappingModes.Normal;
             stats = Line(root, "Stats", 85f, 24);
-            var colors = new[] { UiTheme.Hp, UiTheme.Armor, UiTheme.Energy };
+            var colors = new[] { UiTheme.Hp, UiTheme.Armor };
             for (int i = 0; i < bars.Length; i++)
-                bars[i] = UiFactory.Image(root, "Bar" + i, new Vector2(170f, 14f), new Vector2(150f, 117f - i * 32f),
+                bars[i] = UiFactory.Image(root, "Bar" + i, new Vector2(170f, 14f), new Vector2(150f, 101f - i * 32f),
                     null, colors[i], true);
             gear = Line(root, "Gear", -45f, 22);
             skills = Line(root, "Skills", -160f, 24);
@@ -92,12 +92,11 @@ namespace LHAN.UI
         {
             heroName.text = hero.displayName;
             tagline.text = hero.tagline;
-            stats.text = $"HP {hero.maxHp}\nArmor {hero.maxArmor}\nEnergy {hero.maxEnergy}";
+            stats.text = $"HP {hero.maxHp}\nArmor {hero.maxArmor}";
             stats.alignment = TextAlignmentOptions.Left;
             SetBar(0, hero.maxHp / 8f);
             SetBar(1, hero.maxArmor / 4f);
-            SetBar(2, hero.maxEnergy / 240f);
-            gear.text = $"{Name(hero.activeWeapon)}\n{Name(hero.secondaryWeapon)}\n{(hero.spell != null ? hero.spell.displayName : string.Empty)}";
+            gear.text = $"{Name(hero.activeWeapon)}\n{Name(hero.secondaryWeapon)}";
             skills.text = hero.skills.Length > 1 ? $"{hero.skills[0].displayName}\n{hero.skills[1].displayName}" : string.Empty;
             prompt.text = string.Format(Strings.HeroPrompt, hero.displayName);
         }

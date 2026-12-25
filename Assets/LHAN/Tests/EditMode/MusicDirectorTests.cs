@@ -21,7 +21,7 @@ namespace LHAN.Tests
             AssertDirective(MusicEvent.SpecialRoomEntered, "Music_Special", 1f, 1f);
             AssertDirective(MusicEvent.RoomLeft, "Music_F2_Explore", 1f, 1f, 2);
             AssertDirective(MusicEvent.BossIntro, "Music_Boss_Rattlebones", 0.3f, 0f);
-            AssertDirective(MusicEvent.BossIntro, "Music_Boss_Hexley", 0.3f, 0f, 3);
+            AssertDirective(MusicEvent.BossIntro, "Music_Boss_Rattlebones", 0.3f, 0f, 3);
             AssertDirective(MusicEvent.BossIntro, "Music_Boss_Custom", 0.3f, 0f, 2, "Music_Boss_Custom");
             AssertDirective(MusicEvent.Death, "Music_Death", 0.5f, 1f);
 

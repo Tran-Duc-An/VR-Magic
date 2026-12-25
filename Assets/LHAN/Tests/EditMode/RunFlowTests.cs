@@ -28,7 +28,7 @@ namespace LHAN.Tests
         {
             Assert.That(EditorApplication.ExecuteMenuItem("LHAN/Build/Rebuild Data Assets"), Is.True);
             BoonDef[] all = AllBoons();
-            Assert.That(all.Length, Is.EqualTo(20));
+            Assert.That(all.Length, Is.EqualTo(13));
             Assert.That(all.Any(boon => boon.rarity == Rarity.Legendary), Is.True);
             Assert.That(all.Any(boon => boon.rarity == Rarity.Common), Is.True);
 
@@ -93,7 +93,7 @@ namespace LHAN.Tests
                 Assert.That(size.x, Is.EqualTo(28f).Within(0.01f), "HUB1 is a 7x7 tile room.");
                 Assert.That(hub.PlayerSpawn, Is.Not.EqualTo(Vector3.zero));
                 Assert.That(hub.transform.GetComponentsInChildren<StartPortal>().Length, Is.EqualTo(1));
-                Assert.That(hub.transform.GetComponentsInChildren<Npc>().Length, Is.EqualTo(4));
+                Assert.That(hub.transform.GetComponentsInChildren<Npc>().Length, Is.EqualTo(3));
             }
             finally
             {
@@ -131,7 +131,7 @@ namespace LHAN.Tests
                     Assert.That(pedestals.Length, Is.EqualTo(4), "Shop has 4 pedestals (§2.17).");
                     Assert.That(pedestals.Any(p => p.Price == 15), Is.True, "Potion slots cost 15.");
                     Assert.That(pedestals.Any(p => p.Price == 25 || p.Price == 45 || p.Price == 70), Is.True, "Weapon slot price by rarity.");
-                    Assert.That(pedestals.Any(p => p.Price == 40 || p.Price == 55 || p.Price == 60), Is.True, "Slot 4 is a spell or boon.");
+                    Assert.That(pedestals.Any(p => p.Price == 60), Is.True, "Slot 4 is a boon.");
                     Assert.That(shopRoom.transform.GetComponentsInChildren<Npc>().Any(n => n.Quip == DungeonPopulator.ShopkeeperQuip), Is.True);
                 }
 

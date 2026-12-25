@@ -15,7 +15,6 @@ namespace LHAN.Core
         public GameObject portal;
         public GameObject shopPedestal;
         public GameObject coin;
-        public GameObject energyOrb;
         public GameObject hpOrb;
 
         private static WorldPrefabs cached;

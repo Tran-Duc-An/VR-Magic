@@ -53,9 +53,8 @@ namespace LHAN.EditorTools
             try
             {
                 var instance = (GameObject)PrefabUtility.InstantiatePrefab(source, scene);
-                // Blades lie in the YZ plane: look along X. Books open towards Z.
-                bool book = def.id == "w_spellbook";
-                instance.transform.rotation = book ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.Euler(-45f, 0f, 0f);
+                // Blades lie in the YZ plane: look along X.
+                instance.transform.rotation = Quaternion.Euler(-45f, 0f, 0f);
                 var bounds = new Bounds();
                 bool first = true;
                 foreach (var item in instance.GetComponentsInChildren<Renderer>())

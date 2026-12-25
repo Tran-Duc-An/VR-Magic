@@ -12,7 +12,6 @@ namespace LHAN.Combat
         [SerializeField] private WeaponRunner weaponRunner;
         [SerializeField] private Inventory inventory;
         [SerializeField] private HeroSkillDef def;
-        private SpellCaster spellCaster;
         private AimResolver aim;
         private Health health;
         private float readyAt;
@@ -42,7 +41,6 @@ namespace LHAN.Combat
 
         private void Resolve()
         {
-            if (spellCaster == null) spellCaster = GetComponent<SpellCaster>();
             if (aim == null) aim = GetComponent<AimResolver>();
             if (health == null) health = GetComponent<Health>();
         }
@@ -97,17 +95,10 @@ namespace LHAN.Combat
                     break;
                 case "bone_blender":
                     weaponRunner?.EndHold();
-                    spellCaster?.CancelCharge();
                     StartCoroutine(Pulse(() => AreaDamage(transform.position, def.radius, def.damage, def.knockback)));
                     break;
                 case "big_stomp":
                     AreaDamage(transform.position, def.radius, def.damage, def.knockback, stagger: true);
-                    break;
-                case "free_refill":
-                    if (inventory != null) inventory.FreeEnergy = true;
-                    break;
-                case "static_field":
-                    StartCoroutine(Pulse(ZapNearest));
                     break;
                 case "arrow_forecast":
                     StartCoroutine(ArrowRain());
@@ -147,7 +138,6 @@ namespace LHAN.Combat
                     weaponRunner.BonusPierce = 0;
                     weaponRunner.NextAttackMultiplier = 1;
                 }
-                if (inventory != null) inventory.FreeEnergy = false;
                 if (health != null) health.DamageFilter = null;
             }
             EnemyBrain.PlayerHidden = false;
@@ -173,14 +163,6 @@ namespace LHAN.Combat
                 pulse();
                 yield return new WaitForSeconds(interval);
             }
-        }
-
-        private void ZapNearest()
-        {
-            var near = new List<EnemyTargetHit>();
-            foreach (var hit in FindEnemies(transform.position, def.radius)) near.Add(hit);
-            near.Sort((a, b) => a.Distance.CompareTo(b.Distance));
-            for (int i = 0; i < near.Count && i < def.count; i++) Damage(near[i], def.damage, 0f, StatusKind.Shock);
         }
 
         private IEnumerator ArrowRain()
@@ -238,20 +220,16 @@ namespace LHAN.Combat
         {
             foreach (var hit in FindEnemies(centre, radius))
             {
-                Damage(hit, damage, knockback, null);
+                Damage(hit, damage, knockback);
                 if (stagger && hit.Component != null) hit.Component.GetComponent<EnemyBrain>()?.ForceStagger();
             }
         }
 
-        private void Damage(EnemyTargetHit hit, int damage, float knockback, StatusKind? status)
+        private void Damage(EnemyTargetHit hit, int damage, float knockback)
         {
-            var effects = hit.Component != null ? hit.Component.GetComponent<StatusEffects>() : null;
-            int bonus = effects != null ? effects.ConsumeShockBonus() : 0;
             Vector3 direction = hit.Point - transform.position;
             direction.y = 0f;
-            hit.Target.ApplyDamage(new DamageInfo(damage + bonus, Team.Player, DamageKind.Spell, hit.Point,
-                direction.normalized, knockback, status, false));
-            if (status.HasValue) effects?.Apply(status.Value, Team.Player);
+            hit.Target.ApplyDamage(new DamageInfo(damage, Team.Player, DamageKind.Skill, hit.Point, direction.normalized, knockback, false));
         }
 
         private void CreateRing()

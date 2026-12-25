@@ -109,9 +109,9 @@ namespace LHAN.UI
                 var size = Vector2.Scale(seen.Head.FaceSize, new Vector2(Width, Height));
                 var centre = Place(seen.Head.FaceCenter);
                 sketch.Box(new Rect(centre - size * 0.5f, size), 2f, UiTheme.Gold);
-                if (seen.Eyes.Valid) sketch.Line(centre, centre + seen.Eyes.Gaze * 70f, 4f, UiTheme.Energy);
+                if (seen.Eyes.Valid) sketch.Line(centre, centre + seen.Eyes.Gaze * 70f, 4f, UiTheme.Blue);
             }
-            Draw(seen.Left, UiTheme.Energy);
+            Draw(seen.Left, UiTheme.Blue);
             Draw(seen.Right, Good);
             Set(status, (seen.Head.Valid ? "Face" : "No face") + "  ·  " + (seen.Right.Valid ? "Right hand" : "No right hand") + (seen.Left.Valid ? "  ·  Left hand" : "") + rate);
         }
@@ -161,6 +161,7 @@ namespace LHAN.UI
         protected override string Id => "Crank";
         protected override string Title => "Crank Control";
         public override Key Shortcut => Key.F6;
+        protected override bool NeedsPointer => true;
         protected override Vector2 Size => new Vector2(Wide + Edge * 2f, TitleHeight + Edge * 2f + 400f);
         protected override Vector2 Home => new Vector2(12f, 44f);
 
@@ -247,7 +248,6 @@ namespace LHAN.UI
             {
                 case HandPose.Fist: return "Sword attack";
                 case HandPose.Point: return "Shoot";
-                case HandPose.OpenPalm: return "Charge a spell";
                 case HandPose.Pinch: return "Use, hold to confirm";
                 case HandPose.Victory: return "Swap weapon";
                 case HandPose.ThumbsUp: return "Drink potion";
@@ -288,7 +288,7 @@ namespace LHAN.UI
             var span = Vector2.Scale(max - min, stretch);
             float scale = (Box - 50f) / Mathf.Max(0.001f, Mathf.Max(span.x, span.y));
             for (int i = 0; i < joints.Length; i++) joints[i] = Vector2.Scale(hand.Points[i] - (min + max) * 0.5f, stretch) * scale;
-            hands[side].Hand(joints, 1.3f, side == 0 ? UiTheme.Energy : Good);
+            hands[side].Hand(joints, 1.3f, side == 0 ? UiTheme.Blue : Good);
             Set(names[side], label + ": " + (pose == HandPose.None ? "no pose" : pose == HandPose.OpenPalm ? "Open palm" : pose == HandPose.ThumbsUp ? "Thumbs up" : pose.ToString()));
             Set(sure[side], $"{Does(pose)}  ·  {hand.Confidence * 100f:0}% sure");
         }
@@ -324,7 +324,10 @@ namespace LHAN.UI
             face.Circle(Vector2.zero, Reach, 2f, Faint);
             face.Line(new Vector2(0f, -Reach), new Vector2(0f, Reach), 1f, Faint);
             face.Line(new Vector2(-Reach, 0f), new Vector2(Reach, 0f), 1f, Faint);
-            var head = Hub.Current.Head;
+            var seen = Hub.WebcamSample;
+            bool camera = seen != null && seen.Head.Valid;
+            var head = camera ? seen.Head : Hub.Current.Head;
+            bool shownOnly = camera && !Hub.MoveWithHead && Hub.Webcam.Kind == TrackingSourceKind.VisionCamera;
             if (!head.Valid) { Set(angles, "No face"); Set(effect, ""); return; }
             var zero = Hub.ActiveCalibration;
             float yaw = head.YawDeg - zero.Yaw0, pitch = head.PitchDeg - zero.Pitch0, roll = head.RollDeg - zero.Roll0;
@@ -342,7 +345,7 @@ namespace LHAN.UI
             face.Line(At(look.x - 16f, look.y - 34f), At(look.x + 16f, look.y - 34f), 4f, UiTheme.Ink);
             float turning = Hub.HeadGestures.SteeringTurnRate;
             Set(angles, $"Turn {yaw:0}°   ·   Nod {pitch:0}°   ·   Tilt {roll:0}°");
-            Set(effect, Mathf.Abs(turning) < 0.5f ? "Straight ahead" : $"Turning {(turning > 0f ? "right" : "left")} at {Mathf.Abs(turning):0}° per second");
+            Set(effect, shownOnly ? "Shown only. Game > Move with Head lets it steer." : Mathf.Abs(turning) < 0.5f ? "Straight ahead" : $"Turning {(turning > 0f ? "right" : "left")} at {Mathf.Abs(turning):0}° per second");
         }
     }
 
@@ -373,7 +376,8 @@ namespace LHAN.UI
             eyes.Clear();
             if (Hub == null) return;
             Set(source, From(TrackingChannels.Eyes));
-            var now = Hub.Current.Eyes;
+            var seen = Hub.WebcamSample;
+            var now = seen != null && seen.Eyes.Valid ? seen.Eyes : Hub.Current.Eyes;
             if (!now.Valid) { Set(looking, "No eyes"); Set(open, ""); return; }
             var gaze = now.Gaze - Hub.ActiveCalibration.Gaze0;
             gaze = new Vector2(Mathf.Clamp(gaze.x, -1f, 1f), Mathf.Clamp(gaze.y, -1f, 1f));
@@ -396,7 +400,7 @@ namespace LHAN.UI
                 }
             if (open < 0.25f) return;
             var pupil = centre + new Vector2(gaze.x * 38f, gaze.y * lid * 0.45f);
-            eyes.Dot(pupil, Mathf.Min(17f, lid * 0.8f), UiTheme.Energy);
+            eyes.Dot(pupil, Mathf.Min(17f, lid * 0.8f), UiTheme.Blue);
             eyes.Dot(pupil, Mathf.Min(8f, lid * 0.4f), UiTheme.InkDark);
         }
     }

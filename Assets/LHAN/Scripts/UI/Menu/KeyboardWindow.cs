@@ -13,15 +13,15 @@ namespace LHAN.UI
     {
         public static readonly Dictionary<Key, (string cap, string action)> Keys = new Dictionary<Key, (string, string)>
         {
-            [Key.W] = ("Walk", "Walk"), [Key.LeftShift] = ("Run", "Run (with W)"), [Key.RightShift] = ("Run", "Run (with W)"),
-            [Key.A] = ("Turn ←", "Turn left"), [Key.D] = ("Turn →", "Turn right"),
-            [Key.Q] = ("Dash ←", "Dash left"), [Key.E] = ("Dash →", "Dash right"), [Key.S] = ("Dash ↓", "Dash back"), [Key.Z] = ("Dash ↑", "Dash forward"),
+            [Key.W] = ("Forwd", "Walk forward"), [Key.LeftShift] = ("Run", "Run (with W)"), [Key.RightShift] = ("Run", "Run (with W)"),
+            [Key.A] = ("Left", "Step left"), [Key.S] = ("Back", "Walk backwards"), [Key.D] = ("Right", "Step right"), [Key.LeftAlt] = ("Mouse", "Free or catch the mouse pointer"),
+            [Key.Q] = ("Dash ←", "Dash left"), [Key.E] = ("Dash →", "Dash right"), [Key.Z] = ("Dash", "Dash the way you walk; back when standing"),
             [Key.C] = ("Block", "Block"), [Key.X] = ("Duck", "Duck"), [Key.LeftCtrl] = ("Duck", "Duck"), [Key.Space] = ("Jump", "Jump"),
-            [Key.R] = ("Spell", "Spell (hold, release)"), [Key.F] = ("Use", "Interact, hold to confirm"),
+            [Key.F] = ("Use", "Interact, hold to confirm"),
             [Key.Digit1] = ("Swap", "Swap weapon"), [Key.Digit2] = ("Potion", "Drink potion"), [Key.Digit3] = ("Skill", "Hero skill"),
             [Key.Escape] = ("Pause", "Pause"), [Key.P] = ("Pause", "Pause"), [Key.Digit0] = ("Centre", "Set straight ahead (webcam)"),
             [Key.J] = ("Slash", "Slash"), [Key.L] = ("Shoot", "Shoot (hold)"), [Key.K] = ("Block", "Block (hold)"),
-            [Key.U] = ("Thrust", "Thrust"), [Key.I] = ("Overhd", "Overhead blow"), [Key.O] = ("Spell", "Spell (hold, release)"),
+            [Key.U] = ("Thrust", "Thrust"), [Key.I] = ("Overhd", "Overhead blow"),
             [Key.F1] = ("Help", "Show controls"), [Key.F2] = ("Menu", "Menu bar"), [Key.F3] = ("Keys", "This window"), [Key.F4] = ("Skins", "Domestic Skins"), [Key.F5] = ("Webcam", "Webcam"), [Key.F6] = ("Crank", "Crank Control"),
             [Key.F7] = ("Hand", "Hand Pose"), [Key.F8] = ("Head", "Head Pose"), [Key.F9] = ("Eyes", "Eye Pose"),
             [Key.Enter] = ("Choose", "Choose in menus"), [Key.UpArrow] = ("", "Up in menus"), [Key.DownArrow] = ("", "Down in menus"),
@@ -64,8 +64,8 @@ namespace LHAN.UI
 
         private readonly List<Cap> caps = new List<Cap>();
         private readonly List<string> recent = new List<string>();
-        private Cap wheelUp, wheelDown;
-        private TMP_Text now, history, position;
+        private Cap wheelUp, wheelDown, moved;
+        private TMP_Text now, history;
         private Keyboard boundKeyboard;
         private Mouse boundMouse;
 
@@ -98,7 +98,7 @@ namespace LHAN.UI
             MakeMouse(content, "Middle Click", "Middle", "Block", new Rect(left, Unit * 2f, MouseWidth - Gap, Unit - Gap), "Block");
             wheelUp = MakeMouse(content, "Wheel Up", "Wheel ↑", "Thrust", new Rect(left, Unit * 3f, MouseWidth - Gap, Unit - Gap), "Thrust");
             wheelDown = MakeMouse(content, "Wheel Down", "Wheel ↓", "Overhead", new Rect(left, Unit * 4f, MouseWidth - Gap, Unit - Gap), "Overhead");
-            position = UiFactory.Text(content, "Position", "", new Vector2(MouseWidth, 24f), new Vector2(left, Unit * 5f + 6f), 17, UiTheme.Muted);
+            moved = MakeMouse(content, "Mouse Move", "Move", "Turn", new Rect(left, Unit * 5f, MouseWidth - Gap, Unit - Gap), "Turn and look");
             float full = Unit * 15f + 20f + MouseWidth;
             now = UiFactory.Text(content, "Now", "", new Vector2(full, 30f), new Vector2(0f, Unit * 6f + 8f), 21, UiTheme.Gold);
             history = UiFactory.Text(content, "Recent", "", new Vector2(full, 26f), new Vector2(0f, Unit * 6f + 42f), 18, UiTheme.Muted);
@@ -144,6 +144,7 @@ namespace LHAN.UI
             float wheel = boundMouse != null ? boundMouse.scroll.ReadValue().y : 0f, time = Time.unscaledTime;
             if (wheel > 0.1f) wheelUp.LitUntil = time + 0.2f;
             if (wheel < -0.1f) wheelDown.LitUntil = time + 0.2f;
+            if (LHAN.Core.MouseLook.TurnedLately) moved.LitUntil = time + 0.05f;
             bool changed = false;
             foreach (var cap in caps)
             {
@@ -170,9 +171,6 @@ namespace LHAN.UI
                     : Pressed + "   →   " + string.Join(", ", lit.Select(c => c.Does).Distinct());
                 history.text = "Recent:  " + string.Join("  ·  ", recent);
             }
-            if (boundMouse == null) return;
-            var at = boundMouse.position.ReadValue();
-            position.SetText("X {0:0}   Y {1:0}", at.x, at.y);
         }
     }
 }

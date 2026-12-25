@@ -11,7 +11,6 @@ namespace LHAN.Core
         public const string ResourcePath = "LHAN/DataCatalog";
 
         public WeaponDef[] weapons = new WeaponDef[0];
-        public SpellDef[] spells = new SpellDef[0];
         public ConsumableDef[] consumables = new ConsumableDef[0];
         public BoonDef[] boons = new BoonDef[0];
         public EnemyDef[] enemies = new EnemyDef[0];
@@ -40,7 +39,6 @@ namespace LHAN.Core
             if (catalog != null)
             {
                 AddDefs(list, catalog.weapons);
-                AddDefs(list, catalog.spells);
                 AddDefs(list, catalog.consumables);
                 AddDefs(list, catalog.boons);
                 AddDefs(list, catalog.enemies);

@@ -27,7 +27,7 @@ MonoBehaviour:
   damage: 13
   projectilesPerShot: 1
   rate: 0.61
-  energyCost: 0
+  staminaCost: 0
   range: 2.8
   shape: 0
   arcDegrees: 150
@@ -43,8 +43,6 @@ MonoBehaviour:
     explodeRadius: 0
     lifetime: 0
     pierce: 0
-  hasStatus: 0
-  statusKind: 0
   alwaysStagger: 0
   pierce: 999
   returns: 0

@@ -22,8 +22,7 @@ namespace LHAN.Tracking
 
         public event Action<GestureAction> ActionRequested;
         public event Action CalibrationRequested;
-        public event Action CrankDashRequested;
-        public event Action BackDodgeRequested;
+        public event Action DashRequested;
         public string DisplayName => "Keyboard / mouse";
         public TrackingSourceKind Kind => TrackingSourceKind.KeyboardMouse;
         public TrackingChannels Channels => TrackingChannels.Crank | TrackingChannels.Head | TrackingChannels.Eyes | TrackingChannels.Hands;
@@ -35,42 +34,46 @@ namespace LHAN.Tracking
         /// <summary>Pedal speed set in the Crank Control window; 0 is off.</summary>
         public float TestRpm;
 
+        /// <summary>W A S D: x is right, y is forward, each -1 to 1.</summary>
+        public Vector2 Move { get; private set; }
+        public bool Run { get; private set; }
+
         public void Poll(double now, TrackingSnapshot snapshot)
         {
+            Move = Vector2.zero;
+            Run = false;
             if (Status != SourceStatus.Running) return;
             var keyboard = LHAN.Core.UiInputGate.Keyboard;
-            // The pointer still aims while it is over a window, but its buttons belong to the window.
             var buttons = LHAN.Core.UiInputGate.Mouse;
             var mouse = Mouse.current;
             var dt = lastTick <= 0 ? 0 : Mathf.Clamp((float)(now - lastTick), 0, 0.1f);
             lastTick = now;
-            var forward = IsPressed(keyboard?.wKey) ? (IsPressed(keyboard?.leftShiftKey) || IsPressed(keyboard?.rightShiftKey) ? 110f : 70f) : 0f;
-            forward = Mathf.Max(forward, TestRpm);
-            crankRpm = Mathf.MoveTowards(crankRpm, forward, 200f * dt);
+            Move = new Vector2((IsPressed(keyboard?.dKey) ? 1 : 0) - (IsPressed(keyboard?.aKey) ? 1 : 0), (IsPressed(keyboard?.wKey) ? 1 : 0) - (IsPressed(keyboard?.sKey) ? 1 : 0));
+            Run = IsPressed(keyboard?.leftShiftKey) || IsPressed(keyboard?.rightShiftKey);
+            crankRpm = Mathf.MoveTowards(crankRpm, TestRpm, 200f * dt);
             simulated.Crank = new LegCrankFrame { Timestamp = now, Rpm = crankRpm, Revolutions = float.NaN, Valid = true };
             var movingMouse = false;
             if (mouse != null)
             {
                 var position = mouse.position.ReadValue();
-                movingMouse = hasMousePosition && (position - lastMousePosition).sqrMagnitude > 0.01f;
+                movingMouse = hasMousePosition && (position - lastMousePosition).sqrMagnitude > 0.01f || LHAN.Core.MouseLook.TurnedLately;
                 lastMousePosition = position;
                 hasMousePosition = true;
             }
             if (movingMouse || buttons?.leftButton.wasPressedThisFrame == true || buttons?.rightButton.wasPressedThisFrame == true)
                 lastUsed[2] = now;
-            if (forward > 0 || IsPressed(keyboard?.zKey)) lastUsed[0] = now;
-            if (IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey))
+            if (TestRpm > 0f) lastUsed[0] = now;
+            if (IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey))
                 lastUsed[1] = now;
             simulated.Head = new HeadPoseFrame
             {
-                Timestamp = now, YawDeg = (IsPressed(keyboard?.dKey) ? 20 : 0) - (IsPressed(keyboard?.aKey) ? 20 : 0),
+                Timestamp = now, YawDeg = 0,
                 RollDeg = (IsPressed(keyboard?.eKey) ? 20 : 0) - (IsPressed(keyboard?.qKey) ? 20 : 0),
                 PitchDeg = 0, Confidence = 1, Valid = true
             };
-            var gazeX = Screen.width <= 0 || mouse == null ? 0 : Mathf.Clamp(mouse.position.ReadValue().x / Screen.width * 2f - 1f, -1, 1);
             simulated.Eyes = new EyeGazeFrame
             {
-                Timestamp = now, Gaze = new Vector2(gazeX, 0),
+                Timestamp = now, Gaze = Vector2.zero, // the mouse turns the whole body (MouseLook), so the aim is straight ahead
                 LeftOpen = 1, RightOpen = 1,
                 Confidence = 1, Valid = true
             };
@@ -78,7 +81,6 @@ namespace LHAN.Tracking
             var pose = HandPose.None;
             if (buttons?.leftButton.isPressed == true || IsPressed(keyboard?.jKey)) pose = HandPose.Fist;
             if (buttons?.rightButton.isPressed == true || IsPressed(keyboard?.lKey)) pose = HandPose.Point;
-            if (IsPressed(keyboard?.rKey) || IsPressed(keyboard?.oKey)) pose = HandPose.OpenPalm;
             if (IsPressed(keyboard?.fKey)) pose = HandPose.Pinch;
             if (IsPressed(keyboard?.digit1Key)) pose = HandPose.Victory;
             if (IsPressed(keyboard?.digit2Key)) pose = HandPose.ThumbsUp;
@@ -87,18 +89,15 @@ namespace LHAN.Tracking
             MakeHand(simulated.Right, pose, now, now - lastUsed[3] < 2.0);
             simulated.Left.Valid = false;
 
-            active[0] = TestRpm > 0f || IsPressed(keyboard?.wKey) || IsPressed(keyboard?.leftShiftKey) ||
-                IsPressed(keyboard?.rightShiftKey) || IsPressed(keyboard?.zKey);
-            active[1] = IsPressed(keyboard?.aKey) || IsPressed(keyboard?.dKey) || IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey);
-            active[2] = movingMouse || IsPressed(keyboard?.sKey);
+            active[0] = TestRpm > 0f;
+            active[1] = IsPressed(keyboard?.qKey) || IsPressed(keyboard?.eKey);
+            active[2] = movingMouse;
             active[3] = pose != HandPose.None;
             if (keyboard?.escapeKey.wasPressedThisFrame == true || keyboard?.pKey.wasPressedThisFrame == true)
                 ActionRequested?.Invoke(GestureAction.Pause);
             if (keyboard?.digit0Key.wasPressedThisFrame == true) CalibrationRequested?.Invoke();
-            if (keyboard?.zKey.wasPressedThisFrame == true) CrankDashRequested?.Invoke();
-            // A key has no "long blink": S dodges on press instead of on release.
-            if (keyboard?.sKey.wasPressedThisFrame == true) BackDodgeRequested?.Invoke();
-            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: W/Shift+W, A/D, Q/E/S/Z dash, X duck, Space jump, J/L/K/U/I/O or mouse, C block, R/F, 1-3, Esc/P, 0." : "Fallback input ready.");
+            if (keyboard?.zKey.wasPressedThisFrame == true) DashRequested?.Invoke();
+            StatusDetail = (IsPressed(keyboard?.f1Key) ? "Fallback keys: WASD, Shift run, mouse turn, Q/E/Z dash, X duck, Space jump, J/L/K/U/I/O or mouse, C block, R/F, 1-3, Esc/P, 0." : "Fallback input ready.");
             snapshot.CopyFrom(simulated);
         }
 

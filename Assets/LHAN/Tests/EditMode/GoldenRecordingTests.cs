@@ -15,7 +15,7 @@ namespace LHAN.Tests
             var frames = new List<(double time, HandPose pose)>();
 
             var t = 0.0;
-            // OpenPalm for 30 frames (~1.0s) -> ChargeStart fires at ~0.316s
+            // OpenPalm for 30 frames (~1.0s) -> nothing, one open palm has no meaning
             for (int i = 0; i < 30; i++) { frames.Add((t, HandPose.OpenPalm)); t += 0.033; }
             // Fist for 20 frames (~0.66s) -> MeleeHoldStart fires on pose change
             for (int i = 0; i < 20; i++) { frames.Add((t, HandPose.Fist)); t += 0.033; }
@@ -34,10 +34,7 @@ namespace LHAN.Tests
                 recognizer.Tick(snapshot, time, DominantHand.Right);
             }
 
-            // OpenPalm was held past the 0.60 s minimum charge, so the pose change must cast (ChargeRelease, §2.3).
-            Assert.Contains(GestureAction.ChargeStart, fired);
-            Assert.Contains(GestureAction.ChargeRelease, fired);
-            Assert.Contains(GestureAction.MeleeHoldStart, fired);
+            Assert.That(fired[0], Is.EqualTo(GestureAction.MeleeHoldStart), "an open palm does nothing");
             Assert.Contains(GestureAction.InteractTap, fired);
             Assert.Contains(GestureAction.MeleeHoldEnd, fired);
         }

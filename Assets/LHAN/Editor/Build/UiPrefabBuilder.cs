@@ -94,19 +94,17 @@ namespace LHAN.EditorTools
 
         private static void BuildHud(Transform hud)
         {
-            // Vitals: round crest, then stacked worn bars (green health over yellow stamina, thin blue energy).
+            // Vitals: round crest, then stacked worn bars (green health over yellow stamina).
             var vitals = Panel(hud, "HUD_Vitals", new Vector2(520f, 168f), new Vector2(24f, 24f), null, typeof(HudVitals));
             vitals.GetComponent<Image>().enabled = false;
             WornBar(vitals, "HP", "bar_worn_health", new Vector2(376f, 38f), new Vector2(128f, 38f));
             WornBar(vitals, "Stamina", "bar_worn_stamina", new Vector2(362f, 28f), new Vector2(128f, 80f));
-            WornBar(vitals, "Energy", "bar_worn_energy", new Vector2(326f, 18f), new Vector2(128f, 112f));
             UiFactory.Image(vitals, "Crest", new Vector2(148f, 148f), new Vector2(0f, 10f), "crest_knight");
             var pips = UiFactory.Rect(vitals, "ArmorPips", new Vector2(260f, 28f), new Vector2(150f, 6f));
             for (int i = 0; i < 8; i++)
                 UiFactory.Image(pips, "Pip" + i, new Vector2(26f, 26f), new Vector2(i * 28f, 0f), "pip_shield", UiTheme.Armor);
             UiFactory.Text(vitals, "HPText", "6 / 6", new Vector2(100f, 34f), new Vector2(156f, 39f), 26, Color.white);
             UiFactory.Text(vitals, "ArmorText", string.Empty, new Vector2(110f, 26f), new Vector2(384f, 8f), 20, UiTheme.Armor);
-            UiFactory.Text(vitals, "EnergyText", "180", new Vector2(80f, 32f), new Vector2(156f, 132f), 20, UiTheme.Energy);
 
             var gold = Panel(hud, "HUD_Gold", new Vector2(176f, 56f), new Vector2(24f, 200f), "panel_tooltip", null);
             UiFactory.Image(gold, "Coin", new Vector2(28f, 28f), new Vector2(22f, 14f), "disc", UiTheme.Gold);
@@ -156,14 +154,11 @@ namespace LHAN.EditorTools
             loadout.GetComponent<Image>().enabled = false;
             RoundSlot(loadout, "ActiveSlot", 156f, new Vector2(236f, 56f), 104f);
             RoundSlot(loadout, "SecondarySlot", 92f, new Vector2(272f, -40f), 58f);
-            RoundSlot(loadout, "SpellSlot", 92f, new Vector2(132f, 6f), 54f);
             RoundSlot(loadout, "SkillSlot", 92f, new Vector2(128f, 108f), 54f);
             RoundSlot(loadout, "PotionSlot", 76f, new Vector2(44f, 146f), 46f);
-            Cooldown(loadout, "SpellCooldown", 76f, new Vector2(140f, 14f));
             Cooldown(loadout, "SkillCooldown", 76f, new Vector2(136f, 116f));
             UiFactory.Text(loadout, "PotionCount", "1", new Vector2(36f, 28f), new Vector2(92f, 194f), 24, UiTheme.Ink, TextAlignmentOptions.Center);
             UiFactory.Text(loadout, "WeaponName", Strings.ActiveWeapon, new Vector2(240f, 26f), new Vector2(150f, 216f), 20, UiTheme.Gold, TextAlignmentOptions.Right);
-            UiFactory.Text(loadout, "EnergyCost", string.Empty, new Vector2(60f, 24f), new Vector2(148f, 74f), 20, UiTheme.Energy, TextAlignmentOptions.Center);
             UiFactory.Text(loadout, "SecondaryHint", Strings.SwapKey, new Vector2(30f, 24f), new Vector2(262f, 30f), 20, UiTheme.Muted, TextAlignmentOptions.Center);
             UiFactory.Text(loadout, "SkillCaption", string.Empty, new Vector2(150f, 24f), new Vector2(0f, 222f), 18, UiTheme.Muted, TextAlignmentOptions.Left);
 
@@ -303,9 +298,9 @@ namespace LHAN.EditorTools
             UnityEngine.Object.DestroyImmediate(boon.Find("Panel").gameObject);
             UiFactory.Text(boon, "Title", Strings.BuffTitle, new Vector2(760f, 72f),
                 new Vector2(0f, 420f), UiTheme.TitleSize, UiTheme.Gold, TextAlignmentOptions.Center, true);
-            var labels = new[] { Strings.BoonThickBones, Strings.BoonSparkStep, Strings.BoonBigSword };
+            var labels = new[] { Strings.BoonThickBones, Strings.BoonQuickStep, Strings.BoonBigSword };
             var details = new[] { Strings.BoonHpEffect, Strings.BoonDodgeEffect, Strings.BoonDamageEffect };
-            var flavor = new[] { Strings.BoonBonesFlavor, Strings.BoonSparkFlavor, Strings.BoonSwordFlavor };
+            var flavor = new[] { Strings.BoonBonesFlavor, Strings.BoonQuickFlavor, Strings.BoonSwordFlavor };
             var x = new[] { -488f, 0f, 488f };
             for (int i = 0; i < 3; i++)
             {

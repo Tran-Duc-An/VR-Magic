@@ -79,7 +79,7 @@ namespace LHAN.Tests
         {
             var enemies = AssetDatabase.FindAssets("t:EnemyDef", new[] { "Assets/LHAN/ScriptableObjects/Enemies" })
                 .Select(g => AssetDatabase.LoadAssetAtPath<EnemyDef>(AssetDatabase.GUIDToAssetPath(g))).ToArray();
-            Assert.That(enemies.Length, Is.EqualTo(7));
+            Assert.That(enemies.Length, Is.EqualTo(6));
             foreach (var enemy in enemies)
             {
                 foreach (var attack in enemy.melee)
@@ -124,7 +124,7 @@ namespace LHAN.Tests
                 var health = go.AddComponent<Health>();
                 health.Configure(Team.Player, 6);
                 health.GrantDashProtection(10f);
-                DamageInfo Hit(DamageKind kind) => new DamageInfo(1, Team.Enemy, kind, Vector3.zero, Vector3.forward, 0f, null, false);
+                DamageInfo Hit(DamageKind kind) => new DamageInfo(1, Team.Enemy, kind, Vector3.zero, Vector3.forward, 0f, false);
                 health.ApplyDamage(Hit(DamageKind.Projectile));
                 Assert.That(health.Current, Is.EqualTo(6));
                 health.ApplyDamage(Hit(DamageKind.Melee));
@@ -144,7 +144,7 @@ namespace LHAN.Tests
         {
             var clips = AssetDatabase.LoadAssetAtPath<FighterClips>("Assets/LHAN/Resources/LHAN/FighterClips.asset");
             var wanted = new[] { "Hurt", "Death", "Spawn", "Stagger", "Jump", "Roar", "Throw", "Dash_L", "Dash_R", "Dash_B", "Dash_F",
-                "Block_1H", "Block_2H", "BlockHit_1H", "BlockHit_2H", "Duck_1H", "Duck_2H", "Cast", "Cast_Hold", "Cast_Raise" }.ToList();
+                "Block_1H", "Block_2H", "BlockHit_1H", "BlockHit_2H", "Duck_1H", "Duck_2H", "Raise", "Aim", "Shoot", "Bow" }.ToList();
             foreach (AttackType type in System.Enum.GetValues(typeof(AttackType)))
                 foreach (var grip in new[] { "_1H", "_2H" })
                     foreach (var part in new[] { "_Windup", "_Strike", "_Recover" }) wanted.Add(type + grip + part);

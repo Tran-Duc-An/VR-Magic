@@ -104,8 +104,8 @@ namespace LHAN.Campaign
             Vector3 at = player.transform.position;
             player.TerrainMultiplier = pace * HazardField.SpeedAt(at, true, false);
             foreach (var enemy in EnemyBrain.Alive)
-                if (enemy != null && enemy.TryGetComponent(out StatusEffects status))
-                    status.TerrainMultiplier = pace * HazardField.SpeedAt(enemy.transform.position, false, enemy.Def != null && enemy.Def.id == "e_bone_brute");
+                if (enemy != null)
+                    enemy.TerrainMultiplier = pace * HazardField.SpeedAt(enemy.transform.position, false, enemy.Def != null && enemy.Def.id == "e_bone_brute");
             if (fighting) return;
             if (toBanner)
             {
@@ -200,7 +200,6 @@ namespace LHAN.Campaign
             var body = player.GetComponent<Health>();
             body.Heal(body.Max);
             body.AddArmor(body.MaxArmor);
-            body.RestoreEnergy(body.MaxEnergy);
         }
 
         private IEnumerator Tell(string[] story)

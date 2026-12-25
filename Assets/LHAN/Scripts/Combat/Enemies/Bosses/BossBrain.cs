@@ -9,7 +9,6 @@ namespace LHAN.Combat
     {
         [SerializeField] private Transform aimPoint;
         [SerializeField] private Health health;
-        [SerializeField] private StatusEffects statuses;
         private Coroutine phaseRoutine;
         private float invulnerableUntil;
         private Transform playerTransform;
@@ -95,7 +94,7 @@ namespace LHAN.Combat
             defender?.OnMeleeResolved(outcome, attack, transform.position);
             if (outcome == HitOutcome.Hit || outcome == HitOutcome.GuardBroken)
                 player.ApplyDamage(new DamageInfo(attack.damage, LHAN.Combat.Team.Enemy, DamageKind.Melee, playerTransform.position + Vector3.up,
-                    (playerTransform.position - transform.position).normalized, attack.knockback, null, false));
+                    (playerTransform.position - transform.position).normalized, attack.knockback, false));
             return outcome;
         }
 
@@ -131,8 +130,6 @@ namespace LHAN.Combat
         {
             if (health == null) health = GetComponent<Health>();
             if (health == null) health = gameObject.AddComponent<Health>();
-            if (statuses == null) statuses = GetComponent<StatusEffects>();
-            if (statuses == null) statuses = gameObject.AddComponent<StatusEffects>();
             if (aimPoint == null) aimPoint = transform;
             health.Died += OnDeath;
             fighter = GetComponent<FighterAnimator>();
@@ -170,7 +167,6 @@ namespace LHAN.Combat
         public virtual void ApplyDamage(in DamageInfo info)
         {
             if (!IsAlive || info.Source == LHAN.Combat.Team.Enemy || Time.time < invulnerableUntil) return;
-            if (info.Status == StatusKind.Freeze) return;
             // §2.15: hurt more while open after a miss, a block or a wall.
             health.ApplyDamage(Vulnerable ? info.WithAmount(Mathf.CeilToInt(info.Amount * 1.5f)) : info);
         }
@@ -202,7 +198,7 @@ namespace LHAN.Combat
         {
             FindPlayer();
             if (player == null || !player.IsAlive) return;
-            player.ApplyDamage(new DamageInfo(amount, LHAN.Combat.Team.Enemy, kind, point, direction, 0f, null, false));
+            player.ApplyDamage(new DamageInfo(amount, LHAN.Combat.Team.Enemy, kind, point, direction, 0f, false));
         }
 
         protected void DamagePlayerArea(Vector3 centre, float radius, int amount)

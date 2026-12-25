@@ -86,6 +86,6 @@ namespace LHAN.Campaign
         }
 
         private static DamageInfo Hit(int amount, Transform body)
-            => new DamageInfo(amount, Team.Neutral, DamageKind.Trap, body.position, Vector3.zero, 0f, null, false);
+            => new DamageInfo(amount, Team.Neutral, DamageKind.Trap, body.position, Vector3.zero, 0f, false);
     }
 }

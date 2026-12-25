@@ -24,9 +24,9 @@ namespace LHAN.Tests
                 "PauseResume", "PauseRecalibrate", "PauseRestart", "PauseQuit",
                 "AutoPauseNoFace", "TrackingLostHand", "BuffTitle", "BuffHint",
                 "PortalPrompt", "ChestPrompt", "PickupPrompt", "ShopPrompt", "ShopBroke",
-                "RoomCleared", "DoorsLocked", "FloorLabel", "LowEnergy", "SkillReady",
+                "RoomCleared", "DoorsLocked", "FloorLabel", "LowStamina", "SkillReady",
                 "FloorName1", "FloorName2", "FloorName3", "BossA_Name", "BossA_Quip",
-                "BossB_Name", "BossB_Quip", "VictoryTitle", "DeathTitle", "RestartPrompt"
+                "VictoryTitle", "DeathTitle", "RestartPrompt"
             };
             foreach (var name in names)
                 Assert.That(type.GetField(name, BindingFlags.Public | BindingFlags.Static), Is.Not.Null, name);

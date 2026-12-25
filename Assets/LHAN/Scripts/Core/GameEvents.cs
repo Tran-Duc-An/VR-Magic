@@ -19,7 +19,6 @@ namespace LHAN.Core
         public int Hp;
         public int MaxHp;
         public int Armor;
-        public int Energy;
     }
 
     public static class GameEvents

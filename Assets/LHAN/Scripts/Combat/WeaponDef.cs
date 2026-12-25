@@ -15,7 +15,8 @@ namespace LHAN.Combat
         public int damage;
         public int projectilesPerShot = 1;
         public float rate;
-        public int energyCost;
+        /// <summary>Ranged only: stamina for one shot.</summary>
+        public float staminaCost;
         public float range;
         public HitShape shape;
         public float arcDegrees;
@@ -23,17 +24,6 @@ namespace LHAN.Combat
         public float knockback;
         public float critBonus;
         public ProjectileSpec projectile;
-        public bool hasStatus;
-        public StatusKind statusKind;
-        public StatusKind? status
-        {
-            get => hasStatus ? statusKind : (StatusKind?)null;
-            set
-            {
-                hasStatus = value.HasValue;
-                statusKind = value.GetValueOrDefault();
-            }
-        }
         public bool alwaysStagger;
         public int pierce;
         public bool returns;

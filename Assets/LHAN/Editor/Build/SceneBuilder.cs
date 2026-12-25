@@ -127,13 +127,13 @@ namespace LHAN.EditorTools
             floor.name = "Floor";
             floor.transform.SetParent(backdrop, false);
             floor.transform.localScale = Vector3.one * 3f;
-            var heroes = new[] { "h_rogue", "h_mage", "h_knight", "h_barbarian", "h_ranger" };
+            var heroes = new[] { "h_rogue", "h_knight", "h_barbarian", "h_ranger" };
             for (int i = 0; i < heroes.Length; i++)
             {
                 var hero = AssetDatabase.LoadAssetAtPath<HeroDef>("Assets/LHAN/ScriptableObjects/Heroes/" + heroes[i] + ".asset");
                 if (hero == null || hero.modelPrefab == null) continue;
                 var model = (GameObject)PrefabUtility.InstantiatePrefab(hero.modelPrefab, backdrop);
-                model.transform.SetPositionAndRotation(new Vector3(2.6f + (i - 2) * 1.15f, 0f, Mathf.Abs(i - 2) * 0.45f),
+                model.transform.SetPositionAndRotation(new Vector3(2.6f + (i - 1.5f) * 1.25f, 0f, Mathf.Abs(i - 1.5f) * 0.45f),
                     Quaternion.Euler(0f, 180f, 0f));
                 var animator = model.GetComponentInChildren<Animator>();
                 if (animator != null) animator.runtimeAnimatorController = hero.hubController;

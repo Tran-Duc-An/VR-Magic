@@ -247,10 +247,6 @@ namespace LHAN.EditorTools
             {
                 { "Idle", "Ranged_1H_Aiming" }, { "Telegraph", "Ranged_1H_Aiming" }, { "Attack", "Ranged_1H_Shoot" }
             });
-            CreateEnemyOverride("e_hex_skull", new Dictionary<string, string>
-            {
-                { "Telegraph", "Ranged_Magic_Raise" }, { "Attack", "Ranged_Magic_Shoot" }
-            });
             CreateEnemyOverride("e_bone_brute", new Dictionary<string, string>
             {
                 { "Spawn", "Skeletons_Awaken_Standing" }, { "Chase", "Walking_C" }, { "Attack", "Melee_2H_Attack_Chop" }
@@ -258,10 +254,6 @@ namespace LHAN.EditorTools
             CreateEnemyOverride("b_rattlebones", new Dictionary<string, string>
             {
                 { "Spawn", "Skeletons_Awaken_Floor_Long" }, { "Attack", "Melee_2H_Attack_Chop" }
-            });
-            CreateEnemyOverride("b_hexley", new Dictionary<string, string>
-            {
-                { "Spawn", "Skeletons_Awaken_Floor_Long" }, { "Attack", "Ranged_Magic_Shoot" }
             });
             return controller;
         }

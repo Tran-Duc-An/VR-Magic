@@ -5,7 +5,7 @@ using UnityEngine;
 namespace LHAN.Combat
 {
     public enum Team { Player, Enemy, Neutral }
-    public enum DamageKind { Melee, Projectile, Spell, Explosion, Trap, Contact }
+    public enum DamageKind { Melee, Projectile, Skill, Explosion, Trap, Contact }
 
     public readonly struct DamageInfo
     {
@@ -15,11 +15,10 @@ namespace LHAN.Combat
         public readonly Vector3 Point;
         public readonly Vector3 Direction;
         public readonly float Knockback;
-        public readonly StatusKind? Status;
         public readonly bool Crit;
 
         public DamageInfo(int amount, Team source, DamageKind kind, Vector3 point, Vector3 direction,
-            float knockback, StatusKind? status, bool crit)
+            float knockback, bool crit)
         {
             Amount = Mathf.Max(0, amount);
             Source = source;
@@ -27,12 +26,11 @@ namespace LHAN.Combat
             Point = point;
             Direction = direction;
             Knockback = Mathf.Max(0f, knockback);
-            Status = status;
             Crit = crit;
         }
 
         public DamageInfo WithAmount(int amount)
-            => new DamageInfo(amount, Source, Kind, Point, Direction, Knockback, Status, Crit);
+            => new DamageInfo(amount, Source, Kind, Point, Direction, Knockback, Crit);
     }
 
     public interface IDamageable

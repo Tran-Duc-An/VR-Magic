@@ -94,13 +94,13 @@ namespace LHAN.Campaign
         private void Strike(Vector3 at)
         {
             if (player != null && player.IsAlive && Flat(player.transform.position, at) <= radius)
-                player.ApplyDamage(new DamageInfo(playerDamage, Team.Neutral, DamageKind.Trap, at, Vector3.zero, 0f, null, false));
+                player.ApplyDamage(new DamageInfo(playerDamage, Team.Neutral, DamageKind.Trap, at, Vector3.zero, 0f, false));
             if (enemyDamage <= 0) return;
             for (int i = EnemyBrain.Alive.Count - 1; i >= 0; i--)
             {
                 var enemy = EnemyBrain.Alive[i];
                 if (enemy != null && enemy.IsAlive && Flat(enemy.transform.position, at) <= radius)
-                    enemy.ApplyDamage(new DamageInfo(enemyDamage, Team.Neutral, DamageKind.Trap, at, (enemy.transform.position - at).normalized, 1f, null, false));
+                    enemy.ApplyDamage(new DamageInfo(enemyDamage, Team.Neutral, DamageKind.Trap, at, (enemy.transform.position - at).normalized, 1f, false));
             }
         }
 

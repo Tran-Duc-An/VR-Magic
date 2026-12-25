@@ -30,7 +30,9 @@ def greathelm(c,m,trim=GOLD,crest=False):
     c.box('HelmBar',trim,V((c.hc.x,c.hc.y-r*1.29,z-H*.56)),(.022,.012,H*.95),'Head'); c.lathe('HelmBand',trim,[(r*1.20,-H*.39),(r*1.20,-H*.33)],sx=.90,sy=1.08)
     if crest: c.box('Crest','P_fur_8E1E1E_0_1',V((c.hc.x,c.hc.y+.02,z+.085)),(.03,.26,.10),'Head',bev=.014)
 def ranger(c,sex,tex,tint,hoodon=True,skip=()):
+    nz=c.h('neck_01').z; c.keep(lambda p,b:b=='Head' or p.z>nz+.012 or (abs(p.x)<.06 and p.y<c.hc.y))   # the outfit covers the nape and shoulders
     p={'M':['Male_Ranger_Body','Male_Ranger_Body_Belts','Male_Ranger_Arms','Male_Ranger_Arms_Bracer','Male_Ranger_Legs','Male_Ranger_Feet_Boots','Male_Ranger_Feet_KneePads','Male_Ranger_Acc_Pauldron'],'F':['Female_Ranger_Body','Female_Ranger_Body_Belts','Female_Ranger_Arms','Female_Ranger_Arms_Bracer','Female_Ranger_Legs','Female_Ranger_Feet_Boots','Female_Ranger_Feet_Kneepads','Female_Ranger_Acc_Pauldrons']}[sex]
+    if hoodon: c.keep(lambda p,b:p.y<c.hc.y+.015 or (b=='Head' and p.z>c.hc.z))   # nor the nape under a hood
     for n in p:
         if not any(k in n for k in skip): c.part(n,f'T_{tex}_{tint}')
     if hoodon: c.under_hood(); c.part(('Male' if sex=='M' else 'Female')+'_Ranger_Head_Hood',f'T_{tex}_{tint}')
@@ -48,10 +50,6 @@ def h_knight():
 def h_barbarian():
     c=Char('h_barbarian',skin='Light'); c.keep(lambda p,b:p.z>.92); trousers(c,'P_leather_5E4630_0_2',.018); shoes(c,'P_fur_6B5138_0_1',.03,.42); c.skirt('FurKilt','P_fur_7A5C3E_0_1',1.05,.66,.195,.165,.25,.22,dens=3,gap=lambda a,t:t>.55 and int(a*6)%3==0); belt(c,LEA,1.0,.08,.055)
     c.shell('FurMantle','P_fur_8A7358_0_1',lambda p,b:p.z>1.33 and abs(p.x)<.27 and b!='Head' and not(b=='neck_01' and p.z>1.52),.055,dens=3,thick=.02); vamb(c,LEA,.014); c.box('Strap',LEA,V((0,c.h('spine_03').y-.155,1.22)),(.05,.012,.44),'spine_03',rot=M.Rotation(math.radians(38),4,'Y')); c.hair('Hair_Beard','B5793C'); c.hair('Hair_SimpleParted','B5793C'); return c
-@rec
-def h_mage():
-    c=Char('h_mage','M','Light'); c.head_only(hands=True); shoes(c,LEAD); trousers(c,cloth('2A2036')); robe(c,cloth('4C2C7C'),'P_cloth_C89A40_3_4'); c.shell('Mantle',cloth('35205A'),lambda p,b:p.z>1.34 and abs(p.x)<.25 and b!='Head' and not(b=='neck_01' and p.z>1.54),.05); c.hair('Hair_Beard','D8D4CC'); c.hair('Hair_SimpleParted','D8D4CC'); r=(c.hmax.y-c.hmin.y)/2
-    c.lathe('Cap',cloth('4C2C7C'),[(r*1.14,-.075),(r*1.12,-.03),(r*.98,.03),(r*.6,.10),(0,.15)],sx=.86,sy=1.02); c.lathe('CapBand','P_cloth_C89A40_3_4',[(r*1.17,-.078),(r*1.17,-.045)],sx=.86,sy=1.02); return c
 @rec
 def h_ranger():
     c=Char('h_ranger'); c.head_only(); ranger(c,'M','Ranger1','C8D8B8'); return c
@@ -71,9 +69,6 @@ def e_sneak_bones():
 def e_bone_archer():
     c=Char('e_bone_archer'); c.head_only(); ranger(c,'M','Ranger2','A89878',False,('Pauldron',)); c.hair('Hair_SimpleParted','3A2A20'); nasal(c,IRON,IRON); return c
 @rec
-def e_hex_skull():
-    c=Char('e_hex_skull',skin='Dark'); c.head_only(hands=True); shoes(c,LEAD); trousers(c,cloth('1C1820')); robe(c,cloth('2E2438'),cloth('6A3C84')); hood(c,cloth('241C2E'),.034); c.shell('BoneMask','P_plain_CFC4A6_0_4',lambda p,b:b=='Head' and p.y<c.hc.y-.045 and p.z<c.hmax.z-.045 and p.z>c.hmin.z+.02 and not(abs(p.z-c.hc.z-.004)<.013 and .015<abs(p.x)<.05),.012); return c
-@rec
 def e_barrel_mimic():
     c=Char('e_barrel_mimic',skin='Light'); c.head_only(hands=True,extra=lambda p,b:b.startswith('lowerarm')); peasant(c,'M','Peasant3','A08870'); c.hair('Hair_Buzzed','2A2220'); mask(c,cloth('8A3A20')); y=c.h('spine_02').y+.30
     P=[(0,-.30),(.17,-.30),(.215,-.12),(.22,0),(.215,.12),(.17,.30),(0,.30)]; k=dict(bone='spine_03',c=V((0,y,1.24))); c.lathe('Keg','P_wood_8A5A32_0_2',P,**k)
@@ -88,12 +83,6 @@ def e_bone_brute():
 def b_rattlebones():
     c=Char('b_rattlebones'); c.head_only(); trousers(c,cloth('1E1C22')); gambeson(c,cloth('2A1414')); gloves(c,DARK,.01); shoes(c,DARK,.02); cuirass(c,DARK,.04); c.shell('Fauld',DARK,lambda p,b:.94<p.z<1.08 and abs(p.x)<.2 and b.startswith(('pelvis','spine')),.05,thick=.01); c.skirt('Tassets',DARK,1.0,.70,.20,.17,.265,.235,gap=lambda a,t:int(a/(math.pi/6)+.5)%2==0 and t>.25,rows=6); c.skirt('Tabard',cloth('6A1218'),1.0,.42,.19,.16,.26,.23,gap=lambda a,t:.40<a<5.88)
     belt(c,GOLD,1.0,.035,.06); pauldrons(c,DARK,.062); c.shell('PauldronTrim',GOLD,c.limb('upperarm',.34,.44),.068,thick=.01); vamb(c,DARK,.026); greaves(c,DARK,.03); cuisses(c,DARK,.028); greathelm(c,DARK,GOLD,True); c.cape('Cape',cloth('6A1218')); return c
-@rec
-def b_hexley():
-    c=Char('b_hexley',skin='Light'); c.head_only(hands=True); shoes(c,LEAD); trousers(c,cloth('141218')); robe(c,cloth('1C1826'),'P_cloth_C89A40_3_4'); c.shell('Mantle','P_cloth_7A1A3A_0_2',lambda p,b:p.z>1.30 and abs(p.x)<.27 and b!='Head' and not(b=='neck_01' and p.z>1.54),.055); c.skirt('Stole','P_cloth_7A1A3A_0_2',1.06,.35,.205,.175,.30,.26,gap=lambda a,t:.42<a<5.86 or a<.14 or a>6.14); c.hair('Hair_Beard','C8C8C8'); r=(c.hmax.y-c.hmin.y)/2
-    c.lathe('Mitre',cloth('1C1826'),[(r*1.13,-.07),(r*1.22,.05),(r*1.24,.15),(r*1.0,.17),(0,.16)],sx=.86,sy=1.02); 
-    for z in(-.07,.13): c.lathe('MitreBand',GOLD,[(r*(1.16+.5*(z+.07)),z),(r*(1.17+.5*(z+.07)),z+.025)],sx=.86,sy=1.02)
-    c.lathe('Chain',GOLD,[(.155,0),(.165,.012),(.155,.024)],bone='spine_03',c=V((0,c.h('spine_03').y-.02,1.40)),sy=.95,rot=M.Rotation(math.radians(24),4,'X')); return c
 @rec
 def n_shopkeeper():
     c=Char('n_shopkeeper',skin='Light'); c.head_only(hands=True,extra=lambda p,b:b.startswith('lowerarm')); peasant(c,'M','Peasant1','D8C8B0'); hood(c,cloth('5A4A34'),.03); c.shell('Cowl',cloth('5A4A34'),lambda p,b:p.z>1.36 and abs(p.x)<.23 and b!='Head' and not(b=='neck_01' and p.z>1.54),.045); c.shell('Apron',LEA,lambda p,b:.98<p.z<1.34 and p.y<c.h('spine_02').y+.01 and abs(p.x)<.16,.034); c.skirt('ApronSkirt',LEA,1.0,.62,.20,.17,.25,.23,gap=lambda a,t:.9<a<5.38); c.hair('Hair_Beard','6A5238'); return c

@@ -13,20 +13,11 @@ MonoBehaviour:
   m_Name: lt_shop_slot3_potion
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.LootTable
   displayName: Shop Slot 3
-  description: Blue or Green Potion with equal chance, price 15.
+  description: Fixed Green Potion, price 15.
   entries:
   - kind: 2
-    itemId: c_blue_potion
-    weight: 50
-    min: 1
-    max: 1
-    hasRarity: 0
-    rarity: 0
-    guaranteed: 0
-    rollGroup: 0
-  - kind: 2
     itemId: c_green_potion
-    weight: 50
+    weight: 100
     min: 1
     max: 1
     hasRarity: 0

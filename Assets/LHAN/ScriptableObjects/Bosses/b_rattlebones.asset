@@ -12,6 +12,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 18000000000000000000000000000005, type: 3}
   m_Name: b_rattlebones
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.BossDef
+  campaignOnly: 0
   id: b_rattlebones
   nameLine: Sir Rattlebones
   quipLine: 
@@ -28,11 +29,8 @@ MonoBehaviour:
   contactDamage: 1
   speed: 2.4
   modelScale: 1.25
-  hoverHeight: 0
-  chillSlowMultiplier: 0.2
   twoHanded: 1
   immuneToKnockback: 1
-  immuneToFreeze: 1
   phaseThresholds:
   - 0.6
   - 0.25

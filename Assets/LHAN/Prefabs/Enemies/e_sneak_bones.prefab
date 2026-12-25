@@ -24,12 +24,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 3242060611807447650}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.00869613, y: 0.79120415, z: 0.6114531, w: 0.00674071}
-  m_LocalPosition: {x: 0.00031680454, y: 0.000727651, z: 0.000010169917}
-  m_LocalScale: {x: 0.010000005, y: 0.010000001, z: 0.0100000035}
+  m_LocalRotation: {x: 0.008695464, y: 0.79120475, z: 0.61145234, w: 0.006739685}
+  m_LocalPosition: {x: 0.00031680442, y: 0.00072765024, z: 0.000010169486}
+  m_LocalScale: {x: 0.010000003, y: 0.009999995, z: 0.010000007}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 345086023349871632}
+  - {fileID: 1351620282251133069}
   m_Father: {fileID: 3168623010022129750}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &5743426867491254293
@@ -56,12 +56,12 @@ Transform:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 5743426867491254293}
   serializedVersion: 2
-  m_LocalRotation: {x: 0.008696224, y: -0.7912045, z: -0.6114527, w: 0.006740954}
-  m_LocalPosition: {x: -0.00031680308, y: 0.000727651, z: 0.0000101693795}
-  m_LocalScale: {x: 0.010000006, y: 0.009999998, z: 0.010000007}
+  m_LocalRotation: {x: 0.008696705, y: -0.7912043, z: -0.611453, w: 0.0067390176}
+  m_LocalPosition: {x: -0.00031680227, y: 0.0007276506, z: 0.00001016834}
+  m_LocalScale: {x: 0.010000003, y: 0.009999996, z: 0.010000007}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 387920256640613206}
+  - {fileID: 345086023349871632}
   m_Father: {fileID: 1839260626586636576}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &8455260851200709857
@@ -105,7 +105,6 @@ GameObject:
   m_Component:
   - component: {fileID: 7912429725449569940}
   - component: {fileID: 944803928382010782}
-  - component: {fileID: 6668340197434741879}
   - component: {fileID: 3209517471592274344}
   - component: {fileID: 3677735540210480903}
   - component: {fileID: 3107127222776242568}
@@ -149,22 +148,8 @@ MonoBehaviour:
   team: 1
   max: 6
   armor: 0
-  energy: 0
-  maxEnergy: 180
   usePlayerInvulnerability: 0
   invulnerabilitySeconds: 0.5
---- !u!114 &6668340197434741879
-MonoBehaviour:
-  m_ObjectHideFlags: 0
-  m_CorrespondingSourceObject: {fileID: 0}
-  m_PrefabInstance: {fileID: 0}
-  m_PrefabAsset: {fileID: 0}
-  m_GameObject: {fileID: 8828213495920802995}
-  m_Enabled: 1
-  m_EditorHideFlags: 0
-  m_Script: {fileID: 11500000, guid: 2d187453f241e487bb98da03339a7f9c, type: 3}
-  m_Name: 
-  m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.StatusEffects
 --- !u!114 &3209517471592274344
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -193,7 +178,6 @@ MonoBehaviour:
   m_EditorClassIdentifier: LHAN.Runtime::LHAN.Combat.EnemyBrain
   aimPoint: {fileID: 723775385309264467}
   health: {fileID: 944803928382010782}
-  statuses: {fileID: 6668340197434741879}
   attacks: {fileID: 3209517471592274344}
   animator: {fileID: 5291861680804437367}
   fighter: {fileID: 3107127222776242568}
@@ -235,7 +219,7 @@ CapsuleCollider:
   m_Height: 1.8
   m_Direction: 1
   m_Center: {x: 0, y: 0.9, z: 0}
---- !u!1001 &209578007814249661
+--- !u!1001 &235107014710510587
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -296,12 +280,12 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7c4fb431c01a0489f945c47172ce5978, type: 3}
---- !u!4 &387920256640613206 stripped
+--- !u!4 &345086023349871632 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7c4fb431c01a0489f945c47172ce5978, type: 3}
-  m_PrefabInstance: {fileID: 209578007814249661}
+  m_PrefabInstance: {fileID: 235107014710510587}
   m_PrefabAsset: {fileID: 0}
---- !u!1001 &235107014710510587
+--- !u!1001 &1534410263178487654
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -362,10 +346,10 @@ PrefabInstance:
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 7c4fb431c01a0489f945c47172ce5978, type: 3}
---- !u!4 &345086023349871632 stripped
+--- !u!4 &1351620282251133069 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 7c4fb431c01a0489f945c47172ce5978, type: 3}
-  m_PrefabInstance: {fileID: 235107014710510587}
+  m_PrefabInstance: {fileID: 1534410263178487654}
   m_PrefabAsset: {fileID: 0}
 --- !u!1001 &1736961743522439398
 PrefabInstance:
@@ -696,16 +680,20 @@ PrefabInstance:
       value: 21
       objectReference: {fileID: 0}
     - target: {fileID: 6889346721266591482, guid: 7300483b07dbb4a31a6ad28a5ff34fe5, type: 3}
+      propertyPath: m_Mesh
+      value: 
+      objectReference: {fileID: 4300000, guid: 8fbb95875ba4d414c90ba9b07b0fcf7c, type: 2}
+    - target: {fileID: 6889346721266591482, guid: 7300483b07dbb4a31a6ad28a5ff34fe5, type: 3}
       propertyPath: m_AABB.m_Extent.x
-      value: 0.009913271
+      value: 0.009913272
       objectReference: {fileID: 0}
     - target: {fileID: 6889346721266591482, guid: 7300483b07dbb4a31a6ad28a5ff34fe5, type: 3}
       propertyPath: m_AABB.m_Extent.y
-      value: 0.003241124
+      value: 0.0032411243
       objectReference: {fileID: 0}
     - target: {fileID: 6889346721266591482, guid: 7300483b07dbb4a31a6ad28a5ff34fe5, type: 3}
       propertyPath: m_AABB.m_Extent.z
-      value: 0.013177179
+      value: 0.013177174
       objectReference: {fileID: 0}
     - target: {fileID: 8177212910361565989, guid: 7300483b07dbb4a31a6ad28a5ff34fe5, type: 3}
       propertyPath: m_Layer

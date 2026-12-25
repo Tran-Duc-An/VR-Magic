@@ -34,12 +34,6 @@ namespace LHAN.Tests
         [Test]
         public void SpecialRecipesMatchDocumentedLoopAndNotePatterns()
         {
-            var charge = ProcSfx.GetRecipe(SfxId.ChargeLoop);
-            Assert.That(charge.Loop, Is.True);
-            Assert.That(charge.Duration, Is.EqualTo(1f));
-            Assert.That(charge.StartFrequency, Is.EqualTo(220f));
-            Assert.That(charge.EndFrequency, Is.EqualTo(440f));
-
             Assert.That(ProcSfx.GetRecipe(SfxId.Coin).Pattern, Is.EqualTo(SfxPattern.CoinNotes));
             Assert.That(ProcSfx.GetRecipe(SfxId.ChestOpen).Pattern, Is.EqualTo(SfxPattern.ChestArpeggio));
             Assert.That(ProcSfx.GetRecipe(SfxId.EnemyDie).Pattern, Is.EqualTo(SfxPattern.EnemyRattle));

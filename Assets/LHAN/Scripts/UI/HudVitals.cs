@@ -4,7 +4,7 @@ using UnityEngine.UI;
 
 namespace LHAN.UI
 {
-    /// <summary>Crest plus worn bars: green health over yellow stamina, a thin energy bar, and armour pips above.</summary>
+    /// <summary>Crest plus worn bars: green health over yellow stamina, and armour pips above.</summary>
     public sealed class HudVitals : MonoBehaviour
     {
         private sealed class Bar
@@ -25,21 +25,19 @@ namespace LHAN.UI
             public void Hold() => holdUntil = Time.unscaledTime + 0.35f;
         }
 
-        private TMP_Text hpText, armorText, energyText;
+        private TMP_Text hpText, armorText;
         private Image crest;
-        private readonly Bar hp = new Bar(), stamina = new Bar(), energy = new Bar();
+        private readonly Bar hp = new Bar(), stamina = new Bar();
         private readonly Image[] pips = new Image[8];
-        private int lastHp = -1, lastMaxHp = -1, lastArmor = -1, lastMaxArmor = -1, lastEnergy = -1;
+        private int lastHp = -1, lastMaxHp = -1, lastArmor = -1, lastMaxArmor = -1;
 
         private void Awake()
         {
             hpText = FindText("HPText");
             armorText = FindText("ArmorText");
-            energyText = FindText("EnergyText");
             crest = FindImage("Crest");
             Bind(hp, "HP");
             Bind(stamina, "Stamina");
-            Bind(energy, "Energy");
             for (int i = 0; i < pips.Length; i++) pips[i] = FindImage("ArmorPips/Pip" + i);
         }
 
@@ -54,13 +52,10 @@ namespace LHAN.UI
             if (crest != null) crest.sprite = UiTheme.Sprite(UiTheme.CrestFor(heroId));
         }
 
-        public void SetValues(int hpValue, int maxHp, int armor, int maxArmor, int energyValue, int maxEnergy,
-            float staminaFraction = 1f)
+        public void SetValues(int hpValue, int maxHp, int armor, int maxArmor, float staminaFraction = 1f)
         {
             maxHp = Mathf.Max(1, maxHp);
-            maxEnergy = Mathf.Max(1, maxEnergy);
             if (hpText != null && (hpValue != lastHp || maxHp != lastMaxHp)) hpText.SetText(Strings.HpFormat, hpValue, maxHp);
-            if (energyText != null && energyValue != lastEnergy) energyText.SetText("{0:0}", energyValue);
             if (armor != lastArmor || maxArmor != lastMaxArmor)
             {
                 int shown = Mathf.Max(armor, maxArmor);
@@ -73,10 +68,9 @@ namespace LHAN.UI
                 // More armour than pips: say the number.
                 if (armorText != null) armorText.text = shown > pips.Length ? armor + " / " + maxArmor : string.Empty;
             }
-            lastHp = hpValue; lastMaxHp = maxHp; lastArmor = armor; lastMaxArmor = maxArmor; lastEnergy = energyValue;
+            lastHp = hpValue; lastMaxHp = maxHp; lastArmor = armor; lastMaxArmor = maxArmor;
             hp.Set(Mathf.Clamp01(hpValue / (float)maxHp));
             stamina.Set(Mathf.Clamp01(staminaFraction));
-            energy.Set(Mathf.Clamp01(energyValue / (float)maxEnergy));
         }
 
         public void FlashDamage() => hp.Hold();
