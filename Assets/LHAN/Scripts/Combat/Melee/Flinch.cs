@@ -12,7 +12,9 @@ namespace LHAN.Combat
         public const float Tilt = 13f, Twist = 16f, PeakSeconds = 0.07f, Seconds = 0.5f;
         /// <summary>Most of the bend sits high in the back: at the waist it would open a gap between the coat and the belt.</summary>
         private static readonly float[] Share = { 0.1f, 0.35f, 0.55f };
-        private readonly Transform[] spine = new Transform[3];
+        /// <summary>How much of the fold the arms stay behind. Carried along in full, the forearms would be driven into the hips.</summary>
+        private const float ArmLag = 0.8f;
+        private readonly Transform[] spine = new Transform[3], arms = new Transform[2];
         private Animator bound;
         private Vector3 axis;
         private float tilt, twist, age = Seconds;
@@ -28,6 +30,8 @@ namespace LHAN.Combat
                 spine[0] = animator.GetBoneTransform(HumanBodyBones.Spine);
                 spine[1] = animator.GetBoneTransform(HumanBodyBones.Chest);
                 spine[2] = animator.GetBoneTransform(HumanBodyBones.UpperChest);
+                arms[0] = animator.GetBoneTransform(HumanBodyBones.LeftUpperArm);
+                arms[1] = animator.GetBoneTransform(HumanBodyBones.RightUpperArm);
             }
             Read(direction, swing, transform.forward, out Vector3 push, out float turn);
             axis = Vector3.Cross(Vector3.up, push);
@@ -57,9 +61,18 @@ namespace LHAN.Combat
             age += Time.deltaTime;
             if (age >= Seconds || bound == null) { enabled = false; return; }
             float shape = Shape(age);
+            Bend(spine, arms, axis, tilt * shape, twist * shape);
+        }
+
+        /// <summary>Folds a back around an axis (degrees), turns its shoulders, and lets the arms lag behind the fold.</summary>
+        public static void Bend(Transform[] spine, Transform[] arms, Vector3 axis, float tilt, float twist)
+        {
             for (int i = 0; i < spine.Length; i++)
                 if (spine[i] != null)
-                    spine[i].rotation = Quaternion.AngleAxis(tilt * shape * Share[i], axis) * Quaternion.AngleAxis(twist * shape * Share[i], Vector3.up) * spine[i].rotation;
+                    spine[i].rotation = Quaternion.AngleAxis(tilt * Share[i], axis) * Quaternion.AngleAxis(twist * Share[i], Vector3.up) * spine[i].rotation;
+            foreach (var arm in arms)
+                if (arm != null)
+                    arm.rotation = Quaternion.AngleAxis(-tilt * ArmLag, axis) * arm.rotation;
         }
     }
 }

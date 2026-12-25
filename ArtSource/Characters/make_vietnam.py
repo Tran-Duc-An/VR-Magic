@@ -81,13 +81,13 @@ def beast(c,m,dark):
 def v_ly():          # S1a, S10, S11: the stone guardians of Doi pagoda, 1121. The shapes follow the statues; colours and what the plates are made of are guessed
     c=man('v_ly'); G=cloth('24443C'); RT=cloth('8A1E1E'); LQ='P_metal_6E261C_2_6'; HD='P_leather_5A2A1E_0_4'; YE='P_cloth_B8923A_0_1'; hand=abs(c.h('hand_r').x)
     trousers(c,cloth('CDBB98'),.02); shoes(c,LEAD,.016,.24); c.shell('Ao',G,lambda p,b:(1.0<p.z<1.50 and abs(p.x)<.19) or b.startswith(('clavicle','upperarm','lowerarm')) and p.z>1.2 and .1<abs(p.x)<hand-.02,.022)
-    c.skirt('LongSkirt',G,1.04,.42,.212,.184,.268,.238,gap=lambda a,t:t>.45 and min(abs(a-math.pi/2),abs(a-3*math.pi/2))<.05,folds=.007,seg=132,rows=12); c.skirt('Tabs',YE,.69,.585,.268,.238,.280,.250,gap=lambda a,t:t>.12 and math.sin(a*40)>.55,seg=160,rows=6,top=1.05); c.skirt('ScaleSkirt',HD,1.05,lambda a:.672-.030*abs(math.sin(a*4)),.226,.196,.284,.252,gap=lambda a,t:t>.25 and abs(a-math.pi)<.06 or t>.35 and min(abs(a-math.pi/2),abs(a-3*math.pi/2))<.05,seg=96,thick=.010,dens=3); T.hem(c,'ScaleSkirt',BRONZE.replace('metal','leather'),.018,seg=96)
-    c.skirt('Apron','P_leather_7A2A20_1_4',1.05,lambda a:.775+.045*math.sin(math.pi*min(1,T.away(a)/.80)),.246,.216,.286,.254,gap=lambda a,t:T.away(a)>.80,seg=96,thick=.010); T.hem(c,'Apron',YE,.020,sides=True,seg=96)
+    c.skirt('LongSkirt',G,1.01,.42,.212,.184,.268,.238,gap=lambda a,t:t>.45 and min(abs(a-math.pi/2),abs(a-3*math.pi/2))<.05,folds=.007,seg=132,rows=12); c.skirt('Tabs',YE,.69,.585,.268,.238,.280,.250,gap=lambda a,t:t>.12 and math.sin(a*40)>.55,seg=160,rows=6,top=1.05); c.skirt('ScaleSkirt',HD,1.02,lambda a:.672-.030*abs(math.sin(a*4)),.226,.196,.284,.252,gap=lambda a,t:t>.25 and abs(a-math.pi)<.06 or t>.35 and min(abs(a-math.pi/2),abs(a-3*math.pi/2))<.05,seg=96,thick=.010,dens=3); T.hem(c,'ScaleSkirt',BRONZE.replace('metal','leather'),.018,seg=96)
+    c.skirt('Apron','P_leather_7A2A20_1_4',1.02,lambda a:.775+.045*math.sin(math.pi*min(1,T.away(a)/.80)),.246,.216,.286,.254,gap=lambda a,t:T.away(a)>.80,seg=96,thick=.010); T.hem(c,'Apron',YE,.020,sides=True,seg=96)
     half=[]
     for i in range(34): t=i/33; q=.052*(.18+.82*t); w_=math.pi*.2+2*math.pi*1.45*t; half.append((.42+q*math.cos(w_)/.21,.930+q*math.sin(w_)))
     half+=[(half[-1][0]*(1-k/7)**1.2,half[-1][1]+(.838-half[-1][1])*math.sin(math.pi/2*k/7)) for k in range(1,8)]; T.on_skirt(c,'P_leather_C09A48_2_4','Apron',[(-a,z) for a,z in half]+half[::-1][1:],.012,.013,.006,'ApronScroll')
-    torso_armour(c,LQ,.044,1.07,1.455); [T.whorl(c,BRONZE,s*.080,1.315,.066,.054,turn=s) for s in(-1,1)]; T.line(c,BRONZE,[(-.150,1.425),(-.158,1.32),(-.150,1.20),(-.09,1.165),(0,1.150),(.09,1.165),(.150,1.20),(.158,1.32),(.150,1.425)],.052,.012,.006,'PlateRim')
-    wide_belly(c,cloth('A8843C'),1.015,1.125,.056); T.neckband(c,RT,.016,.030,.060); pauldrons(c,BRONZE,.056); beast(c,BRONZE,'P_leather_2E2018_0_4'); c.shell('VaiVien',YE,c.limb('upperarm',.44,.54),.050,thick=.012); vamb(c,BRONZE,.030,.36,.94); greaves(c,BRONZE,.026,.10,.94); c.shell('Knee',BRONZE,c.limb('calf',-.10,.09),.034)
+    torso_armour(c,LQ,.044,1.095,1.455); [T.whorl(c,BRONZE,s*.080,1.315,.066,.054,turn=s) for s in(-1,1)]; T.line(c,BRONZE,[(-.150,1.425),(-.158,1.32),(-.150,1.20),(-.09,1.165),(0,1.150),(.09,1.165),(.150,1.20),(.158,1.32),(.150,1.425)],.052,.012,.006,'PlateRim')
+    wide_belly(c,cloth('A8843C'),.990,1.125,.056); T.neckband(c,RT,.016,.030,.060); pauldrons(c,BRONZE,.056); beast(c,BRONZE,'P_leather_2E2018_0_4'); c.shell('VaiVien',YE,c.limb('upperarm',.44,.54),.050,thick=.012); vamb(c,BRONZE,.030,.36,.94); greaves(c,BRONZE,.026,.10,.94); c.shell('Knee',BRONZE,c.limb('calf',-.10,.09),.034)
     helmet(c,BRONZE,GOLD,None,RT); r=hr(c); c.lathe('MuTop',BRONZE,[(r*.42,.066),(r*.40,.092),(r*.26,.112),(0,.118)],sx=.9,sy=1.0,seg=16); c.hair('Hair_Beard',BLACK); return c
 @rec
 def v_tran():        # S2: the guardian statue of Bao Thap: two rounds on the chest, fish scales below, a tall pointed helmet
@@ -211,7 +211,7 @@ def v_nguyen():      # N2, a 17th century Japanese scroll: long open coat over a
     c=man('v_nguyen',feet=True); Y=cloth('B8923A'); trousers(c,cloth('B8A98A'),.016); under_robe(c,Y,.13); open_coat(c,cloth('5E7482'),.21,1.1); collar(c,cloth('E0D6C0'),1.445); belt(c,cloth('3A3A40'),1.0,.035,.030); knot(c,BLACK); c.hair('Hair_Beard',BLACK); return c
 @rec
 def v_ng_musket():   # N12 (whole figure) and N11
-    c=man('v_ng_musket'); B_=cloth('26386E'); O='P_lamellar_B8642E_2_4'; RD=cloth('A02A24'); G='P_cloth_C89A40_3_4'; baggy(c,cloth('2B2B66'),.42); leg_wrap(c,cloth('DCD4BE')); shoes(c,LEAD,.014,.13); tunic(c,B_,.56,flare=.05,trim=G); torso_armour(c,O); sleeves_armour(c,O,-.05,.62); yoke(c,'P_leather_5A1C1C_1_4',.066,.27,1.40); panels(c,O,.66,G); c.skirt('RedFall',RD,1.03,.50,.238,.210,.292,.262,gap=lambda a,t:.30<a<2*math.pi-.30)
+    c=man('v_ng_musket'); B_=cloth('26386E'); O='P_lamellar_B8642E_2_4'; RD=cloth('A02A24'); G='P_cloth_C89A40_3_4'; baggy(c,cloth('2B2B66'),.42); leg_wrap(c,cloth('DCD4BE')); shoes(c,LEAD,.014,.13); tunic(c,B_,.56,flare=.05,trim=G); torso_armour(c,O); sleeves_armour(c,O,-.05,.62); yoke(c,'P_leather_5A1C1C_1_4',.066,.22,1.40); panels(c,O,.66,G); c.skirt('RedFall',RD,1.03,.50,.238,.210,.292,.262,gap=lambda a,t:.30<a<2*math.pi-.30)
     disc(c,GOLD,0,1.28,.080); collar(c,G,1.455); belt(c,G,1.0,.045,.066); vamb(c,GOLD,.030,.25,.95); cap(c,B_,cloth('B03A2A'),.050); c.lathe('Plume','P_fur_6A1620_0_1',[(.008,.05),(.034,.08),(.040,.12),(.018,.17),(0,.18)],seg=12); c.hair('Hair_Buzzed',BLACK); return c
 @rec
 def v_ng_officer():  # N13, the old officer in the middle
@@ -278,7 +278,7 @@ def v_ly_scale():    # N6 and N7, two modern replicas
 def v_bau():         # N15, a modern drawing of Vu Van Mat himself: a follower dressed like him is imagined
     c=man('v_bau',bare=True,feet=True); BL='P_leather_2C4468_0_3'; WR=cloth('6A2230'); O=cloth('B0562A'); baggy(c,WR,.47); leg_wrap(c,cloth('D8D4C8')); c.shell('BlueCoat',BL,lambda p,b:1.0<p.z<1.56 and abs(p.x)<.25 and not b.startswith(('neck','lowerarm','Head')) and not(FRONT(c,p) and abs(p.x)<(p.z-1.40)*.4),.030,thick=.012); c.shell('Flaps',BL,c.limb('upperarm',-.20,.34),.040,thick=.012); c.skirt('RedSkirt',WR,1.02,.38,.214,.184,.272,.240,wave=.03,rows=9); c.skirt('CoatSkirt',BL,1.04,.52,.226,.196,.294,.260,gap=lambda a,t:a<.22 or a>2*math.pi-.22,wave=.012)
     for s_ in(-1,1):
-        for z in(1.10,1.18,1.26,1.34): c.lathe('Stud',GOLD,[(0,.010),(.008,.006),(.010,0)],bone='spine_03' if z>1.15 else 'spine_02',c=V((s_*.095,chest_y(c,s_*.095,z)-.046,z)),rot=M.Rotation(math.pi/2,4,'X'),seg=10)
+        for z in(1.10,1.18,1.26,1.34): c.lathe('Stud',GOLD,[(0,.010),(.008,.006),(.010,0)],bone='spine_03' if z>1.15 else 'spine_02',c=V((s_*.095,T.surface(c,s_*.095,z)+.002,z)),rot=M.Rotation(math.pi/2,4,'X'),seg=10)
     scarf(c,cloth('E0DACC')); belt(c,LEA,1.0,.050,.056); wide_belly(c,O,1.045,1.085,.052); fall(c,O,.060,.40,.09); fall(c,O,.050,.32,-.10); rings(c,GOLD,'lowerarm',.80,.046); rings(c,GOLD,'calf',.93,.052); c.hair('Hair_SimpleParted',BLACK); return c
 if __name__=='__main__':
     for n,f in RV.items():

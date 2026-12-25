@@ -354,6 +354,22 @@ namespace LHAN.Tests
         }
 
         [Test]
+        public void FoldedBody_LeavesItsArmsBehind()
+        {
+            var bones = new Transform[4];
+            for (int i = 0; i < bones.Length; i++)
+            {
+                bones[i] = new GameObject("bone").transform;
+                if (i > 0) bones[i].SetParent(bones[i - 1], false);
+            }
+            Flinch.Bend(new[] { bones[0], bones[1], bones[2] }, new[] { bones[3], null }, Vector3.right, 20f, 0f);
+            float back = Vector3.Angle(Vector3.up, bones[2].up), arm = Vector3.Angle(Vector3.up, bones[3].up);
+            Object.DestroyImmediate(bones[0].gameObject);
+            Assert.That(back, Is.EqualTo(20f).Within(0.1f), "the back takes the whole fold");
+            Assert.That(arm, Is.LessThan(5f), "arms carried along are driven into the hips");
+        }
+
+        [Test]
         public void ADashStopsArrowsButNotBlades()
         {
             var go = new GameObject("Dash");

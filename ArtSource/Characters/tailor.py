@@ -31,6 +31,9 @@ def _dressed(c):
 def worn(c,p,n,reach=.09):
     """how far the clothes already stand off the skin at p, seen along the normal n"""
     h=_dressed(c).ray_cast(p+n*reach,-n,reach); return (h[0]-p).dot(n) if h[0] else 0
+def surface(c,x,z):
+    """the front of whatever is worn at this place: a button is sewn on here"""
+    h=_dressed(c).ray_cast(V((x,-1,z)),V((0,1,0)),1.2); return h[0].y
 def girth_worn(c,a,z):
     """as girth, over the clothes already made"""
     cy=c.h('pelvis').y; d=V((math.sin(a),-math.cos(a),0)); h=_dressed(c).ray_cast(V((0,cy,z))+d*.42,-d,.42); return max(girth(c,a,z,cy),(h[0]-V((0,cy,z))).length if h[0] else 0)
@@ -61,6 +64,21 @@ def front(c,x,z):
         if h[0] and h[1].y<-.15: return h[0]+V((0,.048,0))
     h=_body(c).ray_cast(V((x,-1,z)),V((0,1,0)),1.2); return h[0] if h[0] else V((x,-.10,z))
 # ---- hanging pieces
+INNER=('Ao','AoNgan','AoGiap','Coat','BlueCoat','Gambeson','Trousers','Baggy','Robe','Vest','Under','Loin','Mail')
+def beneath(c,rx0):
+    """a measure of what a skirt has to lie on: the clothes and the skirts made so far that belong under it, seen from outside"""
+    vs=[];fs=[]
+    for o in c.objs:
+        n=o.name.split('.')[0]; base=n[:-3] if n.endswith(('Lid','Hem')) else n
+        if not(n in INNER or getattr(c,'_rx',{}).get(base,9)<=rx0): continue
+        k=len(vs); vs+=[v.co.copy() for v in o.data.vertices]; fs+=[tuple(i+k for i in p.vertices) for p in o.data.polygons]
+    if not vs: return lambda a,z:0
+    t=BVHTree.FromPolygons(vs,fs); cy=c.h('pelvis').y; seen={}
+    def one(a,z):
+        key=(round((a%TAU)*60/math.pi),round(z*100))
+        if key not in seen: a=key[0]*math.pi/60; o=V((0,cy,key[1]/100)); d=V((math.sin(a),-math.cos(a),0)); h=t.ray_cast(o+d*.40,-d,.40); seen[key]=(h[0]-o).length if h[0] else 0
+        return seen[key]
+    return lambda a,z:max(one(a+q,z+e) for q in(-.09,0,.09) for e in(-.01,0,.01))
 def drape(c,a,z,cy):
     """as girth, but like cloth: it bridges hollows, and below the waist it never goes back in"""
     key=('d',round((a%TAU)*180/math.pi),round(z*100))
@@ -70,9 +88,10 @@ def skirt(c,name,mat,z0,z1,rx0,ry0,rx1,ry1,cy=None,gap=None,seg=64,rows=10,dens=
     """Same call as Char.skirt, but the waist is measured on the body: rx0 only says how many layers lie beneath (.206 = none).
     z1 may be a function of the angle, for scalloped or cut-away hems. folds: depth of pleats at the hem, in metres."""
     cy=c.h('pelvis').y if cy is None else cy; low=z1 if callable(z1) else (lambda a:z1); base=min(low(TAU*k/72) for k in range(72)); lift=max(.014,min(.036,getattr(c,'base',0)+.007),getattr(c,'leg',0)+.007)+max(0,rx0-.206)*.9
+    under=beneath(c,rx0); c._rx={**getattr(c,'_rx',{}),name:rx0}; snug=.008+max(0,rx0-.206)*.15      # at the waist it lies on the clothes, over the hips it stands off
     def radius(a,z):
         t=min(1,max(0,(z0-z)/max(.001,z0-base))); s,q=math.sin(a),math.cos(a); rx=rx0+(rx1-rx0)*t; ry=ry0+(ry1-ry0)*t; e=1/math.sqrt((s/rx)**2+(q/ry)**2)
-        fit=drape(c,a,max(z,HIP),cy)+lift; k=smooth((HIP+.03-z)/.32); r=max(fit+(max(e,fit)-fit)*k,(girth(c,a,z,cy)+lift*.8) if z>.62 else 0)
+        fit=drape(c,a,max(z,HIP),cy)+snug+(lift-snug)*smooth((1.05-z)/(1.05-HIP)); k=smooth((HIP+.03-z)/.32); r=max(fit+(max(e,fit)-fit)*k,(girth(c,a,z,cy)+lift*.8) if .62<z<HIP else 0,under(a,z)+thick+.005 if z>.62 else 0)
         return r+(folds*math.sin(a*22+.6*math.sin(a*5))+wave*e*math.sin(a*9))*smooth((z0-z)/max(.05,z0-base))
     surf=lambda a,z,off=0:V((math.sin(a)*(radius(a,z)+off),cy-math.cos(a)*(radius(a,z)+off),z))
     if not hasattr(c,'surf'): c.surf={}
@@ -135,7 +154,8 @@ def tail(c,mat,a=0,w=.05,l=.36,z=1.0,off=.012,on=None,name='SashTail',rows=9):
 def band(c,name,mat,z0,z1,off,bulge=.004,rows=4,seg=64,thick=.006,dens=2.2,ripple=0):
     """a belt or a wide sash with clean edges"""
     bm=bmesh.new(); vs=[]; cy=c.h('pelvis').y; at=[[girth_worn(c,TAU*k/seg,z0+(z1-z0)*r/rows) for k in range(seg)] for r in range(rows+1)]
-    at=[[max(at[q][(k+i)%seg] for q in(r,max(0,r-1)) for i in(-1,0,1)) for k in range(seg)] for r in range(rows+1)]
+    n=max(1,math.ceil(.014/((z1-z0)/rows)))      # pulled tight it spans a groove, such as the one between a skirt's top and the armour above
+    at=[[max(at[q][(k+i)%seg] for q in range(max(0,r-n),min(rows,r+n)+1) for i in(-1,0,1)) for k in range(seg)] for r in range(rows+1)]
     for _ in range(3): at=[[row[k]*.5+(row[k-1]+row[(k+1)%seg])*.25 for k in range(seg)] for row in at]
     off=thick+.003; G=lambda a,z:at[round((z-z0)/(z1-z0)*rows)][round(a/TAU*seg)%seg]
     for r in range(rows+1):

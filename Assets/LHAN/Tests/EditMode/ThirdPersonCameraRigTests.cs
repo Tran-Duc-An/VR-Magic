@@ -10,6 +10,10 @@ namespace LHAN.Tests
         private GameObject targetObject;
         private GameObject cameraObject;
 
+        /// <summary>The mouse's tilt outlives a play session in the editor.</summary>
+        [SetUp]
+        public void SetUp() => LHAN.Core.MouseLook.Level();
+
         [TearDown]
         public void TearDown()
         {

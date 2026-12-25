@@ -20,6 +20,7 @@ namespace LHAN.EditorTools
         public const string Folder = CharacterFactory.Root + "/ClothMeshes";
         private const float Gap = 0.006f;            // metres of air between two layers
         private const float MaxPush = 0.05f;
+        private const float Thickness = 0.005f;      // of a garment; where a cell spans more than that, the body slopes there (the small of the back) and both layers slope along
         private const string LiningMaterial = "P_cloth_3A332E_0_1"; // make_vietnam.py, lining
         private const int Angles = 48, Rows = 40, ChainCount = 16;
         private const int PlateMargin = 7; // rows: a stiff plate lifts away from the clothes at its edges, so what lies there must stay
@@ -364,9 +365,34 @@ namespace LHAN.EditorTools
                     float place = cells > 0 ? sum / cells : 0f;
                     if (Loose(byId[pair.Key])) return 1f + place;                              // a sash end hangs over everything
                     var size = byId[pair.Key].Max - byId[pair.Key].Min;
+                    if (Band(byId[pair.Key])) return 0.5f + place;                             // a belt is tied over the skirts, however wide they are below
                     return byId[pair.Key].Skirt && size.y < 0.09f ? place + 0.035f : place;     // a hem trim sits on its own skirt
                 }
-                return fields.OrderBy(Score).Select(f => f.Key).ToList();
+                var order = fields.OrderBy(Score).Select(f => f.Key).ToList();
+                if (!body) return order;
+                // The average is misled by where a piece is long or wide elsewhere. Where two garments overlap, the one that was cut further out goes on later.
+                bool Plain(int id) { var p = byId[id]; return !p.Skin && !p.Lining && !p.Fitted && !LegShell(p) && !Loose(p) && !Band(p); }
+                bool Outside(int id, int other)
+                {
+                    float sum = 0f;
+                    int cells = 0;
+                    Field x = fields[id], y = fields[other];
+                    for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++) if (x.Has[a, r] && y.Has[a, r]) { sum += x.Max[a, r] - y.Max[a, r]; cells++; }
+                    return cells >= 12 && sum / cells > 0.001f;
+                }
+                for (int moves = 0; moves < 200; moves++)
+                {
+                    int from = -1, to = -1;
+                    for (int i = 0; i < order.Count && from < 0; i++)
+                        if (Plain(order[i]))
+                            for (int j = order.Count - 1; j > i; j--)
+                                if (Plain(order[j]) && Outside(order[i], order[j])) { from = i; to = j; break; }
+                    if (from < 0) break;
+                    int moved = order[from];
+                    order.RemoveAt(from);
+                    order.Insert(to, moved);
+                }
+                return order;
             }
 
             int Crossings(Dictionary<int, Field> fields, List<int> order)
@@ -395,7 +421,7 @@ namespace LHAN.EditorTools
                 {
                     var need = new float[Angles, Rows];
                     for (int a = 0; a < Angles; a++) for (int r = 0; r < Rows; r++)
-                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - field.Min[a, r], 0f, Loose(piece) ? 0.16f : MaxPush);
+                        if (field.Has[a, r] && floor[a, r] > 0f) need[a, r] = Mathf.Clamp(floor[a, r] + Gap - (body ? Mathf.Max(field.Min[a, r], field.Max[a, r] - Thickness) : field.Min[a, r]), 0f, Loose(piece) ? 0.16f : MaxPush);
                     need = Widen(need);
                     // Per welded point, then evened out over the surface, so a piece bulges instead of tearing.
                     var wanted = new float[weldCount];
@@ -468,6 +494,13 @@ namespace LHAN.EditorTools
         }
 
         /// <summary>A hanging end of a sash: long, narrow, and in front of or behind the skirts.</summary>
+        /// <summary>A belt or wide sash: low, all around the waist.</summary>
+        private static bool Band(Piece piece)
+        {
+            var size = piece.Max - piece.Min;
+            return !piece.Skirt && !piece.Skin && size.y < 0.17f && size.x > 0.24f && size.z > 0.18f && piece.Min.y > 0.9f && piece.Max.y < 1.22f;
+        }
+
         private static bool Loose(Piece piece) => piece.Skirt && piece.Max.x - piece.Min.x < 0.12f && piece.Max.y - piece.Min.y > 0.15f;
 
         private static Field Remeasure(Axis axis, Piece piece, Vector3[] v, BoneWeight[] weights, int[][] triangles, int[] owner, bool body)

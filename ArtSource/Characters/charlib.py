@@ -133,6 +133,7 @@ class Char:
         """a layer grown from the body: pred(p,bone) picks the region, off (number or f(p,bone)) is its distance from the skin"""
         o=s.src.copy(); o.data=s.src.data.copy(); o.name=name; bpy.context.scene.collection.objects.link(o); 
         bm=bmesh.new(); bm.from_mesh(o.data); bm.verts.ensure_lookup_table(); keep={v.index:pred(v.co,s.dom[v.index]) and not(name=='Shoes' and v.co.y<s.h('ball_l').y-.005 and v.co.z<.10) for v in bm.verts}; s._armpit(bm,keep)
+        if name in s.WHOLE: s._whole(bm,keep)
         bmesh.ops.delete(bm,geom=[v for v in bm.verts if not keep[v.index]],context='VERTS'); bmesh.ops.remove_doubles(bm,verts=bm.verts,dist=.0004)
         lay=bm.verts.layers.deform.active; names={gr.index:gr.name for gr in o.vertex_groups}; bm.normal_update()
         nm={v:v.normal.copy() for v in bm.verts}
@@ -147,6 +148,20 @@ class Char:
         s._uv(bm,dens); bm.to_mesh(o.data); bm.free(); s.setmat(o,mat); [setattr(p,'use_smooth',smooth) for p in o.data.polygons]
         md=o.modifiers.new('S','SOLIDIFY'); md.thickness=thick; md.offset=-1; md.use_rim_only=name in('Gloves','Shoes','Trousers','Lining','Beard','Gambeson'); bpy.context.view_layer.objects.active=o; bpy.ops.object.modifier_apply(modifier='S') if s._first(o) else None
         s._bind(o); s.objs.append(o); return o
+    WHOLE=('Gambeson','Ao','AoNgan','AoGiap','BlueCoat','Coat','Robe','Mail','Vest','Trousers','Baggy','Lining')
+    def _whole(s,bm,keep):
+        """a garment has no small holes where the skin happens to follow another bone; its openings are all larger"""
+        seen=set()
+        for v in bm.verts:
+            if keep[v.index] or v in seen: continue
+            st=[v]; seen.add(v); part=[]
+            while st:
+                x=st.pop(); part.append(x)
+                for e in x.link_edges:
+                    y=e.other_vert(x)
+                    if y not in seen and not keep[y.index]: seen.add(y); st.append(y)
+            if len(part)<24 and any(keep[e.other_vert(x).index] for x in part for e in x.link_edges):
+                for x in part: keep[x.index]=True
     def _armpit(s,bm,keep):
         """a garment with sleeves has no hole in the armpit, whichever bone the skin there follows"""
         zone=[v for v in bm.verts if .14<abs(v.co.x)<.28 and 1.16<v.co.z<1.45]

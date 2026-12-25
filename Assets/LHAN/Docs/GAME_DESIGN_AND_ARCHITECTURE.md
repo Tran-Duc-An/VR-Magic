@@ -721,7 +721,7 @@ guard broken. Nothing else (no random miss, no hidden dodge frames) changes the 
 
 - The blow counts at the moment the blade gets there, for everyone (`BladeTouches`, `Meets`): a slash passes the front about 0.3 into its strike. A
   soldier's blade is spent at 0.6 of the strike; walking into it after that does nothing.
-- A struck body bends with the blade (`Flinch`): shoulders twist with a slash, an overhead folds it over, a thrust pushes it back. The camera gives a
+- A struck body bends with the blade (`Flinch`): shoulders twist with a slash, an overhead folds it over, a thrust pushes it back. The arms lag behind the fold. The camera gives a
   0.2 s jolt the same way (`KickSwing`), and a blade that is stopped stands still for 0.06 s. Time itself never stops.
 - A dash protects against arrows and blasts for 0.30 s. **Against a blade it gives no immunity**: only being somewhere else helps.
 - After taking damage the player cannot be hurt again for 0.5 s.
